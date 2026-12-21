@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/app.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/state/explore_providers.dart';
-import 'package:pruno/state/providers.dart';
+import 'package:pruno/src/application/legacy/explore_providers.dart';
+import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:pruno/src/core/app.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
 
 class FakePlatform extends PosixPlatformService {
   FakePlatform(this.root);

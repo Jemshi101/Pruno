@@ -4,17 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/app.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/core/relocation/relocation_models.dart';
-import 'package:pruno/core/settings_store.dart';
-import 'package:pruno/state/providers.dart';
-import 'package:pruno/state/relocate_providers.dart';
+import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:pruno/src/application/legacy/relocate_providers.dart';
+import 'package:pruno/src/core/app.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/data/relocation/relocation_models.dart';
+import 'package:pruno/src/data/settings/settings_store.dart';
 
 class FakePlatform extends PosixPlatformService {
   FakePlatform(this.a, this.b);
-  final String a, b;
+  final String a;
+  final String b;
   final env = <String, String?>{};
 
   @override
@@ -56,7 +57,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1400, 1000));
     final tmp = Directory.systemTemp.createTempSync('pruno_rflow').resolveSymbolicLinksSync();
     addTearDown(() => Directory(tmp).deleteSync(recursive: true));
-    final a = p.join(tmp, 'A'), b = p.join(tmp, 'B');
+    final a = p.join(tmp, 'A');
+    final b = p.join(tmp, 'B');
     final cache = p.join(a, 'home', '.gradle');
     File(p.join(cache, 'caches', 'dep.jar'))
       ..createSync(recursive: true)

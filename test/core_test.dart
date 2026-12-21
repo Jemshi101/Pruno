@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:pruno/core/fs/fs_ops.dart';
-import 'package:pruno/core/fs/safety.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/rules/rule_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:pruno/src/data/cleanup/rule_loader.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/fs/safety.dart';
+import 'package:pruno/src/data/model/models.dart';
 
 void main() {
   late Directory tmp;
@@ -82,7 +82,7 @@ void main() {
     });
 
     test('age cutoff keeps recent files', () {
-      final recent = write('cache/new.bin', 10);
+      final recent = write('cache/new.bin');
       final old = write('cache/old.bin', 30)..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 5)));
       final r = deleteContents(p.join(tmp.path, 'cache'),
           cutoff: cutoffFor(1), protectedPaths: const [], caseInsensitive: false);

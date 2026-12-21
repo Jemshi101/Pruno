@@ -3,11 +3,11 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/core/fs/duplicates.dart';
-import 'package:pruno/core/fs/space_analyzer.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/ui/widgets/treemap_layout.dart';
+import 'package:pruno/src/data/fs/duplicates.dart';
+import 'package:pruno/src/data/fs/space_analyzer.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/presentation/widgets/treemap_layout.dart';
 
 void main() {
   late Directory tmp;

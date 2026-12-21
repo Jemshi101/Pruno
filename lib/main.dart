@@ -2,13 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'app.dart';
-import 'core/platform/platform_service.dart';
-import 'core/settings_store.dart';
-import 'headless.dart';
-import 'state/providers.dart';
-import 'state/relocate_providers.dart';
+import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:pruno/src/application/legacy/relocate_providers.dart';
+import 'package:pruno/src/core/app.dart';
+import 'package:pruno/src/core/headless.dart';
+import 'package:pruno/src/data/platform/platform_service.dart';
+import 'package:pruno/src/data/settings/settings_store.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();

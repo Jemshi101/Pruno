@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/core/relocation/copy_ops.dart';
-import 'package:pruno/core/relocation/relocation_models.dart';
-import 'package:pruno/core/relocation/relocator.dart';
-import 'package:pruno/core/settings_store.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/data/relocation/copy_ops.dart';
+import 'package:pruno/src/data/relocation/relocation_models.dart';
+import 'package:pruno/src/data/relocation/relocator.dart';
+import 'package:pruno/src/data/settings/settings_store.dart';
 
 /// Two fake "drives" (folders A and B) and an in-memory user environment.
 class FakePlatform extends PosixPlatformService {
@@ -42,7 +42,8 @@ class FakePlatform extends PosixPlatformService {
 
 void main() {
   late Directory tmp;
-  late String driveA, driveB;
+  late String driveA;
+  late String driveB;
   late FakePlatform platform;
   late SettingsStore store;
   late Relocator relocator;

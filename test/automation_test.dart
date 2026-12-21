@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/core/auto_tasks.dart';
-import 'package:pruno/core/fs/cold_folders.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/core/rules/rule_loader.dart';
-import 'package:pruno/core/settings_store.dart';
+import 'package:pruno/src/data/automation/auto_tasks.dart';
+import 'package:pruno/src/data/cleanup/rule_loader.dart';
+import 'package:pruno/src/data/fs/cold_folders.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/data/settings/settings_store.dart';
 
 class FakePlatform extends PosixPlatformService {
   FakePlatform(this.freeBytes);

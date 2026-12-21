@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/core/fs/fs_ops.dart';
-import 'package:pruno/core/models.dart';
-import 'package:pruno/core/platform/posix_platform_service.dart';
-import 'package:pruno/core/scanner.dart';
+import 'package:pruno/src/data/cleanup/scanner.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/posix_platform_service.dart';
 
 class FakePlatform extends PosixPlatformService {
   FakePlatform(this.root);
