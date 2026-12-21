@@ -1,0 +1,74 @@
+# Pruno
+
+A Flutter desktop app (Windows first, macOS/Linux ready) that frees disk space safely:
+scan → review → dry run → clean.
+
+## Free space right now (Phase 1)
+
+From PowerShell **as administrator** on Windows:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\quick-clean.ps1                          # dry run: shows what would be freed
+.\scripts\quick-clean.ps1 -Apply                   # temp files + Windows Update leftovers
+.\scripts\quick-clean.ps1 -Apply -DevCaches        # + npm / pub / Gradle / NuGet / pip caches
+.\scripts\quick-clean.ps1 -Apply -DisableHibernation -ComponentCleanup
+```
+
+## Run the app (Phase 2 MVP)
+
+On Windows with Flutter installed (Visual Studio "Desktop development with C++" workload required):
+
+```powershell
+flutter pub get
+flutter run -d windows            # or: flutter build windows --release
+```
+
+Use **Restart as administrator** in the app to unlock the system cleanups.
+
+## What it cleans
+
+Rules live in `assets/rules/<os>.json`; add a cleanup by adding a JSON entry.
+
+- **System junk:** user and Windows temp files (older than one day), crash dumps, error reports
+- **Windows Update:** update downloads, the Delivery Optimization cache, and WinSxS via DISM (advanced, unselected by default)
+- **Big system files:** turn off hibernation (advanced)
+- **Developer caches:** npm, Yarn, pnpm prune, pub, Gradle (plus wrapper versions unused for 60 days), Android, Maven, NuGet, pip, VS Code, JetBrains/Android Studio, `docker system prune`
+- **Browser caches:** Chrome, Edge, Firefox (all profiles)
+- **Any selected drive:** the Recycle Bin, and leftover build folders (`node_modules`, `build`, `.dart_tool`, `target`, `bin/obj`, …). Build folders are only found next to a project marker file, and projects edited in the last 30 days are listed but left unselected.
+
+- **Docker / WSL:** compacts WSL and Docker Desktop `.vhdx` disks, which grow but never shrink (needs admin, shuts WSL down)
+
+## Explore (Phase 3)
+
+- **Space map:** a treemap of any drive or folder. Click to drill in, right-click to show the item or move it to the Recycle Bin.
+- **Largest files:** files over 10 MB, biggest first, with checkboxes to move them to the Recycle Bin
+- **Duplicates:** files over 1 MB with identical content (matched by size, then a quick hash, then a full SHA-1). "Select all but the oldest copy" ticks every copy except the oldest, and Pruno refuses to remove the last remaining copy of a file.
+- Everything here goes to the Recycle Bin, not straight to deletion, and Windows, Program Files, ProgramData and the pagefile are never offered.
+
+Caches that were moved with environment variables (`PUB_CACHE`, `GRADLE_USER_HOME`, …) are found where they actually are.
+
+## Safety
+
+- Dry run is on by default, and a real clean asks for confirmation and shows each rule's warning first
+- Links and junctions are never followed; only the link itself is removed
+- A guard refuses to delete anything outside the rule's own folder, and anything that is (or contains) a drive root, Windows, Program Files, ProgramData, AppData or your profile folders
+- Files that are locked or in use are skipped and counted
+- Every action is logged (Activity tab → Open log file)
+
+## Layout
+
+```
+lib/core/platform/   PlatformService interface + windows / posix implementations
+lib/core/rules/      JSON rule loading, env-var + wildcard path resolution
+lib/core/fs/         isolate-safe size/delete/project-walk + safety guard
+lib/core/scanner.dart, cleaner.dart
+lib/state/           Riverpod providers
+lib/ui/              screens and widgets (platform independent)
+```
+
+## Next phases
+
+4. Tiering wizard: move cold data and dev caches to a drive you pick (environment variables, then a check, then undo), scheduled cleaning, a low-space tray alert
+5. MSIX / installer packaging, exclusion settings
+6. Finish the macOS/Linux implementations

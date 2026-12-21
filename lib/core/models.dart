@@ -1,0 +1,221 @@
+/// Plain data types shared by the rule engine, scanner, cleaner and UI.
+library;
+
+enum MediaType { ssd, hdd, removable, unknown }
+
+enum DriveHealth { healthy, warning, unhealthy, unknown }
+
+class DriveInfo {
+  const DriveInfo({
+    required this.root,
+    required this.label,
+    required this.totalBytes,
+    required this.freeBytes,
+    required this.isSystem,
+    this.mediaType = MediaType.unknown,
+    this.health = DriveHealth.unknown,
+    this.fileSystem,
+  });
+
+  /// `C:\` on Windows, a mount point such as `/` or `/Volumes/Data` elsewhere.
+  final String root;
+  final String label;
+  final int totalBytes;
+  final int freeBytes;
+  final bool isSystem;
+  final MediaType mediaType;
+  final DriveHealth health;
+  final String? fileSystem;
+
+  int get usedBytes => totalBytes - freeBytes;
+  double get usedFraction => totalBytes == 0 ? 0 : usedBytes / totalBytes;
+
+  DriveInfo copyWith({
+    String? label,
+    MediaType? mediaType,
+    DriveHealth? health,
+    String? fileSystem,
+  }) => DriveInfo(
+    root: root,
+    label: label ?? this.label,
+    totalBytes: totalBytes,
+    freeBytes: freeBytes,
+    isSystem: isSystem,
+    mediaType: mediaType ?? this.mediaType,
+    health: health ?? this.health,
+    fileSystem: fileSystem ?? this.fileSystem,
+  );
+}
+
+/// System rules apply to the OS drive and user profile; drive rules run on
+/// every selected drive.
+enum RuleScope { system, drive }
+
+enum RuleType { folderContents, command, recycleBin, projectArtifacts, compactVhd }
+
+enum Risk { safe, moderate, advanced }
+
+class RuleCommand {
+  const RuleCommand(this.exe, this.args);
+  final String exe;
+  final List<String> args;
+
+  factory RuleCommand.fromJson(Map<String, dynamic> json) => RuleCommand(
+    json['exe'] as String,
+    (json['args'] as List? ?? const []).cast<String>(),
+  );
+
+  @override
+  String toString() => [exe, ...args].join(' ');
+}
+
+class CleanupRule {
+  const CleanupRule({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.description,
+    required this.scope,
+    required this.type,
+    this.paths = const [],
+    this.olderThanDays,
+    this.requiresAdmin = false,
+    this.risk = Risk.safe,
+    this.command,
+    this.sizeFrom = const [],
+    this.requiresTool,
+    this.staleDays,
+    this.artifacts = const {},
+    this.warning,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String description;
+  final RuleScope scope;
+  final RuleType type;
+
+  /// Paths with environment variables (`%TEMP%`, `~`, `$HOME`) and `*`
+  /// wildcards in whole path segments.
+  final List<String> paths;
+
+  /// Only files last modified longer ago than this are counted and deleted.
+  final int? olderThanDays;
+  final bool requiresAdmin;
+  final Risk risk;
+  final RuleCommand? command;
+
+  /// Files whose size estimates what a command frees (e.g. hiberfil.sys).
+  final List<String> sizeFrom;
+
+  /// The rule is skipped unless this executable is on PATH.
+  final String? requiresTool;
+
+  /// Project artifacts: projects edited more recently are listed unselected.
+  final int? staleDays;
+
+  /// Project artifacts: folder name -> marker files that must sit beside it
+  /// (`*.csproj` style suffix patterns allowed).
+  final Map<String, List<String>> artifacts;
+
+  /// Shown to the user before cleaning (e.g. "will re-download on next build").
+  final String? warning;
+
+  factory CleanupRule.fromJson(Map<String, dynamic> json) => CleanupRule(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    category: json['category'] as String,
+    description: json['description'] as String? ?? '',
+    scope: RuleScope.values.byName(json['scope'] as String? ?? 'system'),
+    type: RuleType.values.byName(json['type'] as String),
+    paths: (json['paths'] as List? ?? const []).cast<String>(),
+    olderThanDays: json['olderThanDays'] as int?,
+    requiresAdmin: json['requiresAdmin'] as bool? ?? false,
+    risk: Risk.values.byName(json['risk'] as String? ?? 'safe'),
+    command: json['command'] == null
+        ? null
+        : RuleCommand.fromJson(json['command'] as Map<String, dynamic>),
+    sizeFrom: (json['sizeFrom'] as List? ?? const []).cast<String>(),
+    requiresTool: json['requiresTool'] as String?,
+    staleDays: json['staleDays'] as int?,
+    artifacts: (json['artifacts'] as Map<String, dynamic>? ?? const {}).map(
+      (k, v) => MapEntry(k, (v as List).cast<String>()),
+    ),
+    warning: json['warning'] as String?,
+  );
+}
+
+class ScanItem {
+  ScanItem({
+    required this.path,
+    required this.sizeBytes,
+    this.note,
+    this.selected = true,
+    this.allowedRoot,
+  });
+
+  final String path;
+  final int sizeBytes;
+  final String? note;
+  bool selected;
+
+  /// Deletion of [path] is only allowed inside this root (safety guard).
+  final String? allowedRoot;
+}
+
+class RuleResult {
+  RuleResult({
+    required this.rule,
+    required this.driveRoot,
+    required this.items,
+    this.sizeUnknown = false,
+    this.blockedReason,
+    bool? selected,
+  }) : selected = selected ?? (blockedReason == null && rule.risk != Risk.advanced);
+
+  final CleanupRule rule;
+  final String driveRoot;
+  final List<ScanItem> items;
+
+  /// True for commands whose effect can't be measured up front (e.g. DISM).
+  final bool sizeUnknown;
+
+  /// Why this result can't be cleaned right now (e.g. needs admin).
+  final String? blockedReason;
+  bool selected;
+
+  int get totalBytes => items.fold(0, (s, i) => s + i.sizeBytes);
+  int get selectedBytes =>
+      selected ? items.where((i) => i.selected).fold(0, (s, i) => s + i.sizeBytes) : 0;
+  bool get canClean => blockedReason == null;
+}
+
+class CleanOutcome {
+  CleanOutcome({
+    required this.ruleName,
+    required this.driveRoot,
+    this.freedBytes = 0,
+    this.deletedCount = 0,
+    this.failedCount = 0,
+    List<String>? errors,
+    this.dryRun = false,
+  }) : errors = errors ?? [];
+
+  final String ruleName;
+  final String driveRoot;
+  int freedBytes;
+  int deletedCount;
+  int failedCount;
+  final List<String> errors;
+  final bool dryRun;
+}
+
+class CleanReport {
+  CleanReport(this.outcomes, {required this.dryRun});
+  final List<CleanOutcome> outcomes;
+  final bool dryRun;
+
+  int get freedBytes => outcomes.fold(0, (s, o) => s + o.freedBytes);
+  int get failedCount => outcomes.fold(0, (s, o) => s + o.failedCount);
+}

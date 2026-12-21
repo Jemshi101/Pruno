@@ -1,0 +1,412 @@
+{
+  "rules": [
+    {
+      "id": "user-temp",
+      "name": "Your temporary files",
+      "category": "System junk",
+      "description": "Files apps left in your TEMP folder. Only files older than a day are removed, so running apps are not affected.",
+      "type": "folderContents",
+      "paths": [
+        "%TEMP%"
+      ],
+      "olderThanDays": 1,
+      "risk": "safe"
+    },
+    {
+      "id": "windows-temp",
+      "name": "Windows temporary files",
+      "category": "System junk",
+      "description": "C:\\Windows\\Temp, used by installers and services.",
+      "type": "folderContents",
+      "paths": [
+        "%SystemRoot%\\Temp"
+      ],
+      "olderThanDays": 1,
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "crash-dumps",
+      "name": "Crash dumps",
+      "category": "System junk",
+      "description": "Memory dumps written when apps or Windows crashed.",
+      "type": "folderContents",
+      "paths": [
+        "%LOCALAPPDATA%\\CrashDumps",
+        "%SystemRoot%\\Minidump",
+        "%SystemRoot%\\LiveKernelReports"
+      ],
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "error-reports",
+      "name": "Windows error reports",
+      "category": "System junk",
+      "description": "Queued and archived Windows Error Reporting files.",
+      "type": "folderContents",
+      "paths": [
+        "%ProgramData%\\Microsoft\\Windows\\WER\\ReportArchive",
+        "%ProgramData%\\Microsoft\\Windows\\WER\\ReportQueue",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue"
+      ],
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "update-cache",
+      "name": "Windows Update downloads",
+      "category": "Windows Update",
+      "description": "Update packages that were already installed. Windows downloads them again if it ever needs them.",
+      "type": "folderContents",
+      "paths": [
+        "%SystemRoot%\\SoftwareDistribution\\Download"
+      ],
+      "olderThanDays": 3,
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "delivery-optimization",
+      "name": "Delivery Optimization cache",
+      "category": "Windows Update",
+      "description": "Update pieces cached for sharing with other PCs.",
+      "type": "folderContents",
+      "paths": [
+        "%SystemRoot%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"
+      ],
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "component-store",
+      "name": "Old Windows components (WinSxS)",
+      "category": "Windows Update",
+      "description": "Removes superseded versions of Windows components with DISM. Can take 10+ minutes.",
+      "type": "command",
+      "command": {
+        "exe": "DISM.exe",
+        "args": [
+          "/Online",
+          "/Cleanup-Image",
+          "/StartComponentCleanup"
+        ]
+      },
+      "requiresAdmin": true,
+      "risk": "advanced",
+      "warning": "Installed updates can no longer be uninstalled afterwards."
+    },
+    {
+      "id": "hibernation",
+      "name": "Turn off hibernation",
+      "category": "Big system files",
+      "description": "Deletes hiberfil.sys (often 75% of your RAM size). Also disables Fast Startup.",
+      "type": "command",
+      "command": {
+        "exe": "powercfg.exe",
+        "args": [
+          "/hibernate",
+          "off"
+        ]
+      },
+      "sizeFrom": [
+        "%SystemDrive%\\hiberfil.sys"
+      ],
+      "requiresAdmin": true,
+      "risk": "advanced",
+      "warning": "You can turn it back on with: powercfg /hibernate on"
+    },
+    {
+      "id": "npm-cache",
+      "name": "npm cache",
+      "category": "Developer caches",
+      "description": "Downloaded npm packages. npm downloads them again when needed.",
+      "type": "folderContents",
+      "paths": [
+        "%npm_config_cache%",
+        "%LOCALAPPDATA%\\npm-cache"
+      ],
+      "risk": "moderate",
+      "warning": "The next npm install will download packages again."
+    },
+    {
+      "id": "yarn-cache",
+      "name": "Yarn cache",
+      "category": "Developer caches",
+      "description": "Downloaded Yarn packages.",
+      "type": "folderContents",
+      "paths": [
+        "%YARN_CACHE_FOLDER%",
+        "%LOCALAPPDATA%\\Yarn\\Cache"
+      ],
+      "risk": "moderate"
+    },
+    {
+      "id": "pnpm-prune",
+      "name": "pnpm store (unused packages)",
+      "category": "Developer caches",
+      "description": "Runs 'pnpm store prune' to drop packages no project uses.",
+      "type": "command",
+      "command": {
+        "exe": "pnpm",
+        "args": [
+          "store",
+          "prune"
+        ]
+      },
+      "requiresTool": "pnpm",
+      "risk": "moderate"
+    },
+    {
+      "id": "pub-cache",
+      "name": "Flutter / Dart pub cache",
+      "category": "Developer caches",
+      "description": "Downloaded Dart and Flutter packages.",
+      "type": "folderContents",
+      "paths": [
+        "%PUB_CACHE%",
+        "%LOCALAPPDATA%\\Pub\\Cache"
+      ],
+      "risk": "moderate",
+      "warning": "Run 'flutter pub get' in your projects afterwards; the IDE shows errors until you do."
+    },
+    {
+      "id": "gradle-caches",
+      "name": "Gradle caches",
+      "category": "Developer caches",
+      "description": "Gradle's dependency and build caches, plus daemon logs.",
+      "type": "folderContents",
+      "paths": [
+        "%GRADLE_USER_HOME%\\caches",
+        "%GRADLE_USER_HOME%\\daemon",
+        "%USERPROFILE%\\.gradle\\caches",
+        "%USERPROFILE%\\.gradle\\daemon"
+      ],
+      "risk": "moderate",
+      "warning": "Close Android Studio / IntelliJ first. The next build downloads dependencies again and is slower."
+    },
+    {
+      "id": "gradle-wrapper",
+      "name": "Gradle wrapper distributions",
+      "category": "Developer caches",
+      "description": "Every Gradle version a project ever asked for (about 150 MB each). Only versions unused for 60 days are removed.",
+      "type": "folderContents",
+      "paths": [
+        "%GRADLE_USER_HOME%\\wrapper\\dists",
+        "%USERPROFILE%\\.gradle\\wrapper\\dists"
+      ],
+      "olderThanDays": 60,
+      "risk": "moderate"
+    },
+    {
+      "id": "android-cache",
+      "name": "Android build cache",
+      "category": "Developer caches",
+      "description": "Cached Android build files.",
+      "type": "folderContents",
+      "paths": [
+        "%ANDROID_USER_HOME%\\cache",
+        "%USERPROFILE%\\.android\\cache"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "maven-repo",
+      "name": "Maven repository",
+      "category": "Developer caches",
+      "description": "Downloaded Maven artifacts. Only files unused for 90 days are removed.",
+      "type": "folderContents",
+      "paths": [
+        "%USERPROFILE%\\.m2\\repository"
+      ],
+      "olderThanDays": 90,
+      "risk": "moderate"
+    },
+    {
+      "id": "nuget",
+      "name": "NuGet caches",
+      "category": "Developer caches",
+      "description": "Downloaded NuGet packages and HTTP cache.",
+      "type": "folderContents",
+      "paths": [
+        "%NUGET_PACKAGES%",
+        "%USERPROFILE%\\.nuget\\packages",
+        "%LOCALAPPDATA%\\NuGet\\v3-cache",
+        "%LOCALAPPDATA%\\NuGet\\http-cache"
+      ],
+      "risk": "moderate",
+      "warning": "Close Visual Studio first. The next restore downloads packages again."
+    },
+    {
+      "id": "pip-cache",
+      "name": "pip cache",
+      "category": "Developer caches",
+      "description": "Downloaded Python wheels.",
+      "type": "folderContents",
+      "paths": [
+        "%PIP_CACHE_DIR%",
+        "%LOCALAPPDATA%\\pip\\Cache"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "vscode-cache",
+      "name": "VS Code caches",
+      "category": "Developer caches",
+      "description": "VS Code's internal caches and old logs (not your settings or extensions).",
+      "type": "folderContents",
+      "paths": [
+        "%APPDATA%\\Code\\Cache",
+        "%APPDATA%\\Code\\CachedData",
+        "%APPDATA%\\Code\\CachedExtensionVSIXs",
+        "%APPDATA%\\Code\\logs"
+      ],
+      "olderThanDays": 1,
+      "risk": "safe"
+    },
+    {
+      "id": "jetbrains-cache",
+      "name": "JetBrains / Android Studio caches",
+      "category": "Developer caches",
+      "description": "IDE index caches and logs. The IDE rebuilds its index on next start.",
+      "type": "folderContents",
+      "paths": [
+        "%LOCALAPPDATA%\\JetBrains\\*\\caches",
+        "%LOCALAPPDATA%\\JetBrains\\*\\log",
+        "%LOCALAPPDATA%\\Google\\AndroidStudio*\\caches",
+        "%LOCALAPPDATA%\\Google\\AndroidStudio*\\log"
+      ],
+      "risk": "moderate",
+      "warning": "Close the IDE first."
+    },
+    {
+      "id": "docker-prune",
+      "name": "Docker unused data",
+      "category": "Developer caches",
+      "description": "Runs 'docker system prune' to remove stopped containers, unused networks, dangling images and build cache.",
+      "type": "command",
+      "command": {
+        "exe": "docker",
+        "args": [
+          "system",
+          "prune",
+          "-f"
+        ]
+      },
+      "requiresTool": "docker",
+      "risk": "advanced",
+      "warning": "Docker Desktop must be running. The WSL disk file does not shrink until it is compacted (coming in a later version)."
+    },
+    {
+      "id": "wsl-compact",
+      "name": "Compact WSL / Docker disks",
+      "category": "Developer caches",
+      "description": "WSL and Docker Desktop store Linux files in .vhdx disk files that grow but never shrink. Compacting gives the unused space back to Windows. Run 'Docker unused data' first for the biggest gain.",
+      "type": "compactVhd",
+      "paths": [
+        "%LOCALAPPDATA%\\Packages\\*\\LocalState\\ext4.vhdx",
+        "%LOCALAPPDATA%\\Docker\\wsl\\*\\*.vhdx",
+        "%LOCALAPPDATA%\\wsl\\*\\ext4.vhdx"
+      ],
+      "requiresAdmin": true,
+      "risk": "advanced",
+      "warning": "Quit Docker Desktop and save work in WSL first: all WSL distros are shut down. Compaction can take several minutes per disk."
+    },
+    {
+      "id": "chrome-cache",
+      "name": "Chrome cache",
+      "category": "Browser caches",
+      "description": "Cached web content for every Chrome profile. Close Chrome first for best results.",
+      "type": "folderContents",
+      "paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cache",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Code Cache"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "edge-cache",
+      "name": "Edge cache",
+      "category": "Browser caches",
+      "description": "Cached web content for every Edge profile.",
+      "type": "folderContents",
+      "paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cache",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Code Cache"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "firefox-cache",
+      "name": "Firefox cache",
+      "category": "Browser caches",
+      "description": "Cached web content for every Firefox profile.",
+      "type": "folderContents",
+      "paths": [
+        "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "recycle-bin",
+      "name": "Recycle Bin",
+      "category": "Recycle Bin",
+      "description": "Files you already deleted.",
+      "scope": "drive",
+      "type": "recycleBin",
+      "risk": "moderate"
+    },
+    {
+      "id": "project-artifacts",
+      "name": "Leftover build folders in projects",
+      "category": "Project build output",
+      "description": "node_modules, build, .dart_tool, target, bin/obj and similar folders. They are rebuilt by the next install/build. Projects edited in the last 30 days are listed but not selected.",
+      "scope": "drive",
+      "type": "projectArtifacts",
+      "staleDays": 30,
+      "risk": "moderate",
+      "artifacts": {
+        "node_modules": [
+          "package.json"
+        ],
+        ".dart_tool": [
+          "pubspec.yaml"
+        ],
+        "build": [
+          "pubspec.yaml",
+          "build.gradle",
+          "build.gradle.kts",
+          "CMakeLists.txt"
+        ],
+        ".gradle": [
+          "settings.gradle",
+          "settings.gradle.kts",
+          "build.gradle",
+          "build.gradle.kts",
+          "gradlew"
+        ],
+        "target": [
+          "Cargo.toml",
+          "pom.xml"
+        ],
+        "bin": [
+          "*.csproj",
+          "*.fsproj"
+        ],
+        "obj": [
+          "*.csproj",
+          "*.fsproj"
+        ],
+        ".next": [
+          "next.config.js",
+          "next.config.mjs",
+          "next.config.ts"
+        ],
+        "__pycache__": [
+          "*.py"
+        ]
+      }
+    }
+  ]
+}

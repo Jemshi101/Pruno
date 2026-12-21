@@ -1,0 +1,129 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../models.dart';
+import 'platform_service.dart';
+
+/// macOS and Linux. Kept small for now; the Windows build is the priority.
+class PosixPlatformService extends PlatformService {
+  String get _home => Platform.environment['HOME'] ?? '/';
+
+  @override
+  String get rulesAsset =>
+      Platform.isMacOS ? 'assets/rules/macos.json' : 'assets/rules/linux.json';
+
+  @override
+  bool get caseInsensitivePaths => Platform.isMacOS;
+
+  bool _isInterestingMount(String mount) {
+    if (mount == '/') return true;
+    if (Platform.isMacOS) return mount.startsWith('/Volumes/');
+    return mount == '/home' ||
+        ['/mnt/', '/media/', '/run/media/'].any(mount.startsWith);
+  }
+
+  @override
+  Future<List<DriveInfo>> listDrives() async {
+    final r = await Process.run('df', ['-kP']);
+    if (r.exitCode != 0) return [];
+    final drives = <DriveInfo>[];
+    for (final line in (r.stdout as String).split('\n').skip(1)) {
+      final cols = line.trim().split(RegExp(r'\s+'));
+      if (cols.length < 6 || !cols[0].startsWith('/dev/')) continue;
+      final mount = cols.sublist(5).join(' ');
+      if (!_isInterestingMount(mount)) continue;
+      final total = int.tryParse(cols[1]) ?? 0;
+      final avail = int.tryParse(cols[3]) ?? 0;
+      drives.add(DriveInfo(
+        root: mount,
+        label: mount == '/' ? 'System (/)' : p.basename(mount),
+        totalBytes: total * 1024,
+        freeBytes: avail * 1024,
+        isSystem: mount == '/',
+      ));
+    }
+    return drives;
+  }
+
+  @override
+  List<String> protectedPaths(List<DriveInfo> drives) => [
+    for (final d in drives) d.root,
+    '/', '/System', '/usr', '/bin', '/sbin', '/etc', '/Applications', '/Library',
+    _home,
+    for (final f in ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Movies'])
+      p.join(_home, f),
+  ];
+
+  @override
+  List<String> walkRoots(DriveInfo drive) => [drive.isSystem ? _home : drive.root];
+
+  @override
+  Set<String> get walkExcludes => {'Library', 'Applications', 'Pictures', 'Music', 'Movies'};
+
+  @override
+  String? expandVariables(String input) {
+    var s = input;
+    if (s == '~' || s.startsWith('~/')) s = _home + s.substring(1);
+    var missing = false;
+    s = s.replaceAllMapped(RegExp(r'\$\{(\w+)\}|\$(\w+)'), (m) {
+      final v = Platform.environment[m[1] ?? m[2]!];
+      if (v == null || v.isEmpty) missing = true;
+      return v ?? '';
+    });
+    return missing ? null : s;
+  }
+
+  @override
+  Future<bool> isElevated() async {
+    final r = await Process.run('id', ['-u']);
+    return (r.stdout as String).trim() == '0';
+  }
+
+  @override
+  Future<bool> relaunchElevated() async => false;
+
+  @override
+  Future<bool> toolExists(String tool) async =>
+      (await Process.run('which', [tool])).exitCode == 0;
+
+  // Trash is handled by folderContents rules on these platforms.
+  @override
+  Future<int?> recycleBinSize(DriveInfo drive) async => null;
+
+  @override
+  Future<void> emptyRecycleBin(DriveInfo drive) async {}
+
+  @override
+  List<String> systemRoots() => [
+    '/System', '/usr', '/bin', '/sbin', '/etc', '/var', '/private', '/Library',
+    '/Applications', '/boot', '/lib', '/lib64', '/opt', '/proc', '/sys', '/dev',
+  ];
+
+  @override
+  Future<Map<String, String>> moveToTrash(List<String> paths) async {
+    final failures = <String, String>{};
+    for (final path in paths) {
+      final ProcessResult r;
+      if (Platform.isMacOS) {
+        // macOS 15+ ships /usr/bin/trash; older versions go through Finder.
+        r = File('/usr/bin/trash').existsSync()
+            ? await Process.run('/usr/bin/trash', [path])
+            : await Process.run('osascript', [
+                '-e',
+                'tell application "Finder" to delete POSIX file "${path.replaceAll('"', r'\"')}"',
+              ]);
+      } else {
+        r = await Process.run('gio', ['trash', path]);
+      }
+      if (r.exitCode != 0) failures[path] = (r.stderr as String).trim();
+    }
+    return failures;
+  }
+
+  @override
+  Future<void> reveal(String path) async {
+    await Process.run(Platform.isMacOS ? 'open' : 'xdg-open',
+        [FileSystemEntity.isDirectorySync(path) ? path : p.dirname(path)]);
+  }
+}

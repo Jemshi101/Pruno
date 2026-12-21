@@ -1,0 +1,157 @@
+{
+  "rules": [
+    {
+      "id": "user-caches",
+      "name": "App caches",
+      "category": "System junk",
+      "description": "Caches in ~/.cache. Only files older than 3 days.",
+      "type": "folderContents",
+      "paths": [
+        "$XDG_CACHE_HOME",
+        "~/.cache"
+      ],
+      "risk": "safe",
+      "olderThanDays": 3
+    },
+    {
+      "id": "trash",
+      "name": "Trash",
+      "category": "Recycle Bin",
+      "description": "Files you already deleted.",
+      "type": "folderContents",
+      "paths": [
+        "~/.local/share/Trash/files",
+        "~/.local/share/Trash/info"
+      ],
+      "risk": "moderate"
+    },
+    {
+      "id": "npm-cache",
+      "name": "npm cache",
+      "category": "Developer caches",
+      "description": "Downloaded npm packages.",
+      "type": "folderContents",
+      "paths": [
+        "$npm_config_cache",
+        "~/.npm/_cacache"
+      ],
+      "risk": "moderate",
+      "warning": "The next npm install will download packages again."
+    },
+    {
+      "id": "pub-cache",
+      "name": "Flutter / Dart pub cache",
+      "category": "Developer caches",
+      "description": "Downloaded Dart and Flutter packages.",
+      "type": "folderContents",
+      "paths": [
+        "$PUB_CACHE",
+        "~/.pub-cache"
+      ],
+      "risk": "moderate",
+      "warning": "Run 'flutter pub get' in your projects afterwards."
+    },
+    {
+      "id": "gradle-caches",
+      "name": "Gradle caches",
+      "category": "Developer caches",
+      "description": "Gradle's dependency and build caches.",
+      "type": "folderContents",
+      "paths": [
+        "$GRADLE_USER_HOME/caches",
+        "~/.gradle/caches",
+        "~/.gradle/daemon"
+      ],
+      "risk": "moderate",
+      "warning": "Close Android Studio / IntelliJ first."
+    },
+    {
+      "id": "gradle-wrapper",
+      "name": "Gradle wrapper distributions",
+      "category": "Developer caches",
+      "description": "Gradle versions unused for 60 days.",
+      "type": "folderContents",
+      "paths": [
+        "$GRADLE_USER_HOME/wrapper/dists",
+        "~/.gradle/wrapper/dists"
+      ],
+      "risk": "moderate",
+      "olderThanDays": 60
+    },
+    {
+      "id": "maven-repo",
+      "name": "Maven repository",
+      "category": "Developer caches",
+      "description": "Maven artifacts unused for 90 days.",
+      "type": "folderContents",
+      "paths": [
+        "~/.m2/repository"
+      ],
+      "risk": "moderate",
+      "olderThanDays": 90
+    },
+    {
+      "id": "nuget",
+      "name": "NuGet caches",
+      "category": "Developer caches",
+      "description": "Downloaded NuGet packages.",
+      "type": "folderContents",
+      "paths": [
+        "$NUGET_PACKAGES",
+        "~/.nuget/packages"
+      ],
+      "risk": "moderate"
+    },
+    {
+      "id": "project-artifacts",
+      "name": "Leftover build folders in projects",
+      "category": "Project build output",
+      "description": "node_modules, build, .dart_tool, target, bin/obj and similar folders. They are rebuilt by the next install/build. Projects edited in the last 30 days are listed but not selected.",
+      "scope": "drive",
+      "type": "projectArtifacts",
+      "staleDays": 30,
+      "risk": "moderate",
+      "artifacts": {
+        "node_modules": [
+          "package.json"
+        ],
+        ".dart_tool": [
+          "pubspec.yaml"
+        ],
+        "build": [
+          "pubspec.yaml",
+          "build.gradle",
+          "build.gradle.kts",
+          "CMakeLists.txt"
+        ],
+        ".gradle": [
+          "settings.gradle",
+          "settings.gradle.kts",
+          "build.gradle",
+          "build.gradle.kts",
+          "gradlew"
+        ],
+        "target": [
+          "Cargo.toml",
+          "pom.xml"
+        ],
+        "bin": [
+          "*.csproj",
+          "*.fsproj"
+        ],
+        "obj": [
+          "*.csproj",
+          "*.fsproj"
+        ],
+        ".next": [
+          "next.config.js",
+          "next.config.mjs",
+          "next.config.ts"
+        ],
+        "__pycache__": [
+          "*.py"
+        ]
+      }
+    }
+  ]
+}
