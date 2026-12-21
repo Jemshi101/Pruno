@@ -153,9 +153,11 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
   @override
   String? expandVariables(String input) {
     var missing = false;
+    final overrides = {for (final e in envOverrides.entries) e.key.toUpperCase(): e.value};
     final out = input.replaceAllMapped(RegExp('%([^%]+)%'), (m) {
+      final name = m[1]!;
       // Platform.environment is case-insensitive on Windows.
-      final v = _env[m[1]!];
+      final v = overrides.containsKey(name.toUpperCase()) ? overrides[name.toUpperCase()] : _env[name];
       if (v == null || v.isEmpty) missing = true;
       return v ?? '';
     });
@@ -278,6 +280,100 @@ foreach (\$path in [IO.File]::ReadAllLines('$listPath', [Text.Encoding]::UTF8)) 
     } finally {
       await dir.delete(recursive: true);
     }
+  }
+
+  static final _validName = RegExp(r'^[A-Za-z_][A-Za-z0-9_()]*$');
+
+  Future<String> _powershell(String script) async {
+    final r = await Process.run(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8\n$script'],
+      stdoutEncoding: utf8,
+    );
+    if (r.exitCode != 0) throw ProcessException('powershell', const [], (r.stderr as String).trim(), r.exitCode);
+    return (r.stdout as String).trim();
+  }
+
+  @override
+  String get pathListSeparator => ';';
+
+  @override
+  String get pathVariable => 'Path';
+
+  @override
+  Future<Map<String, String?>> getUserEnvironment(List<String> names) async {
+    for (final n in names) {
+      if (!_validName.hasMatch(n)) throw ArgumentError('Bad variable name: $n');
+    }
+    final list = names.map((n) => "'$n'").join(',');
+    final out = await _powershell('''
+\$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+\$o = @{}
+foreach (\$n in @($list)) { \$o[\$n] = \$k.GetValue(\$n, \$null, 'DoNotExpandEnvironmentNames') }
+\$o | ConvertTo-Json -Compress
+''');
+    final data = out.isEmpty ? <String, dynamic>{} : jsonDecode(out) as Map<String, dynamic>;
+    return {for (final n in names) n: data[n] as String?};
+  }
+
+  @override
+  Future<void> setUserEnvironment(Map<String, String?> values) async {
+    for (final n in values.keys) {
+      if (!_validName.hasMatch(n)) throw ArgumentError('Bad variable name: $n');
+    }
+    // Values travel in a temp JSON file: no quoting or length problems.
+    final dir = await Directory.systemTemp.createTemp('pruno_env');
+    try {
+      final f = File(p.join(dir.path, 'env.json'));
+      await f.writeAsString(jsonEncode(values), encoding: utf8);
+      final path = f.path.replaceAll("'", "''");
+      await _powershell('''
+\$m = Get-Content -Raw -Encoding UTF8 -LiteralPath '$path' | ConvertFrom-Json
+\$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', \$true)
+foreach (\$p in \$m.PSObject.Properties) {
+  if (\$null -eq \$p.Value) { \$k.DeleteValue(\$p.Name, \$false) }
+  else {
+    \$kind = if (\$p.Name -eq 'Path' -or ([string]\$p.Value).Contains('%')) { 'ExpandString' } else { 'String' }
+    \$k.SetValue(\$p.Name, [string]\$p.Value, \$kind)
+  }
+}
+''');
+    } finally {
+      await dir.delete(recursive: true);
+    }
+    envOverrides.addAll(values);
+    _broadcastEnvironmentChange();
+  }
+
+  /// Tells Explorer and other running programs to reload the environment,
+  /// so new terminals and IDEs started from them see the change.
+  void _broadcastEnvironmentChange() {
+    using((arena) {
+      SendMessageTimeout(
+        HWND_BROADCAST,
+        WM_SETTINGCHANGE,
+        const WPARAM(0),
+        LPARAM(arena.pcwstr('Environment').address),
+        SMTO_ABORTIFHUNG,
+        5000,
+        null,
+      );
+    });
+  }
+
+  @override
+  Future<String?> createDirectoryLink(String link, String target) async {
+    final r = await Process.run('cmd.exe', ['/c', 'mklink', '/J', link, target]);
+    return r.exitCode == 0 ? null : '${r.stdout}${r.stderr}'.trim();
+  }
+
+  @override
+  Future<Set<String>> runningProcessNames() async {
+    final r = await Process.run('tasklist.exe', ['/fo', 'csv', '/nh']);
+    return {
+      for (final line in (r.stdout as String).split('\n'))
+        if (line.startsWith('"')) line.substring(1, line.indexOf('"', 1)).toLowerCase(),
+    };
   }
 
   @override

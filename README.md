@@ -46,6 +46,24 @@ Rules live in `assets/rules/<os>.json`; add a cleanup by adding a JSON entry.
 - **Duplicates:** files over 1 MB with identical content (matched by size, then a quick hash, then a full SHA-1). "Select all but the oldest copy" ticks every copy except the oldest, and Pruno refuses to remove the last remaining copy of a file.
 - Everything here goes to the Recycle Bin, not straight to deletion, and Windows, Program Files, ProgramData and the pagefile are never offered.
 
+## Relocate (Phase 4)
+
+Move data off the system drive without breaking anything:
+
+- **Target drive:** pick any drive except the system drive. Drives that are unhealthy or less than 10% free are blocked. Data goes into a `Pruno` folder there, or a folder you choose.
+- **Developer caches:** pub, Gradle home, npm, Yarn, NuGet, pip, Android AVDs, cargo, rustup and the Go module cache. Each move is done the proper way:
+  1. Check that the tool isn't running (Android Studio, `dart.exe`, Gradle daemons, …)
+  2. Copy the cache, then check every file's size and the content of a sample
+  3. Record the move (manifest in the app's support folder)
+  4. Set the per-user environment variable (`HKCU\Environment` on Windows) and broadcast `WM_SETTINGCHANGE`; PATH entries such as `Pub\Cache\bin` are rewritten in place, with `%VAR%` entries preserved
+  5. Run the tool's own check where one exists (e.g. `npm config get cache`); if it fails, everything is rolled back
+  6. Remove the original, first renaming it aside to prove no file in it is in use
+- **Folders:** move old projects or other folders (from here, or by right-clicking in Explore). By default a junction is left at the old path so shortcuts and scripts keep working. Protected locations (profile folders such as Downloads, Windows, Program Files) are refused.
+- **Move back:** every move can be undone. The data is copied back and checked, and the environment variables and PATH are restored.
+- Caches that slow builds on a hard disk (Gradle, pub, AVDs) are flagged when the target is an HDD.
+
+On macOS/Linux, variables are written to a managed block in `~/.profile` (and `~/.zshrc`/`~/.bashrc`) instead.
+
 Caches that were moved with environment variables (`PUB_CACHE`, `GRADLE_USER_HOME`, …) are found where they actually are.
 
 ## Safety
@@ -69,6 +87,6 @@ lib/ui/              screens and widgets (platform independent)
 
 ## Next phases
 
-4. Tiering wizard: move cold data and dev caches to a drive you pick (environment variables, then a check, then undo), scheduled cleaning, a low-space tray alert
+4. Still to do: scheduled cleaning (Task Scheduler), a low-space tray alert, a cold-folder finder, WSL distro export/import
 5. MSIX / installer packaging, exclusion settings
 6. Finish the macOS/Linux implementations

@@ -67,7 +67,8 @@ class PosixPlatformService extends PlatformService {
     if (s == '~' || s.startsWith('~/')) s = _home + s.substring(1);
     var missing = false;
     s = s.replaceAllMapped(RegExp(r'\$\{(\w+)\}|\$(\w+)'), (m) {
-      final v = Platform.environment[m[1] ?? m[2]!];
+      final name = m[1] ?? m[2]!;
+      final v = envOverrides.containsKey(name) ? envOverrides[name] : Platform.environment[name];
       if (v == null || v.isEmpty) missing = true;
       return v ?? '';
     });
@@ -119,6 +120,86 @@ class PosixPlatformService extends PlatformService {
       if (r.exitCode != 0) failures[path] = (r.stderr as String).trim();
     }
     return failures;
+  }
+
+  static const _begin = '# >>> pruno >>>';
+  static const _end = '# <<< pruno <<<';
+
+  /// Shell startup files that get Pruno's managed block of exports.
+  List<File> get _profiles => [
+    File(p.join(_home, '.profile')),
+    for (final f in ['.zshrc', '.bashrc'])
+      if (File(p.join(_home, f)).existsSync()) File(p.join(_home, f)),
+  ];
+
+  Map<String, String> _readBlock() {
+    final f = File(p.join(_home, '.profile'));
+    if (!f.existsSync()) return {};
+    final text = f.readAsStringSync();
+    final start = text.indexOf(_begin);
+    final end = text.indexOf(_end);
+    if (start < 0 || end < start) return {};
+    final re = RegExp(r'^export (\w+)="(.*)"$');
+    return {
+      for (final line in text.substring(start, end).split('\n'))
+        if (re.firstMatch(line.trim()) case final m?) m[1]!: m[2]!,
+    };
+  }
+
+  @override
+  String get pathListSeparator => ':';
+
+  @override
+  String get pathVariable => 'PATH';
+
+  @override
+  Future<Map<String, String?>> getUserEnvironment(List<String> names) async {
+    final block = _readBlock();
+    return {for (final n in names) n: block[n]};
+  }
+
+  @override
+  Future<void> setUserEnvironment(Map<String, String?> values) async {
+    // PATH is not rewritten on these platforms; tool bin folders are
+    // re-added by the tools' own installers.
+    final block = {..._readBlock()};
+    values.forEach((k, v) {
+      if (k == 'PATH') return;
+      v == null ? block.remove(k) : block[k] = v;
+    });
+    final body = [
+      _begin,
+      for (final e in block.entries) 'export ${e.key}="${e.value.replaceAll('"', r'\"')}"',
+      _end,
+    ].join('\n');
+    for (final f in _profiles) {
+      var text = f.existsSync() ? f.readAsStringSync() : '';
+      final start = text.indexOf(_begin);
+      final end = text.indexOf(_end);
+      if (start >= 0 && end > start) {
+        text = text.replaceRange(start, end + _end.length, body);
+      } else {
+        text = '${text.trimRight()}\n\n$body\n';
+      }
+      f.writeAsStringSync(text);
+    }
+    envOverrides.addAll(values);
+  }
+
+  @override
+  Future<String?> createDirectoryLink(String link, String target) async {
+    try {
+      Link(link).createSync(target);
+      return null;
+    } on FileSystemException catch (e) {
+      return e.message;
+    }
+  }
+
+  @override
+  Future<Set<String>> runningProcessNames() async {
+    final r = await Process.run('ps', ['-axco', 'comm']);
+    return {for (final l in (r.stdout as String).split('\n').skip(1)) if (l.trim().isNotEmpty) l.trim().toLowerCase()};
   }
 
   @override

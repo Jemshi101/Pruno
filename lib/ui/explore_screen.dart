@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../core/fs/space_analyzer.dart';
 import '../state/explore_providers.dart';
 import '../state/providers.dart';
+import 'relocate_screen.dart';
 import 'widgets/treemap.dart';
 
 class ExploreScreen extends ConsumerWidget {
@@ -249,6 +250,12 @@ class _SpaceMapTab extends ConsumerWidget {
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, size.width - pos.dx, size.height - pos.dy),
       items: [
         const PopupMenuItem(value: 'reveal', child: Text('Show in file manager')),
+        if (node.isDir)
+          PopupMenuItem(
+            value: 'move',
+            enabled: deletable,
+            child: const Text('Move to another drive…'),
+          ),
         PopupMenuItem(
           value: 'trash',
           enabled: deletable,
@@ -259,6 +266,8 @@ class _SpaceMapTab extends ConsumerWidget {
     if (!context.mounted) return;
     if (choice == 'reveal') {
       await platform.reveal(node.path);
+    } else if (choice == 'move') {
+      await moveFolderWithPrompt(context, ref, node.path);
     } else if (choice == 'trash') {
       await confirmAndTrash(context, ref, [node.path], node.size);
     }

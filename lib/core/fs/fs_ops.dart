@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'file_attributes.dart';
 import 'safety.dart';
 
 class SizeResult {
@@ -145,7 +146,14 @@ bool _deleteEntity(
     if (e is File) {
       final stat = e.statSync();
       if (!_isOldEnough(stat, cutoff)) return false;
-      if (!dryRun) e.deleteSync();
+      if (!dryRun) {
+        try {
+          e.deleteSync();
+        } on FileSystemException {
+          if (!clearReadOnly(e.path)) rethrow;
+          e.deleteSync();
+        }
+      }
       result.freedBytes += stat.size;
       result.deleted++;
       return true;

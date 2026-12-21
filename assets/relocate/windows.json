@@ -1,0 +1,142 @@
+{
+  "caches": [
+    {
+      "id": "pub",
+      "name": "Flutter / Dart pub cache",
+      "envVar": "PUB_CACHE",
+      "defaultPath": "%LOCALAPPDATA%\\Pub\\Cache",
+      "folderName": "pub-cache",
+      "pathEntries": [
+        "bin"
+      ],
+      "processes": [
+        "dart.exe",
+        "dartaotruntime.exe",
+        "flutter.exe",
+        "studio64.exe",
+        "idea64.exe",
+        "Code.exe"
+      ],
+      "slowOnHdd": true,
+      "note": "Packages are copied, so no 'pub get' is needed. Restart terminals and IDEs afterwards."
+    },
+    {
+      "id": "gradle",
+      "name": "Gradle home (caches, wrappers, gradle.properties)",
+      "envVar": "GRADLE_USER_HOME",
+      "defaultPath": "%USERPROFILE%\\.gradle",
+      "folderName": "gradle",
+      "processes": [
+        "java.exe",
+        "studio64.exe",
+        "idea64.exe"
+      ],
+      "slowOnHdd": true,
+      "note": "Gradle daemons run as java.exe. In Android Studio also check Settings > Build Tools > Gradle > Gradle user home."
+    },
+    {
+      "id": "npm",
+      "name": "npm cache",
+      "envVar": "npm_config_cache",
+      "defaultPath": "%LOCALAPPDATA%\\npm-cache",
+      "folderName": "npm-cache",
+      "processes": [
+        "node.exe"
+      ],
+      "verify": {
+        "exe": "npm",
+        "args": [
+          "config",
+          "get",
+          "cache"
+        ]
+      },
+      "verifyOutputContainsTarget": true
+    },
+    {
+      "id": "yarn",
+      "name": "Yarn cache",
+      "envVar": "YARN_CACHE_FOLDER",
+      "defaultPath": "%LOCALAPPDATA%\\Yarn\\Cache",
+      "folderName": "yarn-cache",
+      "processes": [
+        "node.exe"
+      ]
+    },
+    {
+      "id": "nuget",
+      "name": "NuGet packages",
+      "envVar": "NUGET_PACKAGES",
+      "defaultPath": "%USERPROFILE%\\.nuget\\packages",
+      "folderName": "nuget-packages",
+      "processes": [
+        "devenv.exe",
+        "dotnet.exe",
+        "rider64.exe"
+      ]
+    },
+    {
+      "id": "pip",
+      "name": "pip cache",
+      "envVar": "PIP_CACHE_DIR",
+      "defaultPath": "%LOCALAPPDATA%\\pip\\Cache",
+      "folderName": "pip-cache",
+      "processes": [
+        "python.exe",
+        "pip.exe"
+      ]
+    },
+    {
+      "id": "avd",
+      "name": "Android emulators (AVDs)",
+      "envVar": "ANDROID_AVD_HOME",
+      "defaultPath": "%USERPROFILE%\\.android\\avd",
+      "folderName": "android-avd",
+      "processes": [
+        "qemu-system-x86_64.exe",
+        "emulator.exe",
+        "studio64.exe"
+      ],
+      "slowOnHdd": true,
+      "note": "Emulators boot and run noticeably slower from a hard disk."
+    },
+    {
+      "id": "cargo",
+      "name": "Rust cargo home",
+      "envVar": "CARGO_HOME",
+      "defaultPath": "%USERPROFILE%\\.cargo",
+      "folderName": "cargo",
+      "pathEntries": [
+        "bin"
+      ],
+      "processes": [
+        "cargo.exe",
+        "rustc.exe",
+        "rust-analyzer.exe"
+      ]
+    },
+    {
+      "id": "rustup",
+      "name": "Rust toolchains (rustup)",
+      "envVar": "RUSTUP_HOME",
+      "defaultPath": "%USERPROFILE%\\.rustup",
+      "folderName": "rustup",
+      "processes": [
+        "cargo.exe",
+        "rustc.exe",
+        "rustup.exe"
+      ]
+    },
+    {
+      "id": "gomod",
+      "name": "Go module cache",
+      "envVar": "GOMODCACHE",
+      "defaultPath": "%USERPROFILE%\\go\\pkg\\mod",
+      "folderName": "go-mod",
+      "processes": [
+        "go.exe",
+        "gopls.exe"
+      ]
+    }
+  ]
+}

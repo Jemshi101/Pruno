@@ -211,7 +211,7 @@ class ResultsScreen extends ConsumerWidget {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              ref.read(navIndexProvider.notifier).go(3);
+              ref.read(navIndexProvider.notifier).go(4);
             },
             child: const Text('View activity'),
           ),

@@ -1,0 +1,98 @@
+{
+  "caches": [
+    {
+      "id": "pub",
+      "name": "Flutter / Dart pub cache",
+      "envVar": "PUB_CACHE",
+      "defaultPath": "~/.pub-cache",
+      "folderName": "pub-cache",
+      "processes": [
+        "dart",
+        "dartaotruntime",
+        "studio",
+        "idea",
+        "code"
+      ],
+      "slowOnHdd": true,
+      "note": "Restart terminals and IDEs afterwards. Update PATH if it contains ~/.pub-cache/bin."
+    },
+    {
+      "id": "gradle",
+      "name": "Gradle home",
+      "envVar": "GRADLE_USER_HOME",
+      "defaultPath": "~/.gradle",
+      "folderName": "gradle",
+      "processes": [
+        "java",
+        "studio",
+        "idea"
+      ],
+      "slowOnHdd": true
+    },
+    {
+      "id": "npm",
+      "name": "npm cache",
+      "envVar": "npm_config_cache",
+      "defaultPath": "~/.npm",
+      "folderName": "npm-cache",
+      "processes": [
+        "node"
+      ],
+      "verify": {
+        "exe": "npm",
+        "args": [
+          "config",
+          "get",
+          "cache"
+        ]
+      },
+      "verifyOutputContainsTarget": true
+    },
+    {
+      "id": "avd",
+      "name": "Android emulators (AVDs)",
+      "envVar": "ANDROID_AVD_HOME",
+      "defaultPath": "~/.android/avd",
+      "folderName": "android-avd",
+      "processes": [
+        "qemu-system-aarch64",
+        "qemu-system-x86_64",
+        "emulator"
+      ],
+      "slowOnHdd": true
+    },
+    {
+      "id": "cargo",
+      "name": "Rust cargo home",
+      "envVar": "CARGO_HOME",
+      "defaultPath": "~/.cargo",
+      "folderName": "cargo",
+      "processes": [
+        "cargo",
+        "rustc"
+      ]
+    },
+    {
+      "id": "rustup",
+      "name": "Rust toolchains (rustup)",
+      "envVar": "RUSTUP_HOME",
+      "defaultPath": "~/.rustup",
+      "folderName": "rustup",
+      "processes": [
+        "cargo",
+        "rustc"
+      ]
+    },
+    {
+      "id": "gomod",
+      "name": "Go module cache",
+      "envVar": "GOMODCACHE",
+      "defaultPath": "~/go/pkg/mod",
+      "folderName": "go-mod",
+      "processes": [
+        "go",
+        "gopls"
+      ]
+    }
+  ]
+}

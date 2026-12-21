@@ -13,6 +13,9 @@ abstract class PlatformService {
   /// Asset holding this OS's cleanup rules.
   String get rulesAsset;
 
+  /// Asset listing the developer caches that can be moved.
+  String get relocationAsset => rulesAsset.replaceFirst('/rules/', '/relocate/');
+
   bool get caseInsensitivePaths;
 
   Future<List<DriveInfo>> listDrives();
@@ -58,6 +61,30 @@ abstract class PlatformService {
 
   /// Compacts a .vhdx file. Returns an error message, or null on success.
   Future<String?> compactVirtualDisk(String path) async => 'Not supported on this OS';
+
+  /// Values set by Pruno during this session. The app's own process
+  /// environment is fixed at launch, so rules consult these first.
+  final Map<String, String?> envOverrides = {};
+
+  /// Raw (unexpanded) per-user environment variables, null when unset.
+  Future<Map<String, String?>> getUserEnvironment(List<String> names);
+
+  /// Sets per-user environment variables (null removes one) and tells
+  /// running programs that the environment changed.
+  Future<void> setUserEnvironment(Map<String, String?> values);
+
+  /// Separator of PATH entries.
+  String get pathListSeparator;
+
+  /// Name of the per-user PATH variable.
+  String get pathVariable;
+
+  /// Creates a directory junction (Windows) or symlink at [link] pointing
+  /// to [target]. Returns an error message, or null on success.
+  Future<String?> createDirectoryLink(String link, String target);
+
+  /// Lower-case names of running programs (e.g. `studio64.exe`).
+  Future<Set<String>> runningProcessNames();
 
   /// Whether a user may send [path] to the trash from the space map or the
   /// duplicate finder.
