@@ -71,7 +71,7 @@ void main() {
   CacheLocationDef pubDef({RuleCommand? verify}) => CacheLocationDef(
     id: 'pub',
     name: 'pub cache',
-    envVar: 'PUB_CACHE',
+    envVar: 'PRUNO_TEST_PUB_CACHE', // a name no CI machine sets
     defaultPath: p.join(driveA, 'home', '.pub-cache'),
     folderName: 'pub-cache',
     pathEntries: const ['bin'],
@@ -94,10 +94,10 @@ void main() {
     final moved = p.join(target, 'caches', 'pub-cache');
     expect(File(p.join(moved, 'hosted', 'pkg-1.0', 'lib.dart')).readAsStringSync(), 'library pkg;');
     expect(Directory(cache).existsSync(), isFalse);
-    expect(platform.env['PUB_CACHE'], moved);
+    expect(platform.env['PRUNO_TEST_PUB_CACHE'], moved);
     expect(platform.env['PATH'], ['/usr/bin', p.join(moved, 'bin'), '/opt/x'].join(sep));
     expect(record.state, RelocationState.moved);
-    expect((await store.relocations()).single.envBefore, {'PUB_CACHE': null});
+    expect((await store.relocations()).single.envBefore, {'PRUNO_TEST_PUB_CACHE': null});
 
     // The status now shows Pruno's record.
     final after = (await relocator.cacheStatuses([pubDef()])).single;
@@ -107,7 +107,7 @@ void main() {
     await relocator.undo(record, drives, onStep: (_) {});
     expect(File(p.join(cache, 'hosted', 'pkg-1.0', 'lib.dart')).existsSync(), isTrue);
     expect(Directory(moved).existsSync(), isFalse);
-    expect(platform.env.containsKey('PUB_CACHE'), isFalse);
+    expect(platform.env.containsKey('PRUNO_TEST_PUB_CACHE'), isFalse);
     expect(platform.env['PATH'], ['/usr/bin', p.join(cache, 'bin'), '/opt/x'].join(sep));
     expect((await store.relocations()).single.state, RelocationState.restored);
   });
@@ -122,7 +122,7 @@ void main() {
     );
     expect(platform.env, isEmpty);
     await relocator.moveCache(status, p.join(driveB, 'Pruno'), drives, force: true, onStep: (_) {});
-    expect(platform.env['PUB_CACHE'], isNotNull);
+    expect(platform.env['PRUNO_TEST_PUB_CACHE'], isNotNull);
   });
 
   test('a failing check rolls everything back and keeps the original', () async {
@@ -139,7 +139,7 @@ void main() {
       throwsA(isA<RelocationException>()),
     );
     expect(File(p.join(cache, 'a.txt')).readAsStringSync(), 'keep me');
-    expect(platform.env.containsKey('PUB_CACHE'), isFalse);
+    expect(platform.env.containsKey('PRUNO_TEST_PUB_CACHE'), isFalse);
     expect(Directory(p.join(driveB, 'Pruno', 'caches', 'pub-cache')).existsSync(), isFalse);
   });
 

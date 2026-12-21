@@ -67,7 +67,7 @@ void main() {
     final def = CacheLocationDef(
       id: 'gradle',
       name: 'Gradle home',
-      envVar: 'GRADLE_USER_HOME',
+      envVar: 'PRUNO_TEST_GRADLE_HOME', // a name no CI machine sets
       defaultPath: cache,
       folderName: 'gradle',
       slowOnHdd: true,
@@ -100,12 +100,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('The target is a hard disk'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Start'));
-    await settleUntil(tester, () => platform.env.containsKey('GRADLE_USER_HOME') && !busy() &&
+    await settleUntil(tester, () => platform.env.containsKey('PRUNO_TEST_GRADLE_HOME') && !busy() &&
         container.read(cacheStatusesProvider).value?.single.record != null);
 
     expect(find.text('Moved by Pruno'), findsOneWidget);
     final moved = p.join(b, 'Pruno', 'caches', 'gradle');
-    expect(platform.env['GRADLE_USER_HOME'], moved);
+    expect(platform.env['PRUNO_TEST_GRADLE_HOME'], moved);
     expect(File(p.join(moved, 'caches', 'dep.jar')).existsSync(), isTrue);
     expect(Directory(cache).existsSync(), isFalse);
 
@@ -115,7 +115,7 @@ void main() {
     await settleUntil(tester, () => !busy() && container.read(cacheStatusesProvider).value?.single.record == null);
 
     expect(find.text('Default location'), findsOneWidget);
-    expect(platform.env.containsKey('GRADLE_USER_HOME'), isFalse);
+    expect(platform.env.containsKey('PRUNO_TEST_GRADLE_HOME'), isFalse);
     expect(File(p.join(cache, 'caches', 'dep.jar')).existsSync(), isTrue);
   });
 }
