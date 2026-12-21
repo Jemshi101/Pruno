@@ -103,7 +103,7 @@ void main() {
     });
     await settleExplore(tester);
 
-    expect(platform.trashed, [copy.path]);
+    expect(platform.trashed, [p.normalize(copy.path)]);
     expect(original.existsSync(), isTrue);
     expect(copy.existsSync(), isFalse);
   });

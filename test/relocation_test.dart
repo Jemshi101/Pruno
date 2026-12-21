@@ -148,7 +148,9 @@ void main() {
     write(p.join(project, 'src', 'main.dart'), 'void main() {}');
 
     final record = await relocator.moveFolder(project, p.join(driveB, 'Pruno'), drives, onStep: (_) {});
-    expect(record.target, p.join(driveB, 'Pruno', 'moved', p.basename(driveA), 'home', 'Projects', 'old-app'));
+    // Named after the drive letter on Windows, after the mount folder elsewhere.
+    final driveTag = Platform.isWindows ? driveA.substring(0, 1) : p.basename(driveA);
+    expect(record.target, p.join(driveB, 'Pruno', 'moved', driveTag, 'home', 'Projects', 'old-app'));
     expect(FileSystemEntity.typeSync(project, followLinks: false), FileSystemEntityType.link);
     // The old path still works through the link.
     expect(File(p.join(project, 'src', 'main.dart')).readAsStringSync(), 'void main() {}');
