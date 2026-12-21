@@ -86,12 +86,32 @@ DeleteResult deleteContents(
   required List<String> protectedPaths,
   required bool caseInsensitive,
   bool dryRun = false,
+  List<String> excludedPaths = const [],
 }) {
   final result = DeleteResult();
+  final excluded = _Excluded(excludedPaths, caseInsensitive);
   for (final e in _listQuiet(Directory(dir))) {
-    _deleteEntity(e, dir, cutoff, protectedPaths, caseInsensitive, dryRun, result);
+    _deleteEntity(e, dir, cutoff, protectedPaths, caseInsensitive, dryRun, result, excluded);
   }
   return result;
+}
+
+/// User exclusions: an excluded folder and everything in it is skipped, so
+/// its parents are never emptied completely either.
+class _Excluded {
+  _Excluded(List<String> paths, this.ci) : _paths = [for (final x in paths) _n(x, ci)];
+  final bool ci;
+  final List<String> _paths;
+  static String _n(String s, bool ci) {
+    final n = p.normalize(p.absolute(s));
+    return ci ? n.toLowerCase() : n;
+  }
+
+  bool covers(String path) {
+    if (_paths.isEmpty) return false;
+    final t = _n(path, ci);
+    return _paths.any((x) => x == t || p.isWithin(x, t));
+  }
 }
 
 /// Deletes [target] completely. It must lie inside [allowedRoot].
@@ -101,8 +121,10 @@ DeleteResult deleteTree(
   required List<String> protectedPaths,
   required bool caseInsensitive,
   bool dryRun = false,
+  List<String> excludedPaths = const [],
 }) {
   final result = DeleteResult();
+  final excluded = _Excluded(excludedPaths, caseInsensitive);
   final type = FileSystemEntity.typeSync(target, followLinks: false);
   final FileSystemEntity? entity = switch (type) {
     FileSystemEntityType.directory => Directory(target),
@@ -111,7 +133,7 @@ DeleteResult deleteTree(
     _ => null,
   };
   if (entity != null) {
-    _deleteEntity(entity, allowedRoot, null, protectedPaths, caseInsensitive, dryRun, result);
+    _deleteEntity(entity, allowedRoot, null, protectedPaths, caseInsensitive, dryRun, result, excluded);
   }
   return result;
 }
@@ -124,8 +146,10 @@ bool _deleteEntity(
   List<String> protectedPaths,
   bool caseInsensitive,
   bool dryRun,
-  DeleteResult result,
-) {
+  DeleteResult result, [
+  _Excluded? excluded,
+]) {
+  if (excluded != null && excluded.covers(e.path)) return false;
   if (!isSafeToDelete(
     e.path,
     allowedRoot: allowedRoot,
@@ -162,7 +186,7 @@ bool _deleteEntity(
       var allGone = true;
       for (final child in _listQuiet(e)) {
         if (!_deleteEntity(child, allowedRoot, cutoff, protectedPaths,
-            caseInsensitive, dryRun, result)) {
+            caseInsensitive, dryRun, result, excluded)) {
           allGone = false;
         }
       }

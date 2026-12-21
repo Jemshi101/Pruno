@@ -20,6 +20,7 @@ class Cleaner {
   }) async {
     final protected = platform.protectedPaths(drives);
     final ci = platform.caseInsensitivePaths;
+    final excluded = [...platform.userExclusions];
     final outcomes = <CleanOutcome>[];
 
     for (final r in results.where((r) => r.selected && r.canClean)) {
@@ -42,12 +43,14 @@ class Cleaner {
                           cutoff: cutoffFor(days),
                           protectedPaths: protected,
                           caseInsensitive: ci,
-                          dryRun: dryRun)
+                          dryRun: dryRun,
+                          excludedPaths: excluded)
                       : deleteTree(path,
                           allowedRoot: root,
                           protectedPaths: protected,
                           caseInsensitive: ci,
-                          dryRun: dryRun),
+                          dryRun: dryRun,
+                          excludedPaths: excluded),
               ]);
           for (final d in deleteResults) {
             outcome.freedBytes += d.freedBytes;

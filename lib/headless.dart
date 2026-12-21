@@ -16,6 +16,7 @@ import 'core/settings_store.dart';
 Future<void> runHeadless(List<String> args) async {
   final platform = createPlatformService();
   final store = SettingsStore();
+  platform.userExclusions.addAll(await store.exclusions());
   final logFile = File(p.join((await getApplicationSupportDirectory()).path, 'logs', 'activity.log'));
   await logFile.parent.create(recursive: true);
   void log(String m) =>

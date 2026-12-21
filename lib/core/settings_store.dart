@@ -53,6 +53,16 @@ class SettingsStore {
     await _write('settings.json', data);
   }
 
+  /// Folders the user never wants cleaned or moved.
+  Future<List<String>> exclusions() async =>
+      ((await _read('settings.json'))['exclusions'] as List? ?? const []).cast<String>();
+
+  Future<void> setExclusions(List<String> paths) async {
+    final data = await _read('settings.json');
+    data['exclusions'] = paths;
+    await _write('settings.json', data);
+  }
+
   Future<DateTime?> lastLowSpaceAlert() async {
     final v = (await _read('settings.json'))['lastLowSpaceAlert'] as String?;
     return v == null ? null : DateTime.tryParse(v);

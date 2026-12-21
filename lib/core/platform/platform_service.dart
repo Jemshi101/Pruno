@@ -63,6 +63,30 @@ abstract class PlatformService {
   /// Compacts a .vhdx file. Returns an error message, or null on success.
   Future<String?> compactVirtualDisk(String path) async => 'Not supported on this OS';
 
+  /// Folders the user excluded: never cleaned, trashed or moved, and
+  /// neither is anything inside them.
+  final List<String> userExclusions = [];
+
+  String _norm(String s) {
+    final n = p.normalize(p.absolute(s));
+    return caseInsensitivePaths ? n.toLowerCase() : n;
+  }
+
+  /// [path] is an excluded folder or inside one.
+  bool isExcluded(String path) {
+    final t = _norm(path);
+    return userExclusions.any((x) {
+      final e = _norm(x);
+      return t == e || p.isWithin(e, t);
+    });
+  }
+
+  /// [path] is excluded, inside an excluded folder, or contains one.
+  bool touchesExclusion(String path) {
+    final t = _norm(path);
+    return isExcluded(path) || userExclusions.any((x) => p.isWithin(t, _norm(x)));
+  }
+
   /// Values set by Pruno during this session. The app's own process
   /// environment is fixed at launch, so rules consult these first.
   final Map<String, String?> envOverrides = {};
@@ -102,6 +126,7 @@ abstract class PlatformService {
   /// Whether a user may send [path] to the trash from the space map or the
   /// duplicate finder.
   bool isUserDeletable(String path, List<DriveInfo> drives) {
+    if (touchesExclusion(path)) return false;
     String norm(String s) {
       final n = p.normalize(p.absolute(s));
       return caseInsensitivePaths ? n.toLowerCase() : n;

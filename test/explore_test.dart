@@ -89,7 +89,7 @@ void main() {
     expect(findDuplicates(roots: [tmp.path], excludeNames: const {}, caseInsensitive: false, minSize: 1), isEmpty);
   });
 
-  test('user deletes never touch system folders or protected paths', () {
+  test('user deletes never touch system folders or protected paths', skip: Platform.isWindows ? 'POSIX paths' : null, () {
     final platform = PosixPlatformService();
     const drives = [DriveInfo(root: '/', label: '/', totalBytes: 1, freeBytes: 1, isSystem: true)];
     final home = Platform.environment['HOME']!;

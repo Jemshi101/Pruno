@@ -79,7 +79,7 @@ class Scanner {
       rule.paths,
       expand: platform.expandVariables,
       caseInsensitive: platform.caseInsensitivePaths,
-    ).where((x) => FileSystemEntity.isDirectorySync(x)).toList();
+    ).where((x) => FileSystemEntity.isDirectorySync(x) && !platform.isExcluded(x)).toList();
 
     // Group by the drive each folder is really on (caches may be relocated).
     final byDrive = <String, List<String>>{};
@@ -183,7 +183,7 @@ class Scanner {
     hits.sort((a, b) => b.bytes.compareTo(a.bytes));
     final items = [
       for (final h in hits)
-        if (h.bytes > 0)
+        if (h.bytes > 0 && !platform.touchesExclusion(h.path))
           ScanItem(
             path: h.path,
             sizeBytes: h.bytes,

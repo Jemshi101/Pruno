@@ -104,10 +104,6 @@ class _Shell extends ConsumerWidget {
 
   Widget _getLogo(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Icon(
-      Icons.auto_delete_outlined,
-      size: 32,
-      color: Theme.of(context).colorScheme.primary,
-    ),
+    child: Image.asset('assets/icon/pruno.png', width: 40, height: 40),
   );
 }

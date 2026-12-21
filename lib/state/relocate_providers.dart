@@ -159,10 +159,10 @@ class ColdFolders extends Notifier<ColdFoldersState> {
         platform.walkExcludes,
         platform.caseInsensitivePaths,
         DateTime.now().subtract(Duration(days: days)),
-        platform.protectedPaths(drives),
+        [...platform.protectedPaths(drives), ...platform.userExclusions],
         platform.systemRoots(),
       );
-      state = ColdFoldersState(folders: folders);
+      state = ColdFoldersState(folders: [for (final f in folders) if (!platform.touchesExclusion(f.path)) f]);
       ref.read(activityLogProvider.notifier).add('Found ${folders.length} folders unused for $days+ days');
     } catch (e) {
       state = ColdFoldersState(error: '$e');
@@ -209,3 +209,38 @@ class Automation extends AsyncNotifier<AutomationSettings> {
 }
 
 final automationProvider = AsyncNotifierProvider<Automation, AutomationSettings>(Automation.new);
+
+/// Folders never cleaned or moved. Changes apply immediately.
+class Exclusions extends AsyncNotifier<List<String>> {
+  @override
+  Future<List<String>> build() async {
+    final list = await ref.watch(settingsStoreProvider).exclusions();
+    final platform = ref.read(platformServiceProvider);
+    platform.userExclusions
+      ..clear()
+      ..addAll(list);
+    return list;
+  }
+
+  Future<void> _set(List<String> list) async {
+    await ref.read(settingsStoreProvider).setExclusions(list);
+    ref.read(platformServiceProvider).userExclusions
+      ..clear()
+      ..addAll(list);
+    state = AsyncData(list);
+  }
+
+  Future<void> add(String path) async {
+    final list = state.value ?? const [];
+    if (list.contains(path)) return;
+    await _set([...list, path]);
+    ref.read(activityLogProvider.notifier).add('Excluded from cleaning and moving: $path');
+  }
+
+  Future<void> remove(String path) async {
+    await _set([...?state.value]..remove(path));
+    ref.read(activityLogProvider.notifier).add('No longer excluded: $path');
+  }
+}
+
+final exclusionsProvider = AsyncNotifierProvider<Exclusions, List<String>>(Exclusions.new);

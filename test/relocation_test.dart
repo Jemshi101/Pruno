@@ -34,6 +34,10 @@ class FakePlatform extends PosixPlatformService {
 
   @override
   Future<Set<String>> runningProcessNames() async => running;
+
+  // Windows paths contain ':', so the fake uses the real separator there.
+  @override
+  String get pathListSeparator => Platform.isWindows ? ';' : ':';
 }
 
 void main() {
@@ -79,7 +83,8 @@ void main() {
     final cache = p.join(driveA, 'home', '.pub-cache');
     write(p.join(cache, 'hosted', 'pkg-1.0', 'lib.dart'), 'library pkg;');
     write(p.join(cache, 'bin', 'tool'), '#!/bin/sh');
-    platform.env['PATH'] = '/usr/bin:${p.join(cache, 'bin')}:/opt/x';
+    final sep = platform.pathListSeparator;
+    platform.env['PATH'] = ['/usr/bin', p.join(cache, 'bin'), '/opt/x'].join(sep);
 
     final target = p.join(driveB, 'Pruno');
     final status = (await relocator.cacheStatuses([pubDef()])).single;
@@ -90,7 +95,7 @@ void main() {
     expect(File(p.join(moved, 'hosted', 'pkg-1.0', 'lib.dart')).readAsStringSync(), 'library pkg;');
     expect(Directory(cache).existsSync(), isFalse);
     expect(platform.env['PUB_CACHE'], moved);
-    expect(platform.env['PATH'], '/usr/bin:${p.join(moved, 'bin')}:/opt/x');
+    expect(platform.env['PATH'], ['/usr/bin', p.join(moved, 'bin'), '/opt/x'].join(sep));
     expect(record.state, RelocationState.moved);
     expect((await store.relocations()).single.envBefore, {'PUB_CACHE': null});
 
@@ -103,7 +108,7 @@ void main() {
     expect(File(p.join(cache, 'hosted', 'pkg-1.0', 'lib.dart')).existsSync(), isTrue);
     expect(Directory(moved).existsSync(), isFalse);
     expect(platform.env.containsKey('PUB_CACHE'), isFalse);
-    expect(platform.env['PATH'], '/usr/bin:${p.join(cache, 'bin')}:/opt/x');
+    expect(platform.env['PATH'], ['/usr/bin', p.join(cache, 'bin'), '/opt/x'].join(sep));
     expect((await store.relocations()).single.state, RelocationState.restored);
   });
 
@@ -123,7 +128,10 @@ void main() {
   test('a failing check rolls everything back and keeps the original', () async {
     final cache = p.join(driveA, 'home', '.pub-cache');
     write(p.join(cache, 'a.txt'), 'keep me');
-    final def = pubDef(verify: const RuleCommand('false', []));
+    // A command that always fails, on any OS.
+    final def = pubDef(
+      verify: Platform.isWindows ? const RuleCommand('cmd', ['/c', 'exit', '1']) : const RuleCommand('false', []),
+    );
     final status = (await relocator.cacheStatuses([def])).single;
 
     await expectLater(

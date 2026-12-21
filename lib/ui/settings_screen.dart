@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,6 +127,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ]),
         const SizedBox(height: 24),
+        const _ExclusionsSection(),
+        const SizedBox(height: 24),
         Row(children: [
           FilledButton(
             onPressed: !dirty || _saving ? null : () => _save(s),
@@ -177,5 +180,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _running = false);
     }
+  }
+}
+
+class _ExclusionsSection extends ConsumerWidget {
+  const _ExclusionsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(exclusionsProvider).value ?? const [];
+    final text = Theme.of(context).textTheme;
+    final notifier = ref.read(exclusionsProvider.notifier);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text('Exclusions', style: text.titleLarge)),
+        TextButton.icon(
+          onPressed: () async {
+            final dir = await getDirectoryPath();
+            if (dir != null) await notifier.add(dir);
+          },
+          icon: const Icon(Icons.add),
+          label: const Text('Add folder'),
+        ),
+      ]),
+      Text(
+        'Pruno never cleans, moves or offers to delete these folders or anything inside them. '
+        'Changes apply immediately.',
+        style: text.bodySmall,
+      ),
+      if (list.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('No exclusions.', style: text.bodySmall),
+        ),
+      for (final path in list)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.block),
+          title: Text(path, overflow: TextOverflow.ellipsis),
+          trailing: IconButton(
+            tooltip: 'Remove',
+            icon: const Icon(Icons.close),
+            onPressed: () => notifier.remove(path),
+          ),
+        ),
+    ]);
   }
 }

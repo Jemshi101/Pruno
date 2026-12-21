@@ -212,6 +212,9 @@ class Relocator {
 
     onStep('Checking…');
     if (!status.exists) throw RelocationException('${def.name} was not found at $source.');
+    if (platform.touchesExclusion(source)) {
+      throw RelocationException('$source is in your exclusions (Settings).');
+    }
     if (_same(source, target) || _within(source, target) || _within(target, source)) {
       throw RelocationException('The target folder overlaps the cache folder.');
     }
