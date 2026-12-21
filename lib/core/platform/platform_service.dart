@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../models.dart';
+import '../settings_store.dart';
 import 'posix_platform_service.dart';
 import 'windows_platform_service.dart';
 
@@ -86,6 +87,18 @@ abstract class PlatformService {
   /// Lower-case names of running programs (e.g. `studio64.exe`).
   Future<Set<String>> runningProcessNames();
 
+  /// Registers (or removes) the scheduled cleanup and the low-space check,
+  /// which run this app with `--auto-clean` / `--check-space`. Returns an
+  /// error message, or null on success.
+  Future<String?> applySchedule(AutomationSettings settings, {required bool elevated});
+
+  /// WSL distributions and where their disks live (Windows only).
+  Future<List<WslDistro>> listWslDistros() async => const [];
+
+  /// Moves a WSL distribution's disk to [targetDir]. Returns an error
+  /// message, or null on success.
+  Future<String?> moveWslDistro(String name, String targetDir) async => 'Not supported on this OS';
+
   /// Whether a user may send [path] to the trash from the space map or the
   /// duplicate finder.
   bool isUserDeletable(String path, List<DriveInfo> drives) {
@@ -129,4 +142,13 @@ abstract class PlatformService {
 PlatformService createPlatformService() {
   if (Platform.isWindows) return WindowsPlatformService();
   return PosixPlatformService();
+}
+
+class WslDistro {
+  const WslDistro({required this.name, required this.basePath, required this.diskBytes});
+  final String name;
+
+  /// Folder holding the distro's ext4.vhdx.
+  final String basePath;
+  final int diskBytes;
 }

@@ -70,7 +70,7 @@ class RuleCommand {
 }
 
 class CleanupRule {
-  const CleanupRule({
+  CleanupRule({
     required this.id,
     required this.name,
     required this.category,
@@ -87,7 +87,8 @@ class CleanupRule {
     this.staleDays,
     this.artifacts = const {},
     this.warning,
-  });
+    bool? autoClean,
+  }) : autoClean = autoClean ?? risk == Risk.safe;
 
   final String id;
   final String name;
@@ -122,6 +123,10 @@ class CleanupRule {
   /// Shown to the user before cleaning (e.g. "will re-download on next build").
   final String? warning;
 
+  /// Safe to run unattended from the scheduled cleanup. Defaults to true
+  /// for safe rules only.
+  final bool autoClean;
+
   factory CleanupRule.fromJson(Map<String, dynamic> json) => CleanupRule(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -143,6 +148,7 @@ class CleanupRule {
       (k, v) => MapEntry(k, (v as List).cast<String>()),
     ),
     warning: json['warning'] as String?,
+    autoClean: json['autoClean'] as bool?,
   );
 }
 

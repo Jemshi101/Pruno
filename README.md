@@ -62,9 +62,21 @@ Move data off the system drive without breaking anything:
 - **Move back:** every move can be undone. The data is copied back and checked, and the environment variables and PATH are restored.
 - Caches that slow builds on a hard disk (Gradle, pub, AVDs) are flagged when the target is an HDD.
 
+- **Rarely used folders:** finds folders over 500 MB on the system drive where nothing has changed for 90+ days (configurable). It uses file modification times, because the search indexer and antivirus update access times constantly. Protected folders are never suggested, but their sub-folders can be.
+- **WSL distributions:** moves a distro's disk with `wsl --manage <name> --move` (WSL 2.3+), and can move it back.
+
 On macOS/Linux, variables are written to a managed block in `~/.profile` (and `~/.zshrc`/`~/.bashrc`) instead.
 
 Caches that were moved with environment variables (`PUB_CACHE`, `GRADLE_USER_HOME`, …) are found where they actually are.
+
+## Automation (Settings)
+
+- **Scheduled cleanup:** daily or weekly at a set hour, through Task Scheduler (`\Pruno\Auto clean`; crontab on macOS/Linux). It runs `pruno.exe --auto-clean` with no window.
+  - Only rules marked safe for unattended use run: temp files, crash dumps and browser caches. If you opt in, npm/Yarn/pip caches and Gradle/Maven files unused for months are cleaned too.
+  - It never runs commands and never touches the Recycle Bin, project folders, or caches that need IDEs closed.
+  - If you save the schedule while Pruno runs as administrator, the task runs elevated and also cleans Windows temp files and update downloads.
+- **Low disk space alert:** an hourly `--check-space` task shows a notification when the system drive drops below your threshold (at most once every 12 hours). Clicking the notification opens Pruno.
+- **Run scheduled cleanup now** runs exactly what the scheduled task would, inside the app.
 
 ## Safety
 
@@ -87,6 +99,5 @@ lib/ui/              screens and widgets (platform independent)
 
 ## Next phases
 
-4. Still to do: scheduled cleaning (Task Scheduler), a low-space tray alert, a cold-folder finder, WSL distro export/import
 5. MSIX / installer packaging, exclusion settings
 6. Finish the macOS/Linux implementations

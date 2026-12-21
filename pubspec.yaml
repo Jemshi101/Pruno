@@ -41,6 +41,7 @@ dependencies:
   path_provider: ^2.1.7
   crypto: ^3.0.8
   file_selector: ^1.1.0
+  local_notifier: ^0.1.6
 
 dev_dependencies:
   flutter_test:

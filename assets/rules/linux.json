@@ -36,7 +36,8 @@
         "~/.npm/_cacache"
       ],
       "risk": "moderate",
-      "warning": "The next npm install will download packages again."
+      "warning": "The next npm install will download packages again.",
+      "autoClean": true
     },
     {
       "id": "pub-cache",
@@ -76,7 +77,8 @@
         "~/.gradle/wrapper/dists"
       ],
       "risk": "moderate",
-      "olderThanDays": 60
+      "olderThanDays": 60,
+      "autoClean": true
     },
     {
       "id": "maven-repo",
@@ -88,7 +90,8 @@
         "~/.m2/repository"
       ],
       "risk": "moderate",
-      "olderThanDays": 90
+      "olderThanDays": 90,
+      "autoClean": true
     },
     {
       "id": "nuget",

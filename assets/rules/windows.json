@@ -128,7 +128,8 @@
         "%LOCALAPPDATA%\\npm-cache"
       ],
       "risk": "moderate",
-      "warning": "The next npm install will download packages again."
+      "warning": "The next npm install will download packages again.",
+      "autoClean": true
     },
     {
       "id": "yarn-cache",
@@ -140,7 +141,8 @@
         "%YARN_CACHE_FOLDER%",
         "%LOCALAPPDATA%\\Yarn\\Cache"
       ],
-      "risk": "moderate"
+      "risk": "moderate",
+      "autoClean": true
     },
     {
       "id": "pnpm-prune",
@@ -197,7 +199,8 @@
         "%USERPROFILE%\\.gradle\\wrapper\\dists"
       ],
       "olderThanDays": 60,
-      "risk": "moderate"
+      "risk": "moderate",
+      "autoClean": true
     },
     {
       "id": "android-cache",
@@ -221,7 +224,8 @@
         "%USERPROFILE%\\.m2\\repository"
       ],
       "olderThanDays": 90,
-      "risk": "moderate"
+      "risk": "moderate",
+      "autoClean": true
     },
     {
       "id": "nuget",
@@ -248,7 +252,8 @@
         "%PIP_CACHE_DIR%",
         "%LOCALAPPDATA%\\pip\\Cache"
       ],
-      "risk": "safe"
+      "risk": "safe",
+      "autoClean": true
     },
     {
       "id": "vscode-cache",

@@ -6,6 +6,7 @@ import 'ui/activity_screen.dart';
 import 'ui/dashboard_screen.dart';
 import 'ui/explore_screen.dart';
 import 'ui/relocate_screen.dart';
+import 'ui/settings_screen.dart';
 import 'ui/results_screen.dart';
 
 class PrunoApp extends StatelessWidget {
@@ -75,6 +76,11 @@ class _Shell extends ConsumerWidget {
                     selectedIcon: Icon(Icons.receipt_long),
                     label: Text('Activity'),
                   ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.settings_outlined),
+                    selectedIcon: Icon(Icons.settings),
+                    label: Text('Settings'),
+                  ),
                 ],
               ),
               const VerticalDivider(width: 1),
@@ -84,7 +90,8 @@ class _Shell extends ConsumerWidget {
                   1 => const ResultsScreen(),
                   2 => const ExploreScreen(),
                   3 => const RelocateScreen(),
-                  _ => const ActivityScreen(),
+                  4 => const ActivityScreen(),
+                  _ => const SettingsScreen(),
                 },
               ),
             ],

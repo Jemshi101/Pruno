@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:win32/win32.dart';
 
 import '../models.dart';
+import '../settings_store.dart';
 import 'platform_service.dart';
 
 class WindowsPlatformService extends PlatformService {
@@ -374,6 +375,91 @@ foreach (\$p in \$m.PSObject.Properties) {
       for (final line in (r.stdout as String).split('\n'))
         if (line.startsWith('"')) line.substring(1, line.indexOf('"', 1)).toLowerCase(),
     };
+  }
+
+  static const _taskFolder = r'\Pruno';
+
+  Future<String?> _schtasks(List<String> args) async {
+    final r = await Process.run('schtasks.exe', args);
+    return r.exitCode == 0 ? null : '${r.stdout}${r.stderr}'.trim();
+  }
+
+  @override
+  Future<String?> applySchedule(AutomationSettings s, {required bool elevated}) async {
+    final exe = Platform.resolvedExecutable;
+    final clean = '$_taskFolder\\Auto clean';
+    final check = '$_taskFolder\\Low space check';
+    final errors = <String>[];
+
+    // Removing a task that does not exist fails harmlessly.
+    await _schtasks(['/Delete', '/TN', clean, '/F']);
+    await _schtasks(['/Delete', '/TN', check, '/F']);
+
+    if (s.autoClean) {
+      final err = await _schtasks([
+        '/Create', '/TN', clean,
+        '/TR', '"$exe" --auto-clean',
+        if (s.frequency == CleanFrequency.weekly) ...['/SC', 'WEEKLY', '/D', 'SUN'] else ...['/SC', 'DAILY'],
+        '/ST', '${s.hour.toString().padLeft(2, '0')}:00',
+        // With admin rights the task can also clean Windows temp files and
+        // update downloads.
+        if (elevated) ...['/RL', 'HIGHEST'],
+        '/F',
+      ]);
+      if (err != null) errors.add('Scheduled cleanup: $err');
+    }
+    if (s.lowSpaceAlert) {
+      final err = await _schtasks([
+        '/Create', '/TN', check,
+        '/TR', '"$exe" --check-space',
+        '/SC', 'HOURLY',
+        '/F',
+      ]);
+      if (err != null) errors.add('Low space check: $err');
+    }
+    return errors.isEmpty ? null : errors.join('\n');
+  }
+
+  @override
+  Future<List<WslDistro>> listWslDistros() async {
+    try {
+      final out = await _powershell(r'''
+$items = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue |
+  ForEach-Object { [pscustomobject]@{ Name = $_.GetValue('DistributionName'); BasePath = $_.GetValue('BasePath') } } |
+  Where-Object Name
+@($items) | ConvertTo-Json -Compress
+''');
+      if (out.isEmpty) return const [];
+      final decoded = jsonDecode(out);
+      final list = decoded is List ? decoded : [decoded];
+      return [
+        for (final d in list.cast<Map<String, dynamic>>())
+          () {
+            final base = (d['BasePath'] as String? ?? '').replaceFirst(r'\\?\', '');
+            final disk = File(p.join(base, 'ext4.vhdx'));
+            return WslDistro(
+              name: d['Name'] as String,
+              basePath: base,
+              diskBytes: disk.existsSync() ? disk.lengthSync() : 0,
+            );
+          }(),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<String?> moveWslDistro(String name, String targetDir) async {
+    await Directory(targetDir).create(recursive: true);
+    await Process.run('wsl.exe', ['--shutdown']);
+    // Needs WSL 2.3 or newer ("wsl --update" to get it).
+    final r = await Process.run('wsl.exe', ['--manage', name, '--move', targetDir],
+        stdoutEncoding: const SystemEncoding());
+    if (r.exitCode == 0) return null;
+    // wsl.exe prints UTF-16; drop the NULs so the message is readable.
+    final msg = '${r.stdout}${r.stderr}'.replaceAll('\u0000', '').trim();
+    return msg.isEmpty ? 'wsl --manage --move failed (exit ${r.exitCode}). Run "wsl --update" and try again.' : msg;
   }
 
   @override

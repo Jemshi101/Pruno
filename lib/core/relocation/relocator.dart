@@ -359,6 +359,46 @@ class Relocator {
     return record;
   }
 
+  /// Moves a WSL distribution's disk with `wsl --manage --move`, which keeps
+  /// the distro registered and its default user intact.
+  Future<RelocationRecord> moveWsl(
+    WslDistro distro,
+    String targetRoot,
+    List<DriveInfo> drives, {
+    required StepCallback onStep,
+  }) async {
+    onStep('Checking…');
+    if (platform.driveOf(distro.basePath, drives) == platform.driveOf(targetRoot, drives)) {
+      throw RelocationException('${distro.name} is already on that drive.');
+    }
+    final target = p.join(targetRoot, 'wsl', distro.name);
+    if (File(p.join(target, 'ext4.vhdx')).existsSync()) {
+      throw RelocationException('$target already holds a WSL disk.');
+    }
+    await _checkSpace(targetRoot, distro.diskBytes, drives);
+    final record = await _saveRecord(RelocationRecord(
+      id: _newId(),
+      kind: RelocationKind.wsl,
+      cacheId: distro.name,
+      source: distro.basePath,
+      target: target,
+      movedAt: DateTime.now(),
+      bytes: distro.diskBytes,
+    ));
+    onStep('Shutting down WSL and moving ${distro.name}… (this can take a while)');
+    final err = await platform.moveWslDistro(distro.name, target);
+    if (err != null) {
+      record.state = RelocationState.restored;
+      record.warning = err;
+      await _saveRecord(record);
+      throw RelocationException('${distro.name} was not moved: $err');
+    }
+    record.state = RelocationState.moved;
+    await _saveRecord(record);
+    log?.call('Moved WSL distro ${distro.name} → $target');
+    return record;
+  }
+
   /// Moves data back to where it was and restores the environment.
   Future<void> undo(
     RelocationRecord record,
@@ -368,6 +408,15 @@ class Relocator {
     required StepCallback onStep,
   }) async {
     onStep('Checking…');
+    if (record.kind == RelocationKind.wsl) {
+      onStep('Shutting down WSL and moving ${record.cacheId} back…');
+      final err = await platform.moveWslDistro(record.cacheId!, record.source);
+      if (err != null) throw RelocationException(err);
+      record.state = RelocationState.restored;
+      await _saveRecord(record);
+      log?.call('Moved WSL distro ${record.cacheId} back to ${record.source}');
+      return;
+    }
     await _checkPrograms(programs, force);
     if (!Directory(record.target).existsSync()) {
       throw RelocationException('${record.target} no longer exists.');

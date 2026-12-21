@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../models.dart';
+import '../settings_store.dart';
 import 'platform_service.dart';
 
 /// macOS and Linux. Kept small for now; the Windows build is the priority.
@@ -200,6 +201,28 @@ class PosixPlatformService extends PlatformService {
   Future<Set<String>> runningProcessNames() async {
     final r = await Process.run('ps', ['-axco', 'comm']);
     return {for (final l in (r.stdout as String).split('\n').skip(1)) if (l.trim().isNotEmpty) l.trim().toLowerCase()};
+  }
+
+  @override
+  Future<String?> applySchedule(AutomationSettings s, {required bool elevated}) async {
+    const marker = '# pruno';
+    final current = await Process.run('crontab', ['-l']);
+    final kept = [
+      for (final line in (current.exitCode == 0 ? current.stdout as String : '').split('\n'))
+        if (line.trim().isNotEmpty && !line.contains(marker)) line,
+    ];
+    final exe = Platform.resolvedExecutable.replaceAll(' ', r'\ ');
+    final day = s.frequency == CleanFrequency.weekly ? '0' : '*';
+    final lines = [
+      ...kept,
+      if (s.autoClean) '0 ${s.hour} * * $day $exe --auto-clean $marker',
+      if (s.lowSpaceAlert) '0 * * * * $exe --check-space $marker',
+    ];
+    final p = await Process.start('crontab', ['-']);
+    p.stdin.write('${lines.join('\n')}\n');
+    await p.stdin.close();
+    final code = await p.exitCode;
+    return code == 0 ? null : 'crontab failed (exit $code)';
   }
 
   @override

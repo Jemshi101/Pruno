@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +36,9 @@ class RelocateScreen extends ConsumerWidget {
         const _CachesSection(),
         const SizedBox(height: 28),
         const _FoldersSection(),
+        const SizedBox(height: 28),
+        const _ColdFoldersSection(),
+        const _WslSection(),
       ],
     );
   }
@@ -714,5 +719,129 @@ class RelocationOverlay extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _ColdFoldersSection extends ConsumerWidget {
+  const _ColdFoldersSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cold = ref.watch(coldFoldersProvider);
+    final days = ref.watch(automationProvider).value?.coldDays ?? 90;
+    final target = ref.watch(targetRootProvider).value;
+    final busy = ref.watch(relocationJobProvider).running;
+    final text = Theme.of(context).textTheme;
+    final folders = cold.folders;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+          child: _SectionTitle(
+            'Rarely used folders',
+            'Folders over 500 MB on the system drive with nothing used for $days+ days (change this in Settings).',
+          ),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: cold.searching ? null : ref.read(coldFoldersProvider.notifier).find,
+          icon: cold.searching
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.manage_search),
+          label: Text(folders == null ? 'Find' : 'Search again'),
+        ),
+      ]),
+      if (cold.error != null) Text(cold.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      if (cold.searching) Text('Searching… this reads every folder on the drive.', style: text.bodySmall),
+      if (folders != null && folders.isEmpty) Text('Nothing found.', style: text.bodySmall),
+      if (folders != null)
+        for (final f in folders.take(50))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.inventory_2_outlined),
+            title: Text(f.path, overflow: TextOverflow.ellipsis),
+            subtitle: Text('${formatBytes(f.bytes)} · last used ${f.lastUsed.toString().substring(0, 10)}'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                tooltip: 'Show in file manager',
+                icon: const Icon(Icons.folder_open, size: 18),
+                onPressed: () => ref.read(platformServiceProvider).reveal(f.path),
+              ),
+              FilledButton.tonal(
+                onPressed: busy || target == null
+                    ? null
+                    : () async {
+                        await moveFolderWithPrompt(context, ref, f.path);
+                        if (!Directory(f.path).existsSync() ||
+                            FileSystemEntity.isLinkSync(f.path)) {
+                          ref.read(coldFoldersProvider.notifier).forget(f.path);
+                        }
+                      },
+                child: const Text('Move'),
+              ),
+            ]),
+          ),
+      const SizedBox(height: 28),
+    ]);
+  }
+}
+
+class _WslSection extends ConsumerWidget {
+  const _WslSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final distros = ref.watch(wslDistrosProvider).value ?? const [];
+    if (distros.isEmpty) return const SizedBox.shrink();
+    final records = ref.watch(relocationRecordsProvider).value ?? const [];
+    final target = ref.watch(targetRootProvider).value;
+    final busy = ref.watch(relocationJobProvider).running;
+    final job = ref.read(relocationJobProvider.notifier);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _SectionTitle(
+        'WSL distributions',
+        'Moves the Linux disk with "wsl --manage --move" (WSL 2.3 or newer). The distro keeps working as before.',
+      ),
+      for (final d in distros)
+        () {
+          final record = records
+              .where((r) => r.kind == RelocationKind.wsl && r.cacheId == d.name && r.state == RelocationState.moved)
+              .lastOrNull;
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.terminal),
+            title: Text(d.name),
+            subtitle: Text('${d.basePath} · ${formatBytes(d.diskBytes)}'),
+            trailing: record != null
+                ? OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => runRelocation(
+                              context,
+                              title: 'Move ${d.name} back?',
+                              details: ['To ${record.source}', 'WSL will be shut down.'],
+                              action: (_) => job.undo(record),
+                              doneMessage: '${d.name} moved back.',
+                            ),
+                    child: const Text('Move back'),
+                  )
+                : FilledButton.tonal(
+                    onPressed: busy || target == null
+                        ? null
+                        : () => runRelocation(
+                              context,
+                              title: 'Move ${d.name}?',
+                              details: [
+                                'To ${p.join(target, 'wsl', d.name)}',
+                                'All WSL distros and Docker Desktop are shut down while it moves. Save your work first.',
+                              ],
+                              action: (_) => job.moveWsl(d),
+                              doneMessage: '${d.name} moved.',
+                            ),
+                    child: const Text('Move'),
+                  ),
+          );
+        }(),
+    ]);
   }
 }

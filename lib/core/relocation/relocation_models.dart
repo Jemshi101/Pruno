@@ -57,7 +57,7 @@ class CacheLocationDef {
   );
 }
 
-enum RelocationKind { cache, folder }
+enum RelocationKind { cache, folder, wsl }
 
 enum RelocationState { inProgress, moved, restored }
 

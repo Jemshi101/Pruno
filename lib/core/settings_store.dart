@@ -44,6 +44,26 @@ class SettingsStore {
     await _write('settings.json', data);
   }
 
+  Future<AutomationSettings> automation() async =>
+      AutomationSettings.fromJson((await _read('settings.json'))['automation'] as Map<String, dynamic>? ?? const {});
+
+  Future<void> setAutomation(AutomationSettings value) async {
+    final data = await _read('settings.json');
+    data['automation'] = value.toJson();
+    await _write('settings.json', data);
+  }
+
+  Future<DateTime?> lastLowSpaceAlert() async {
+    final v = (await _read('settings.json'))['lastLowSpaceAlert'] as String?;
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
+  Future<void> setLastLowSpaceAlert(DateTime time) async {
+    final data = await _read('settings.json');
+    data['lastLowSpaceAlert'] = time.toIso8601String();
+    await _write('settings.json', data);
+  }
+
   Future<List<RelocationRecord>> relocations() async {
     final data = await _read('relocations.json');
     return [
@@ -54,4 +74,73 @@ class SettingsStore {
 
   Future<void> saveRelocations(List<RelocationRecord> records) =>
       _write('relocations.json', {'records': [for (final r in records) r.toJson()]});
+}
+
+enum CleanFrequency { daily, weekly }
+
+/// Scheduled cleaning and the low-space alert.
+class AutomationSettings {
+  const AutomationSettings({
+    this.autoClean = false,
+    this.frequency = CleanFrequency.weekly,
+    this.hour = 12,
+    this.includeDevCaches = false,
+    this.lowSpaceAlert = false,
+    this.thresholdGb = 15,
+    this.coldDays = 90,
+  });
+
+  final bool autoClean;
+  final CleanFrequency frequency;
+
+  /// Hour of day (0–23) the cleanup runs.
+  final int hour;
+
+  /// Also clean developer caches (they re-download on the next build).
+  final bool includeDevCaches;
+  final bool lowSpaceAlert;
+
+  /// Alert when the system drive has less free space than this.
+  final int thresholdGb;
+
+  /// Folders unused for this many days count as rarely used.
+  final int coldDays;
+
+  AutomationSettings copyWith({
+    bool? autoClean,
+    CleanFrequency? frequency,
+    int? hour,
+    bool? includeDevCaches,
+    bool? lowSpaceAlert,
+    int? thresholdGb,
+    int? coldDays,
+  }) => AutomationSettings(
+    autoClean: autoClean ?? this.autoClean,
+    frequency: frequency ?? this.frequency,
+    hour: hour ?? this.hour,
+    includeDevCaches: includeDevCaches ?? this.includeDevCaches,
+    lowSpaceAlert: lowSpaceAlert ?? this.lowSpaceAlert,
+    thresholdGb: thresholdGb ?? this.thresholdGb,
+    coldDays: coldDays ?? this.coldDays,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'autoClean': autoClean,
+    'frequency': frequency.name,
+    'hour': hour,
+    'includeDevCaches': includeDevCaches,
+    'lowSpaceAlert': lowSpaceAlert,
+    'thresholdGb': thresholdGb,
+    'coldDays': coldDays,
+  };
+
+  factory AutomationSettings.fromJson(Map<String, dynamic> j) => AutomationSettings(
+    autoClean: j['autoClean'] as bool? ?? false,
+    frequency: CleanFrequency.values.asNameMap()[j['frequency']] ?? CleanFrequency.weekly,
+    hour: j['hour'] as int? ?? 12,
+    includeDevCaches: j['includeDevCaches'] as bool? ?? false,
+    lowSpaceAlert: j['lowSpaceAlert'] as bool? ?? false,
+    thresholdGb: j['thresholdGb'] as int? ?? 15,
+    coldDays: j['coldDays'] as int? ?? 90,
+  );
 }

@@ -4,8 +4,10 @@ import 'dart:isolate';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/fs/cold_folders.dart';
 import '../core/fs/fs_ops.dart';
 import '../core/models.dart';
+import '../core/platform/platform_service.dart';
 import '../core/relocation/relocation_models.dart';
 import '../core/relocation/relocator.dart';
 import '../core/settings_store.dart';
@@ -77,6 +79,7 @@ class RelocationJob extends Notifier<JobState> {
       ref.invalidate(cacheStatusesProvider);
       ref.invalidate(relocationRecordsProvider);
       ref.invalidate(drivesProvider);
+      ref.invalidate(wslDistrosProvider);
     }
   }
 
@@ -98,6 +101,16 @@ class RelocationJob extends Notifier<JobState> {
     });
   }
 
+  Future<void> moveWsl(WslDistro distro) async {
+    final target = await ref.read(targetRootProvider.future);
+    if (target == null) throw RelocationException('Pick a target drive first.');
+    final drives = await ref.read(drivesProvider.future);
+    await _run('Moving WSL ${distro.name}', (onStep) async {
+      await ref.read(relocatorProvider).moveWsl(distro, target, drives, onStep: onStep);
+    });
+    ref.invalidate(wslDistrosProvider);
+  }
+
   Future<void> undo(RelocationRecord record, {List<String> programs = const [], bool force = false}) async {
     final drives = await ref.read(drivesProvider.future);
     await _run('Moving back ${record.source}', (onStep) async {
@@ -115,3 +128,84 @@ String? targetDriveProblem(DriveInfo d) {
   if (d.freeBytes < d.totalBytes * 0.1) return 'Less than 10% free';
   return null;
 }
+
+final wslDistrosProvider = FutureProvider<List<WslDistro>>(
+  (ref) => ref.watch(platformServiceProvider).listWslDistros(),
+);
+
+class ColdFoldersState {
+  const ColdFoldersState({this.searching = false, this.folders, this.error});
+  final bool searching;
+  final List<ColdFolder>? folders;
+  final String? error;
+}
+
+/// Searches the system drive for big folders unused for a long time.
+class ColdFolders extends Notifier<ColdFoldersState> {
+  @override
+  ColdFoldersState build() => const ColdFoldersState();
+
+  Future<void> find() async {
+    if (state.searching) return;
+    state = const ColdFoldersState(searching: true);
+    try {
+      final platform = ref.read(platformServiceProvider);
+      final drives = await ref.read(drivesProvider.future);
+      final days = (await ref.read(settingsStoreProvider).automation()).coldDays;
+      final system = drives.where((d) => d.isSystem).firstOrNull;
+      if (system == null) throw RelocationException('System drive not found.');
+      final folders = await _findCold(
+        platform.walkRoots(system),
+        platform.walkExcludes,
+        platform.caseInsensitivePaths,
+        DateTime.now().subtract(Duration(days: days)),
+        platform.protectedPaths(drives),
+        platform.systemRoots(),
+      );
+      state = ColdFoldersState(folders: folders);
+      ref.read(activityLogProvider.notifier).add('Found ${folders.length} folders unused for $days+ days');
+    } catch (e) {
+      state = ColdFoldersState(error: '$e');
+    }
+  }
+
+  void forget(String path) {
+    final f = state.folders;
+    if (f != null) state = ColdFoldersState(folders: f.where((x) => x.path != path).toList());
+  }
+}
+
+Future<List<ColdFolder>> _findCold(List<String> roots, Set<String> excludes, bool ci, DateTime cutoff,
+        List<String> protectedPaths, List<String> systemRoots) =>
+    Isolate.run(() => findColdFolders(
+          roots: roots,
+          excludeNames: excludes,
+          caseInsensitive: ci,
+          cutoff: cutoff,
+          protectedPaths: protectedPaths,
+          systemRoots: systemRoots,
+        ));
+
+final coldFoldersProvider = NotifierProvider<ColdFolders, ColdFoldersState>(ColdFolders.new);
+
+/// Automation settings; saving also registers the OS scheduled tasks.
+class Automation extends AsyncNotifier<AutomationSettings> {
+  @override
+  Future<AutomationSettings> build() => ref.watch(settingsStoreProvider).automation();
+
+  /// Saves and applies [value]. Returns an error message, or null.
+  Future<String?> save(AutomationSettings value) async {
+    final platform = ref.read(platformServiceProvider);
+    final elevated = await ref.read(elevatedProvider.future);
+    final error = await platform.applySchedule(value, elevated: elevated);
+    await ref.read(settingsStoreProvider).setAutomation(value);
+    state = AsyncData(value);
+    ref.read(activityLogProvider.notifier).add(error == null
+        ? 'Automation saved: cleanup ${value.autoClean ? '${value.frequency.name} at ${value.hour}:00' : 'off'}, '
+            'low-space alert ${value.lowSpaceAlert ? 'below ${value.thresholdGb} GB' : 'off'}'
+        : 'Automation saved, but scheduling failed: $error');
+    return error;
+  }
+}
+
+final automationProvider = AsyncNotifierProvider<Automation, AutomationSettings>(Automation.new);
