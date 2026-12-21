@@ -1,7 +1,7 @@
 /// Runs long filesystem jobs in isolates with progress updates.
 ///
 /// Each isolate closure is created in its own small function so it captures
-/// only plain data (a path and a SendPort), never UI or Riverpod objects,
+/// only plain data (a path and a SendPort), never UI or bloc objects,
 /// which cannot be sent to another isolate.
 library;
 
@@ -34,17 +34,20 @@ Future<List<DuplicateGroup>> _duplicates(
   bool caseInsensitive,
   int minSize,
   SendPort port,
-) =>
-    Isolate.run(() => findDuplicates(
-          roots: roots,
-          excludeNames: excludes,
-          caseInsensitive: caseInsensitive,
-          minSize: minSize,
-          progress: port,
-        ));
+) => Isolate.run(
+  () => findDuplicates(
+    roots: roots,
+    excludeNames: excludes,
+    caseInsensitive: caseInsensitive,
+    minSize: minSize,
+    progress: port,
+  ),
+);
 
-Future<SpaceReport> analyzeSpaceInBackground(String root, void Function(ScanProgress) onProgress) =>
-    _withProgress((port) => _analyze(root, port), onProgress);
+Future<SpaceReport> analyzeSpaceInBackground(
+  String root,
+  void Function(ScanProgress) onProgress,
+) => _withProgress((port) => _analyze(root, port), onProgress);
 
 Future<List<DuplicateGroup>> findDuplicatesInBackground({
   required List<String> roots,
@@ -52,5 +55,7 @@ Future<List<DuplicateGroup>> findDuplicatesInBackground({
   required bool caseInsensitive,
   int minSize = 1024 * 1024,
   required void Function(ScanProgress) onProgress,
-}) =>
-    _withProgress((port) => _duplicates(roots, excludes, caseInsensitive, minSize, port), onProgress);
+}) => _withProgress(
+  (port) => _duplicates(roots, excludes, caseInsensitive, minSize, port),
+  onProgress,
+);

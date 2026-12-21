@@ -29,3 +29,4 @@ linter:
     # code uses classic constructors.
     use_primary_constructors: false
     unnecessary_type_name_in_constructor: false
+    empty_container_bodies: false

@@ -35,13 +35,15 @@ class PosixPlatformService extends PlatformService {
       if (!_isInterestingMount(mount)) continue;
       final total = int.tryParse(cols[1]) ?? 0;
       final avail = int.tryParse(cols[3]) ?? 0;
-      drives.add(DriveInfo(
-        root: mount,
-        label: mount == '/' ? 'System (/)' : p.basename(mount),
-        totalBytes: total * 1024,
-        freeBytes: avail * 1024,
-        isSystem: mount == '/',
-      ));
+      drives.add(
+        DriveInfo(
+          root: mount,
+          label: mount == '/' ? 'System (/)' : p.basename(mount),
+          totalBytes: total * 1024,
+          freeBytes: avail * 1024,
+          isSystem: mount == '/',
+        ),
+      );
     }
     return drives;
   }
@@ -49,17 +51,39 @@ class PosixPlatformService extends PlatformService {
   @override
   List<String> protectedPaths(List<DriveInfo> drives) => [
     for (final d in drives) d.root,
-    '/', '/System', '/usr', '/bin', '/sbin', '/etc', '/Applications', '/Library',
+    '/',
+    '/System',
+    '/usr',
+    '/bin',
+    '/sbin',
+    '/etc',
+    '/Applications',
+    '/Library',
     _home,
-    for (final f in ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Movies'])
+    for (final f in [
+      'Desktop',
+      'Documents',
+      'Downloads',
+      'Pictures',
+      'Music',
+      'Movies',
+    ])
       p.join(_home, f),
   ];
 
   @override
-  List<String> walkRoots(DriveInfo drive) => [if (drive.isSystem) _home else drive.root];
+  List<String> walkRoots(DriveInfo drive) => [
+    if (drive.isSystem) _home else drive.root,
+  ];
 
   @override
-  Set<String> get walkExcludes => {'Library', 'Applications', 'Pictures', 'Music', 'Movies'};
+  Set<String> get walkExcludes => {
+    'Library',
+    'Applications',
+    'Pictures',
+    'Music',
+    'Movies',
+  };
 
   @override
   String? expandVariables(String input) {
@@ -68,7 +92,9 @@ class PosixPlatformService extends PlatformService {
     var missing = false;
     s = s.replaceAllMapped(RegExp(r'\$\{(\w+)\}|\$(\w+)'), (m) {
       final name = m[1] ?? m[2]!;
-      final v = envOverrides.containsKey(name) ? envOverrides[name] : Platform.environment[name];
+      final v = envOverrides.containsKey(name)
+          ? envOverrides[name]
+          : Platform.environment[name];
       if (v == null || v.isEmpty) missing = true;
       return v ?? '';
     });
@@ -97,8 +123,22 @@ class PosixPlatformService extends PlatformService {
 
   @override
   List<String> systemRoots() => [
-    '/System', '/usr', '/bin', '/sbin', '/etc', '/var', '/private', '/Library',
-    '/Applications', '/boot', '/lib', '/lib64', '/opt', '/proc', '/sys', '/dev',
+    '/System',
+    '/usr',
+    '/bin',
+    '/sbin',
+    '/etc',
+    '/var',
+    '/private',
+    '/Library',
+    '/Applications',
+    '/boot',
+    '/lib',
+    '/lib64',
+    '/opt',
+    '/proc',
+    '/sys',
+    '/dev',
   ];
 
   @override
@@ -169,7 +209,8 @@ class PosixPlatformService extends PlatformService {
     });
     final body = [
       _begin,
-      for (final e in block.entries) 'export ${e.key}="${e.value.replaceAll('"', r'\"')}"',
+      for (final e in block.entries)
+        'export ${e.key}="${e.value.replaceAll('"', r'\"')}"',
       _end,
     ].join('\n');
     for (final f in _profiles) {
@@ -199,15 +240,24 @@ class PosixPlatformService extends PlatformService {
   @override
   Future<Set<String>> runningProcessNames() async {
     final r = await Process.run('ps', ['-axco', 'comm']);
-    return {for (final l in (r.stdout as String).split('\n').skip(1)) if (l.trim().isNotEmpty) l.trim().toLowerCase()};
+    return {
+      for (final l in (r.stdout as String).split('\n').skip(1))
+        if (l.trim().isNotEmpty) l.trim().toLowerCase(),
+    };
   }
 
   @override
-  Future<String?> applySchedule(AutomationSettings s, {required bool elevated}) async {
+  Future<String?> applySchedule(
+    AutomationSettings s, {
+    required bool elevated,
+  }) async {
     const marker = '# pruno';
     final current = await Process.run('crontab', ['-l']);
     final kept = [
-      for (final line in (current.exitCode == 0 ? current.stdout as String : '').split('\n'))
+      for (final line
+          in (current.exitCode == 0 ? current.stdout as String : '').split(
+            '\n',
+          ))
         if (line.trim().isNotEmpty && !line.contains(marker)) line,
     ];
     final exe = Platform.resolvedExecutable.replaceAll(' ', r'\ ');
@@ -226,7 +276,8 @@ class PosixPlatformService extends PlatformService {
 
   @override
   Future<void> reveal(String path) async {
-    await Process.run(Platform.isMacOS ? 'open' : 'xdg-open',
-        [if (FileSystemEntity.isDirectorySync(path)) path else p.dirname(path)]);
+    await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [
+      if (FileSystemEntity.isDirectorySync(path)) path else p.dirname(path),
+    ]);
   }
 }

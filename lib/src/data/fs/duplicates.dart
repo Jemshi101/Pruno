@@ -101,7 +101,9 @@ List<DuplicateGroup> findDuplicates({
           seen++;
           if (seen % 2000 == 0) progress?.send(ScanProgress(seen, 0, dir.path));
           if (stat.size < minSize) continue;
-          bySize.putIfAbsent(stat.size, () => []).add(FileEntryLite(e.path, stat.modified));
+          bySize
+              .putIfAbsent(stat.size, () => [])
+              .add(FileEntryLite(e.path, stat.modified));
         } on FileSystemException {
           // ignore
         }
@@ -125,7 +127,9 @@ List<DuplicateGroup> findDuplicates({
       for (final f in candidates) {
         final h = needsFull ? _hash(f.path, quick: false) : 'same';
         hashed++;
-        if (hashed % 20 == 0) progress?.send(ScanProgress(seen, hashed, f.path));
+        if (hashed % 20 == 0) {
+          progress?.send(ScanProgress(seen, hashed, f.path));
+        }
         if (h != null) byFull.putIfAbsent(h, () => []).add(f);
       }
       for (final g in byFull.values.where((g) => g.length > 1)) {

@@ -1,0 +1,556 @@
+{
+  "@@locale": "en",
+  "labelAppName": "Pruno",
+  "btnOk": "OK",
+  "btnCancel": "Cancel",
+  "btnStart": "Start",
+  "btnMove": "Move",
+  "btnMoveBack": "Move back",
+  "btnDelete": "Delete",
+  "btnClear": "Clear",
+  "btnSave": "Save",
+  "btnDiscard": "Discard",
+  "btnRefresh": "Refresh",
+  "btnRemove": "Remove",
+  "btnTryAgain": "Try again",
+  "btnContinueAnyway": "Continue anyway",
+  "btnChooseFolder": "Choose folder…",
+  "btnShowInFileManager": "Show in file manager",
+  "btnOpenFolder": "Open folder",
+  "btnMoveToRecycleBin": "Move to Recycle Bin",
+  "labelNavDrives": "Drives",
+  "labelNavCleanUp": "Clean up",
+  "labelNavExplore": "Explore",
+  "labelNavRelocate": "Relocate",
+  "labelNavActivity": "Activity",
+  "labelNavSettings": "Settings",
+  "labelStarting": "Starting…",
+  "titleDrives": "Your drives",
+  "messageDrivesIntro": "Pick the drives to scan. Nothing is deleted until you review the results.",
+  "titleAdminNeeded": "Some cleanups need administrator rights",
+  "messageAdminNeeded": "Windows temp files, update downloads, hibernation and WinSxS are skipped until you restart as administrator.",
+  "btnRestartAsAdmin": "Restart as administrator",
+  "errRestartAsAdmin": "Could not restart as administrator.",
+  "errReadDrives": "Could not read drives: {error}",
+  "@errReadDrives": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "btnScanDrives": "{count, plural, =1{Scan 1 drive} other{Scan {count} drives}}",
+  "@btnScanDrives": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errScanFailed": "Scan failed: {error}",
+  "@errScanFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCleaningFailed": "Cleaning failed: {error}",
+  "@errCleaningFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "labelFreeOf": "{free} free of {total}",
+  "@labelFreeOf": {
+    "placeholders": {
+      "free": {},
+      "total": {}
+    }
+  },
+  "labelFree": "{size} free",
+  "@labelFree": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "labelSystem": "System",
+  "labelSsd": "SSD",
+  "labelHdd": "HDD",
+  "labelRemovable": "Removable",
+  "labelHealthWarning": "Health warning",
+  "labelUnhealthy": "Unhealthy",
+  "labelRiskSafe": "Safe",
+  "labelRiskModerate": "Re-downloads",
+  "labelRiskAdvanced": "Advanced",
+  "messageScanToSeeResults": "Scan your drives to see what can be cleaned.",
+  "messageNothingToClean": "Nothing to clean.",
+  "btnGoToDrives": "Go to drives",
+  "titleCanBeFreed": "Up to {size} can be freed",
+  "@titleCanBeFreed": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "messageReviewResults": "Review what is selected, then clean. Expand an item to see its folders.",
+  "btnScanAgain": "Scan again",
+  "labelDryRunOn": "Dry run: shows what would be removed, deletes nothing",
+  "labelDryRunOff": "Dry run off: files will be deleted",
+  "btnPreviewSize": "Preview {size}",
+  "@btnPreviewSize": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "btnCleanSize": "Clean {size}",
+  "@btnCleanSize": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "titleDeleteSize": "Delete {size}?",
+  "@titleDeleteSize": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "messageCleanupsWillRun": "{count} cleanups will run. This cannot be undone.",
+  "@messageCleanupsWillRun": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "labelBeforeYouContinue": "Before you continue:",
+  "labelBulletWarning": "• {name}: {warning}",
+  "@labelBulletWarning": {
+    "placeholders": {
+      "name": {},
+      "warning": {}
+    }
+  },
+  "titleDryRunFreed": "Dry run: {size} would be freed",
+  "@titleDryRunFreed": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "titleFreed": "{size} freed",
+  "@titleFreed": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "messageFilesSkipped": "{count} files were skipped because they are in use or need more rights. See Activity for details.",
+  "@messageFilesSkipped": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "messageNothingDeleted": "Nothing was deleted. Turn off dry run to clean.",
+  "messageAllCleaned": "All selected items were cleaned.",
+  "btnViewActivity": "View activity",
+  "labelSizeUnknown": "Unknown",
+  "titleExplore": "Explore",
+  "messageExploreIntro": "See what takes up space, find big and duplicate files, and move them to the Recycle Bin.",
+  "labelTabSpaceMap": "Space map",
+  "labelTabLargestFiles": "Largest files",
+  "labelTabDuplicates": "Duplicates",
+  "labelMeasuring": "Measuring…",
+  "labelComparing": "Comparing files…",
+  "labelMeasuringProgress": "Measuring… {files} files, {size} · {path}",
+  "@labelMeasuringProgress": {
+    "placeholders": {
+      "files": {},
+      "size": {},
+      "path": {}
+    }
+  },
+  "labelComparingProgress": "Comparing files… {files} files checked, {hashed} hashed · {path}",
+  "@labelComparingProgress": {
+    "placeholders": {
+      "files": {},
+      "hashed": {},
+      "path": {}
+    }
+  },
+  "errAnalysisFailed": "Analysis failed: {error}",
+  "@errAnalysisFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errDuplicateSearchFailed": "Duplicate search failed: {error}",
+  "@errDuplicateSearchFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "titleTrashItem": "Move {name} to the Recycle Bin?",
+  "@titleTrashItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "titleTrashItems": "Move {count} items to the Recycle Bin?",
+  "@titleTrashItems": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "messageTrashInfo": "{size} will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.",
+  "@messageTrashInfo": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "messageTrashed": "Moved {count} items to the Recycle Bin",
+  "@messageTrashed": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "messageTrashedPartly": "Moved {moved} items; {failed} could not be moved (protected or in use, see Activity)",
+  "@messageTrashedPartly": {
+    "placeholders": {
+      "moved": {},
+      "failed": {}
+    }
+  },
+  "btnAnalyze": "Analyze",
+  "btnAnalyzeAgain": "Analyze again",
+  "messageMeasuringLarge": "Measuring… large drives can take a few minutes.",
+  "messageAnalyzeRoot": "Analyze {root} to see what takes up space.",
+  "@messageAnalyzeRoot": {
+    "placeholders": {
+      "root": {}
+    }
+  },
+  "labelADrive": "a drive",
+  "labelSizesChange": "Sizes change after Analyze again",
+  "btnMoveToAnotherDrive": "Move to another drive…",
+  "labelProtectedLocation": "Protected system location",
+  "messageRunAnalyzeFirst": "Run Analyze on the Space map tab to list the largest files.",
+  "messageNoLargeFiles": "No files over 10 MB.",
+  "labelFileDetails": "{folder} · modified {date}",
+  "@labelFileDetails": {
+    "placeholders": {
+      "folder": {},
+      "date": {}
+    }
+  },
+  "labelFileDetailsProtected": "{folder} · modified {date} · protected",
+  "@labelFileDetailsProtected": {
+    "placeholders": {
+      "folder": {},
+      "date": {}
+    }
+  },
+  "btnFindDuplicates": "Find duplicates",
+  "btnSearchAgain": "Search again",
+  "messageFindDuplicatesIn": "Find files over 1 MB with identical content in {root}.",
+  "@messageFindDuplicatesIn": {
+    "placeholders": {
+      "root": {}
+    }
+  },
+  "labelDuplicateSummary": "{groups} groups · {size} in extra copies",
+  "@labelDuplicateSummary": {
+    "placeholders": {
+      "groups": {},
+      "size": {}
+    }
+  },
+  "btnSelectAllButOldest": "Select all but the oldest copy",
+  "messageNoDuplicates": "No duplicates found.",
+  "labelDuplicateGroup": "{name} · {copies} copies · {size} each",
+  "@labelDuplicateGroup": {
+    "placeholders": {
+      "name": {},
+      "copies": {},
+      "size": {}
+    }
+  },
+  "labelOldestModified": "Oldest · modified {date}",
+  "@labelOldestModified": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "labelModified": "modified {date}",
+  "@labelModified": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "errKeepOneCopy": "Every copy of {name} is selected. Keep at least one copy of each file.",
+  "@errKeepOneCopy": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "labelTickToRemove": "Tick files to remove them",
+  "labelSelectedSize": "{count} selected · {size}",
+  "@labelSelectedSize": {
+    "placeholders": {
+      "count": {},
+      "size": {}
+    }
+  },
+  "titleRelocate": "Move to another drive",
+  "messageRelocateIntro": "Free the system drive by moving developer caches and rarely used folders to another drive. Every move is copied, checked, and can be moved back.",
+  "titleTargetDrive": "Target drive",
+  "messageTargetDrive": "Where moved data goes. A folder named Pruno is used on that drive.",
+  "messageNoTarget": "No target picked yet.",
+  "errCantUseFolder": "Can't use that folder: {problem}",
+  "@errCantUseFolder": {
+    "placeholders": {
+      "problem": {}
+    }
+  },
+  "labelUnknownDrive": "Unknown drive",
+  "labelSystemDrive": "System drive",
+  "labelUnhealthyDisk": "Unhealthy disk",
+  "labelLowFreeSpace": "Less than 10% free",
+  "titleDevCaches": "Developer caches",
+  "messageDevCaches": "Moved the proper way: the files are copied, then the tool's environment variable points to the new folder.",
+  "errReadCaches": "Could not read cache locations: {error}",
+  "@errReadCaches": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "labelMovedByPruno": "Moved by Pruno",
+  "labelNotFound": "Not found",
+  "labelDefaultLocation": "Default location",
+  "labelCustomLocation": "Custom location ({envVar})",
+  "@labelCustomLocation": {
+    "placeholders": {
+      "envVar": {}
+    }
+  },
+  "labelSlowerOnHdd": "Slower on HDD",
+  "titleMoveBackName": "Move {name} back?",
+  "@titleMoveBackName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "messageFromTo": "From {from}\nto {to}",
+  "@messageFromTo": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "messageUndoCache": "The files are copied back and checked, {envVar} is restored, then the moved copy is removed.",
+  "@messageUndoCache": {
+    "placeholders": {
+      "envVar": {}
+    }
+  },
+  "messageCloseProcesses": "Close: {programs}.",
+  "@messageCloseProcesses": {
+    "placeholders": {
+      "programs": {}
+    }
+  },
+  "messageMovedBack": "{name} moved back. Restart terminals and IDEs.",
+  "@messageMovedBack": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "titleMoveName": "Move {name}?",
+  "@titleMoveName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "messageCacheSteps": "Steps: copy → check every file → set {envVar} → remove the old copy. Nothing is removed if any step fails.",
+  "@messageCacheSteps": {
+    "placeholders": {
+      "envVar": {}
+    }
+  },
+  "messageCacheStepsPath": "Steps: copy → check every file → set {envVar} and update PATH → remove the old copy. Nothing is removed if any step fails.",
+  "@messageCacheStepsPath": {
+    "placeholders": {
+      "envVar": {}
+    }
+  },
+  "messageCloseFirst": "Close first: {programs}.",
+  "@messageCloseFirst": {
+    "placeholders": {
+      "programs": {}
+    }
+  },
+  "messageHddSlower": "⚠ The target is a hard disk: builds that use this cache will be slower.",
+  "messageRestartTools": "Restart terminals and IDEs afterwards so they see the new location.",
+  "messageCacheMoved": "{name} moved. Restart terminals and IDEs.",
+  "@messageCacheMoved": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "titleMovedFolders": "Moved folders",
+  "messageMovedFolders": "Old projects, installers, media… A link is left behind so existing paths keep working.",
+  "btnMoveAFolder": "Move a folder…",
+  "messageNoFoldersMoved": "No folders moved yet. You can also right-click a folder in Explore → Space map.",
+  "labelMovedTo": "→ {target} · {size}",
+  "@labelMovedTo": {
+    "placeholders": {
+      "target": {},
+      "size": {}
+    }
+  },
+  "titleMoveFolderBack": "Move this folder back?",
+  "messageLinkReplaced": "The link is replaced by the real folder again.",
+  "messageFolderMovedBack": "Folder moved back.",
+  "messagePickTargetFirst": "Pick a target drive on the Relocate page first.",
+  "messageFromToUnder": "From {from}\nto a folder under {to}.",
+  "@messageFromToUnder": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "messageFolderSteps": "Steps: copy → check every file → remove the original. If any file is in use, nothing is removed.",
+  "labelLeaveLink": "Leave a link at the old location (recommended)",
+  "messageLeaveLink": "Shortcuts, scripts and apps that use the old path keep working.",
+  "messageMovedName": "Moved {name}",
+  "@messageMovedName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "errNotMoved": "Not moved: {error}",
+  "@errNotMoved": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "titleClosePrograms": "Close these programs first",
+  "messageClosePrograms": "{programs}\n\nThey may be using the files. Close them and try again, or continue if you are sure they are idle.",
+  "@messageClosePrograms": {
+    "placeholders": {
+      "programs": {}
+    }
+  },
+  "messageKeepOpen": "Please keep Pruno open until this finishes.",
+  "titleColdFolders": "Rarely used folders",
+  "messageColdFolders": "Folders over 500 MB on the system drive with nothing used for {days}+ days (change this in Settings).",
+  "@messageColdFolders": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "btnFind": "Find",
+  "messageSearchingCold": "Searching… this reads every folder on the drive.",
+  "messageNothingFound": "Nothing found.",
+  "labelLastUsed": "{size} · last used {date}",
+  "@labelLastUsed": {
+    "placeholders": {
+      "size": {},
+      "date": {}
+    }
+  },
+  "titleWsl": "WSL distributions",
+  "messageWsl": "Moves the Linux disk with \"wsl --manage --move\" (WSL 2.3 or newer). The distro keeps working as before.",
+  "labelWslDetails": "{path} · {size}",
+  "@labelWslDetails": {
+    "placeholders": {
+      "path": {},
+      "size": {}
+    }
+  },
+  "messageToPath": "To {path}",
+  "@messageToPath": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "messageWslShutdown": "WSL will be shut down.",
+  "messageWslMoveWarning": "All WSL distros and Docker Desktop are shut down while it moves. Save your work first.",
+  "messageWslMoved": "{name} moved.",
+  "@messageWslMoved": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "messageWslMovedBack": "{name} moved back.",
+  "@messageWslMovedBack": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "errAnotherMove": "Another move is still running.",
+  "errPickTargetFirst": "Pick a target drive first.",
+  "errSystemDriveNotFound": "System drive not found.",
+  "labelMovingName": "Moving {name}",
+  "@labelMovingName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "labelMovingWsl": "Moving WSL {name}",
+  "@labelMovingWsl": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "labelMovingBack": "Moving back {path}",
+  "@labelMovingBack": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "titleActivity": "Activity",
+  "btnOpenLogFile": "Open log file",
+  "messageActivityIntro": "Every scan and cleanup is recorded here and in the log file.",
+  "messageNoActivity": "No activity yet.",
+  "titleSettings": "Settings",
+  "titleScheduledCleanup": "Scheduled cleanup",
+  "messageScheduledCleanup": "Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the Recycle Bin or system commands.",
+  "labelCleanAutomatically": "Clean automatically",
+  "labelEvery": "Every",
+  "labelDay": "Day",
+  "labelSunday": "Sunday",
+  "labelAt": "at",
+  "labelAlsoCleanPackageCaches": "Also clean package caches",
+  "messagePackageCaches": "npm, Yarn and pip caches, and Gradle/Maven files unused for months. They download again when needed.",
+  "messageAdminTip": "Tip: open Pruno as administrator before saving so the schedule can also clean Windows temp files and update downloads.",
+  "titleLowSpaceAlert": "Low disk space alert",
+  "labelNotifyLowSpace": "Notify me when the system drive is low on space",
+  "messageLowSpaceCheck": "Checked every hour; at most one alert every 12 hours.",
+  "labelBelow": "Below",
+  "labelGb": "{gb} GB",
+  "@labelGb": {
+    "placeholders": {
+      "gb": {}
+    }
+  },
+  "labelColdAfter": "A folder counts as rarely used after",
+  "labelDays": "{days} days",
+  "@labelDays": {
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "titleExclusions": "Exclusions",
+  "btnAddFolder": "Add folder",
+  "messageExclusions": "Pruno never cleans, moves or offers to delete these folders or anything inside them. Changes apply immediately.",
+  "messageNoExclusions": "No exclusions.",
+  "labelSaving": "Saving…",
+  "labelRunning": "Running…",
+  "btnRunScheduledNow": "Run scheduled cleanup now",
+  "messageSaved": "Saved",
+  "messageSavedScheduleFailed": "Saved, but scheduling failed: {error}",
+  "@messageSavedScheduleFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "messageScheduledFreed": "Scheduled cleanup freed {size}",
+  "@messageScheduledFreed": {
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "titleLowDiskSpace": "Low disk space"
+}

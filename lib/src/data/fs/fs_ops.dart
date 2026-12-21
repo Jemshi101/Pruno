@@ -37,7 +37,9 @@ SizeResult measure(String path, {DateTime? cutoff}) {
   final type = FileSystemEntity.typeSync(path, followLinks: false);
   if (type == FileSystemEntityType.file) {
     final stat = FileStat.statSync(path);
-    return _isOldEnough(stat, cutoff) ? SizeResult(stat.size, 1) : const SizeResult(0, 0);
+    return _isOldEnough(stat, cutoff)
+        ? SizeResult(stat.size, 1)
+        : const SizeResult(0, 0);
   }
   if (type != FileSystemEntityType.directory) return const SizeResult(0, 0);
 
@@ -91,7 +93,16 @@ DeleteResult deleteContents(
   final result = DeleteResult();
   final excluded = _Excluded(excludedPaths, caseInsensitive);
   for (final e in _listQuiet(Directory(dir))) {
-    _deleteEntity(e, dir, cutoff, protectedPaths, caseInsensitive, dryRun, result, excluded);
+    _deleteEntity(
+      e,
+      dir,
+      cutoff,
+      protectedPaths,
+      caseInsensitive,
+      dryRun,
+      result,
+      excluded,
+    );
   }
   return result;
 }
@@ -99,7 +110,8 @@ DeleteResult deleteContents(
 /// User exclusions: an excluded folder and everything in it is skipped, so
 /// its parents are never emptied completely either.
 class _Excluded {
-  _Excluded(List<String> paths, this.ci) : _paths = [for (final x in paths) _n(x, ci)];
+  _Excluded(List<String> paths, this.ci)
+    : _paths = [for (final x in paths) _n(x, ci)];
   final bool ci;
   final List<String> _paths;
   static String _n(String s, bool ci) {
@@ -133,7 +145,16 @@ DeleteResult deleteTree(
     _ => null,
   };
   if (entity != null) {
-    _deleteEntity(entity, allowedRoot, null, protectedPaths, caseInsensitive, dryRun, result, excluded);
+    _deleteEntity(
+      entity,
+      allowedRoot,
+      null,
+      protectedPaths,
+      caseInsensitive,
+      dryRun,
+      result,
+      excluded,
+    );
   }
   return result;
 }
@@ -185,8 +206,16 @@ bool _deleteEntity(
     if (e is Directory) {
       var allGone = true;
       for (final child in _listQuiet(e)) {
-        if (!_deleteEntity(child, allowedRoot, cutoff, protectedPaths,
-            caseInsensitive, dryRun, result, excluded)) {
+        if (!_deleteEntity(
+          child,
+          allowedRoot,
+          cutoff,
+          protectedPaths,
+          caseInsensitive,
+          dryRun,
+          result,
+          excluded,
+        )) {
           allGone = false;
         }
       }
@@ -265,12 +294,14 @@ List<ArtifactHit> findProjectArtifacts({
         }
       }
       for (final a in artifactDirs) {
-        hits.add(ArtifactHit(
-          path: a,
-          projectDir: dir.path,
-          bytes: measure(a).bytes,
-          lastActivity: last,
-        ));
+        hits.add(
+          ArtifactHit(
+            path: a,
+            projectDir: dir.path,
+            bytes: measure(a).bytes,
+            lastActivity: last,
+          ),
+        );
       }
     }
 

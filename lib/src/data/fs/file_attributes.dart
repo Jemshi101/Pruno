@@ -7,5 +7,8 @@ import 'package:win32/win32.dart';
 /// are read-only, which makes a plain delete fail). Returns true if cleared.
 bool clearReadOnly(String path) {
   if (!Platform.isWindows) return false;
-  return using((arena) => SetFileAttributes(arena.pcwstr(path), FILE_ATTRIBUTE_NORMAL).value);
+  return using(
+    (arena) =>
+        SetFileAttributes(arena.pcwstr(path), FILE_ATTRIBUTE_NORMAL).value,
+  );
 }

@@ -37,14 +37,18 @@ class WindowsPlatformService extends PlatformService {
         if (!GetDiskFreeSpaceEx(rootW, freeToCaller, total, totalFree).value) {
           continue; // e.g. an empty card reader
         }
-        result.add(DriveInfo(
-          root: root,
-          label: root.substring(0, 2),
-          totalBytes: total.value,
-          freeBytes: freeToCaller.value,
-          isSystem: root.toUpperCase() == systemDriveRoot.toUpperCase(),
-          mediaType: type == DRIVE_REMOVABLE ? MediaType.removable : MediaType.unknown,
-        ));
+        result.add(
+          DriveInfo(
+            root: root,
+            label: root.substring(0, 2),
+            totalBytes: total.value,
+            freeBytes: freeToCaller.value,
+            isSystem: root.toUpperCase() == systemDriveRoot.toUpperCase(),
+            mediaType: type == DRIVE_REMOVABLE
+                ? MediaType.removable
+                : MediaType.unknown,
+          ),
+        );
       }
       return result;
     });
@@ -128,7 +132,14 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
       ?env['LOCALAPPDATA'],
       ?profile,
       if (profile != null)
-        for (final f in ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos'])
+        for (final f in [
+          'Desktop',
+          'Documents',
+          'Downloads',
+          'Pictures',
+          'Music',
+          'Videos',
+        ])
           p.join(profile, f),
     ];
   }
@@ -153,11 +164,15 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
   @override
   String? expandVariables(String input) {
     var missing = false;
-    final overrides = {for (final e in envOverrides.entries) e.key.toUpperCase(): e.value};
+    final overrides = {
+      for (final e in envOverrides.entries) e.key.toUpperCase(): e.value,
+    };
     final out = input.replaceAllMapped(RegExp('%([^%]+)%'), (m) {
       final name = m[1]!;
       // Platform.environment is case-insensitive on Windows.
-      final v = overrides.containsKey(name.toUpperCase()) ? overrides[name.toUpperCase()] : _env[name];
+      final v = overrides.containsKey(name.toUpperCase())
+          ? overrides[name.toUpperCase()]
+          : _env[name];
       if (v == null || v.isEmpty) missing = true;
       return v ?? '';
     });
@@ -215,11 +230,13 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
   @override
   Future<void> emptyRecycleBin(DriveInfo drive) async {
     try {
-      using((arena) => SHEmptyRecycleBin(
-            null,
-            arena.pcwstr(drive.root),
-            SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
-          ));
+      using(
+        (arena) => SHEmptyRecycleBin(
+          null,
+          arena.pcwstr(drive.root),
+          SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+        ),
+      );
     } on WindowsException {
       // Already empty: Windows reports this as an error.
     }
@@ -231,7 +248,11 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
     ?_env['ProgramFiles'],
     ?_env['ProgramFiles(x86)'],
     ?_env['ProgramData'],
-    for (final name in [r'$Recycle.Bin', 'System Volume Information', 'Recovery'])
+    for (final name in [
+      r'$Recycle.Bin',
+      'System Volume Information',
+      'Recovery',
+    ])
       p.join(systemDriveRoot, name),
     p.join(systemDriveRoot, 'pagefile.sys'),
     p.join(systemDriveRoot, 'hiberfil.sys'),
@@ -247,7 +268,8 @@ Get-Volume | Where-Object DriveLetter | ForEach-Object {
       final list = File(p.join(dir.path, 'paths.txt'));
       await list.writeAsString(paths.join('\n'));
       final listPath = list.path.replaceAll("'", "''");
-      final script = '''
+      final script =
+          '''
 Add-Type -AssemblyName Microsoft.VisualBasic
 \$fs = [Microsoft.VisualBasic.FileIO.FileSystem]
 foreach (\$path in [IO.File]::ReadAllLines('$listPath', [Text.Encoding]::UTF8)) {
@@ -263,15 +285,23 @@ foreach (\$path in [IO.File]::ReadAllLines('$listPath', [Text.Encoding]::UTF8)) 
   }
 }
 ''';
-      final r = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script]);
+      final r = await Process.run('powershell', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        script,
+      ]);
       final failures = <String, String>{};
       for (final line in (r.stdout as String).split('\n')) {
         final parts = line.trim().split('|');
-        if (parts.length >= 3 && parts[0] == 'ERR') failures[parts[1]] = parts.sublist(2).join('|');
+        if (parts.length >= 3 && parts[0] == 'ERR') {
+          failures[parts[1]] = parts.sublist(2).join('|');
+        }
       }
       if (r.exitCode != 0 && failures.isEmpty) {
         for (final path in paths) {
-          if (FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound) {
+          if (FileSystemEntity.typeSync(path) !=
+              FileSystemEntityType.notFound) {
             failures[path] = (r.stderr as String).trim();
           }
         }
@@ -287,10 +317,22 @@ foreach (\$path in [IO.File]::ReadAllLines('$listPath', [Text.Encoding]::UTF8)) 
   Future<String> _powershell(String script) async {
     final r = await Process.run(
       'powershell',
-      ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8\n$script'],
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        '[Console]::OutputEncoding = [Text.Encoding]::UTF8\n$script',
+      ],
       stdoutEncoding: utf8,
     );
-    if (r.exitCode != 0) throw ProcessException('powershell', const [], (r.stderr as String).trim(), r.exitCode);
+    if (r.exitCode != 0) {
+      throw ProcessException(
+        'powershell',
+        const [],
+        (r.stderr as String).trim(),
+        r.exitCode,
+      );
+    }
     return (r.stdout as String).trim();
   }
 
@@ -312,7 +354,9 @@ foreach (\$path in [IO.File]::ReadAllLines('$listPath', [Text.Encoding]::UTF8)) 
 foreach (\$n in @($list)) { \$o[\$n] = \$k.GetValue(\$n, \$null, 'DoNotExpandEnvironmentNames') }
 \$o | ConvertTo-Json -Compress
 ''');
-    final data = out.isEmpty ? <String, dynamic>{} : jsonDecode(out) as Map<String, dynamic>;
+    final data = out.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(out) as Map<String, dynamic>;
     return {for (final n in names) n: data[n] as String?};
   }
 
@@ -363,7 +407,13 @@ foreach (\$p in \$m.PSObject.Properties) {
 
   @override
   Future<String?> createDirectoryLink(String link, String target) async {
-    final r = await Process.run('cmd.exe', ['/c', 'mklink', '/J', link, target]);
+    final r = await Process.run('cmd.exe', [
+      '/c',
+      'mklink',
+      '/J',
+      link,
+      target,
+    ]);
     return r.exitCode == 0 ? null : '${r.stdout}${r.stderr}'.trim();
   }
 
@@ -372,7 +422,8 @@ foreach (\$p in \$m.PSObject.Properties) {
     final r = await Process.run('tasklist.exe', ['/fo', 'csv', '/nh']);
     return {
       for (final line in (r.stdout as String).split('\n'))
-        if (line.startsWith('"')) line.substring(1, line.indexOf('"', 1)).toLowerCase(),
+        if (line.startsWith('"'))
+          line.substring(1, line.indexOf('"', 1)).toLowerCase(),
     };
   }
 
@@ -384,7 +435,10 @@ foreach (\$p in \$m.PSObject.Properties) {
   }
 
   @override
-  Future<String?> applySchedule(AutomationSettings s, {required bool elevated}) async {
+  Future<String?> applySchedule(
+    AutomationSettings s, {
+    required bool elevated,
+  }) async {
     final exe = Platform.resolvedExecutable;
     const clean = '$_taskFolder\\Auto clean';
     const check = '$_taskFolder\\Low space check';
@@ -398,7 +452,15 @@ foreach (\$p in \$m.PSObject.Properties) {
       final err = await _schtasks([
         '/Create', '/TN', clean,
         '/TR', '"$exe" --auto-clean',
-        if (s.frequency == CleanFrequency.weekly) ...['/SC', 'WEEKLY', '/D', 'SUN'] else ...['/SC', 'DAILY'],
+        if (s.frequency == CleanFrequency.weekly) ...[
+          '/SC',
+          'WEEKLY',
+          '/D',
+          'SUN',
+        ] else ...[
+          '/SC',
+          'DAILY',
+        ],
         '/ST', '${s.hour.toString().padLeft(2, '0')}:00',
         // With admin rights the task can also clean Windows temp files and
         // update downloads.
@@ -409,9 +471,13 @@ foreach (\$p in \$m.PSObject.Properties) {
     }
     if (s.lowSpaceAlert) {
       final err = await _schtasks([
-        '/Create', '/TN', check,
-        '/TR', '"$exe" --check-space',
-        '/SC', 'HOURLY',
+        '/Create',
+        '/TN',
+        check,
+        '/TR',
+        '"$exe" --check-space',
+        '/SC',
+        'HOURLY',
         '/F',
       ]);
       if (err != null) errors.add('Low space check: $err');
@@ -434,7 +500,10 @@ $items = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -E
       return [
         for (final d in list.cast<Map<String, dynamic>>())
           () {
-            final base = (d['BasePath'] as String? ?? '').replaceFirst(r'\\?\', '');
+            final base = (d['BasePath'] as String? ?? '').replaceFirst(
+              r'\\?\',
+              '',
+            );
             final disk = File(p.join(base, 'ext4.vhdx'));
             return WslDistro(
               name: d['Name'] as String,
@@ -453,17 +522,26 @@ $items = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -E
     await Directory(targetDir).create(recursive: true);
     await Process.run('wsl.exe', ['--shutdown']);
     // Needs WSL 2.3 or newer ("wsl --update" to get it).
-    final r = await Process.run('wsl.exe', ['--manage', name, '--move', targetDir]);
+    final r = await Process.run('wsl.exe', [
+      '--manage',
+      name,
+      '--move',
+      targetDir,
+    ]);
     if (r.exitCode == 0) return null;
     // wsl.exe prints UTF-16; drop the NULs so the message is readable.
     final msg = '${r.stdout}${r.stderr}'.replaceAll('\u0000', '').trim();
-    return msg.isEmpty ? 'wsl --manage --move failed (exit ${r.exitCode}). Run "wsl --update" and try again.' : msg;
+    return msg.isEmpty
+        ? 'wsl --manage --move failed (exit ${r.exitCode}). Run "wsl --update" and try again.'
+        : msg;
   }
 
   @override
   Future<String?> prepareVirtualDiskCompaction() async {
     final r = await Process.run('wsl.exe', ['--shutdown']);
-    if (r.exitCode != 0) return 'wsl --shutdown failed: ${(r.stderr as String).trim()}';
+    if (r.exitCode != 0) {
+      return 'wsl --shutdown failed: ${(r.stderr as String).trim()}';
+    }
     // Give the Hyper-V host a moment to release the disk files.
     await Future<void>.delayed(const Duration(seconds: 8));
     return null;
@@ -474,14 +552,18 @@ $items = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -E
     final dir = await Directory.systemTemp.createTemp('pruno_vhd');
     try {
       final script = File(p.join(dir.path, 'compact.txt'));
-      await script.writeAsString([
-        'select vdisk file="$path"',
-        'attach vdisk readonly',
-        'compact vdisk',
-        'detach vdisk',
-      ].join('\r\n'));
+      await script.writeAsString(
+        [
+          'select vdisk file="$path"',
+          'attach vdisk readonly',
+          'compact vdisk',
+          'detach vdisk',
+        ].join('\r\n'),
+      );
       final r = await Process.run('diskpart.exe', ['/s', script.path]);
-      if (r.exitCode != 0) return 'diskpart failed: ${(r.stdout as String).trim()}';
+      if (r.exitCode != 0) {
+        return 'diskpart failed: ${(r.stdout as String).trim()}';
+      }
       return null;
     } finally {
       await dir.delete(recursive: true);

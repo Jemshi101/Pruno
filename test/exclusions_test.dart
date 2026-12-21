@@ -18,7 +18,13 @@ class FakePlatform extends PosixPlatformService {
 
 void main() {
   late Directory tmp;
-  setUp(() => tmp = Directory(Directory.systemTemp.createTempSync('pruno_excl').resolveSymbolicLinksSync()));
+  setUp(
+    () => tmp = Directory(
+      Directory.systemTemp
+          .createTempSync('pruno_excl')
+          .resolveSymbolicLinksSync(),
+    ),
+  );
   tearDown(() => tmp.deleteSync(recursive: true));
 
   File write(String rel) => File(p.join(tmp.path, rel))
@@ -39,40 +45,85 @@ void main() {
     expect(r.failed, 0); // skipping an exclusion is not a failure
   });
 
-  test('excluded paths are never offered for trash or move, nor their parents', () {
-    final platform = FakePlatform(tmp.path)..userExclusions.add(p.join(tmp.path, 'Projects', 'client'));
-    const drives = <DriveInfo>[];
-    expect(platform.isUserDeletable(p.join(tmp.path, 'Projects', 'client', 'x.bin'), drives), isFalse);
-    expect(platform.isUserDeletable(p.join(tmp.path, 'Projects'), drives), isFalse); // contains it
-    expect(platform.isUserDeletable(p.join(tmp.path, 'Projects', 'other'), drives), isTrue);
-  });
-
-  test('the scanner leaves out excluded cache folders and build folders', () async {
-    write('caches/npm/a.bin');
-    write('caches/yarn/b.bin');
-    write('work/app/package.json');
-    write('work/app/node_modules/x.js');
-    final platform = FakePlatform(tmp.path)
-      ..userExclusions.addAll([p.join(tmp.path, 'caches', 'yarn'), p.join(tmp.path, 'work', 'app')]);
-    final drive = DriveInfo(root: tmp.path, label: 'T', totalBytes: 1 << 30, freeBytes: 1 << 29, isSystem: false);
-
-    final results = await Scanner(platform).scan(
-      rules: [
-        CleanupRule(
-          id: 'caches', name: 'caches', category: 'c', description: '', scope: RuleScope.system,
-          type: RuleType.folderContents,
-          paths: [p.join(tmp.path, 'caches', 'npm'), p.join(tmp.path, 'caches', 'yarn')],
+  test(
+    'excluded paths are never offered for trash or move, nor their parents',
+    () {
+      final platform = FakePlatform(tmp.path)
+        ..userExclusions.add(p.join(tmp.path, 'Projects', 'client'));
+      const drives = <DriveInfo>[];
+      expect(
+        platform.isUserDeletable(
+          p.join(tmp.path, 'Projects', 'client', 'x.bin'),
+          drives,
         ),
-        CleanupRule(
-          id: 'artifacts', name: 'artifacts', category: 'c', description: '', scope: RuleScope.drive,
-          type: RuleType.projectArtifacts, artifacts: const {'node_modules': ['package.json']},
-        ),
-      ],
-      allDrives: [drive],
-      selectedRoots: {drive.root},
-      elevated: false,
-    );
-    final paths = results.expand((r) => r.items).map((i) => p.relative(i.path, from: tmp.path)).toList();
-    expect(paths, [p.join('caches', 'npm')]);
-  });
+        isFalse,
+      );
+      expect(
+        platform.isUserDeletable(p.join(tmp.path, 'Projects'), drives),
+        isFalse,
+      ); // contains it
+      expect(
+        platform.isUserDeletable(p.join(tmp.path, 'Projects', 'other'), drives),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'the scanner leaves out excluded cache folders and build folders',
+    () async {
+      write('caches/npm/a.bin');
+      write('caches/yarn/b.bin');
+      write('work/app/package.json');
+      write('work/app/node_modules/x.js');
+      final platform = FakePlatform(tmp.path)
+        ..userExclusions.addAll([
+          p.join(tmp.path, 'caches', 'yarn'),
+          p.join(tmp.path, 'work', 'app'),
+        ]);
+      final drive = DriveInfo(
+        root: tmp.path,
+        label: 'T',
+        totalBytes: 1 << 30,
+        freeBytes: 1 << 29,
+        isSystem: false,
+      );
+
+      final results = await Scanner(platform).scan(
+        rules: [
+          CleanupRule(
+            id: 'caches',
+            name: 'caches',
+            category: 'c',
+            description: '',
+            scope: RuleScope.system,
+            type: RuleType.folderContents,
+            paths: [
+              p.join(tmp.path, 'caches', 'npm'),
+              p.join(tmp.path, 'caches', 'yarn'),
+            ],
+          ),
+          CleanupRule(
+            id: 'artifacts',
+            name: 'artifacts',
+            category: 'c',
+            description: '',
+            scope: RuleScope.drive,
+            type: RuleType.projectArtifacts,
+            artifacts: const {
+              'node_modules': ['package.json'],
+            },
+          ),
+        ],
+        allDrives: [drive],
+        selectedRoots: {drive.root},
+        elevated: false,
+      );
+      final paths = results
+          .expand((r) => r.items)
+          .map((i) => p.relative(i.path, from: tmp.path))
+          .toList();
+      expect(paths, [p.join('caches', 'npm')]);
+    },
+  );
 }

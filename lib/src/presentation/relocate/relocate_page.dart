@@ -1,219 +1,155 @@
-import 'dart:io';
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/src/application/legacy/providers.dart';
-import 'package:pruno/src/application/legacy/relocate_providers.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
+import 'package:pruno/src/application/bloc/drives/drives_state.dart';
+import 'package:pruno/src/application/bloc/home/home_bloc.dart';
+import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/application/bloc/relocate/relocate_bloc.dart';
+import 'package:pruno/src/application/bloc/relocate/relocate_event.dart';
+import 'package:pruno/src/application/bloc/relocate/relocate_state.dart';
+import 'package:pruno/src/application/bloc/settings/settings_bloc.dart';
+import 'package:pruno/src/application/bloc/settings/settings_state.dart';
+import 'package:pruno/src/core/app_constants.dart';
+import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/data/platform/platform_service.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
+import 'package:pruno/src/data/relocation/relocation_repository.dart';
 import 'package:pruno/src/data/relocation/relocator.dart';
+import 'package:pruno/src/presentation/core/base_state.dart';
+import 'package:pruno/src/presentation/core/theme/colors.dart';
+import 'package:pruno/src/presentation/core/theme/text_styles.dart';
+import 'package:pruno/src/presentation/relocate/move_folder_dialog.dart';
 import 'package:pruno/src/presentation/widgets/chips.dart';
+import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
-class RelocateScreen extends ConsumerWidget {
-  const RelocateScreen({super.key});
+class RelocatePage extends StatefulWidget {
+  const RelocatePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Move to another drive', style: text.headlineSmall),
-        const SizedBox(height: 4),
-        Text(
-          'Free the system drive by moving developer caches and rarely used folders to another drive. '
-          'Every move is copied, checked, and can be moved back.',
-          style: text.bodyMedium,
-        ),
-        const SizedBox(height: 24),
-        const _TargetSection(),
-        const SizedBox(height: 28),
-        const _CachesSection(),
-        const SizedBox(height: 28),
-        const _FoldersSection(),
-        const SizedBox(height: 28),
-        const _ColdFoldersSection(),
-        const _WslSection(),
-      ],
-    );
-  }
+  State<RelocatePage> createState() => _RelocateState();
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title, this.subtitle);
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 2),
-        Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
-  );
-}
-
-class _TargetSection extends ConsumerWidget {
-  const _TargetSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final target = ref.watch(targetRootProvider).value;
-    final platform = ref.read(platformServiceProvider);
-    final targetDrive = target == null
-        ? null
-        : platform.driveOf(target, drives);
-    final scheme = Theme.of(context).colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionTitle(
-          'Target drive',
-          'Where moved data goes. A folder named Pruno is used on that drive.',
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final d in drives)
-              _DriveChoice(
-                drive: d,
-                selected: d.root == targetDrive,
-                problem: targetDriveProblem(d),
-                onTap: () => ref
-                    .read(targetRootProvider.notifier)
-                    .set(p.join(d.root, 'Pruno')),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Icon(
-              target == null ? Icons.info_outline : Icons.folder,
-              size: 18,
-              color: scheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(target ?? 'No target picked yet.')),
-            TextButton.icon(
-              onPressed: () async {
-                final dir = await getDirectoryPath(initialDirectory: target);
-                if (dir == null) return;
-                final root = platform.driveOf(dir, drives);
-                final drive = drives.where((d) => d.root == root).firstOrNull;
-                final problem = drive == null
-                    ? 'Unknown drive'
-                    : targetDriveProblem(drive);
-                if (problem != null) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text("Can't use that folder: $problem"),
-                      ),
-                    );
-                  }
-                  return;
-                }
-                await ref.read(targetRootProvider.notifier).set(dir);
-              },
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Choose folder…'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _DriveChoice extends StatelessWidget {
-  const _DriveChoice({
-    required this.drive,
-    required this.selected,
-    required this.problem,
-    required this.onTap,
-  });
-
-  final DriveInfo drive;
-  final bool selected;
-  final String? problem;
-  final VoidCallback onTap;
+class _RelocateState extends BaseState<RelocatePage> {
+  RelocateBloc get _bloc => context.read<RelocateBloc>();
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    return BlocBuilder<DrivesBloc, DrivesState>(
+      builder: (context, drivesState) {
+        return BlocBuilder<RelocateBloc, RelocateState>(
+          builder: (context, state) {
+            final drives = drivesState.driveList;
+            return ListView(
+              padding: const EdgeInsets.all(Units.kXLPadding),
+              children: [
+                Text(s.titleRelocate, style: TextStyles.headline(context)),
+                Padding(
+                  padding: const EdgeInsets.only(top: Units.kXSPadding),
+                  child: Text(
+                    s.messageRelocateIntro,
+                    style: TextStyles.bodyRegular(context),
+                  ),
+                ),
+                _getTargetSection(context, state, drives),
+                _getCachesSection(context, state, drives),
+                _getFoldersSection(context, state),
+                _getColdFoldersSection(context, state),
+                if (state.wslDistros.isNotEmpty) _getWslSection(context, state),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _getSectionTitle(
+    BuildContext context,
+    String title,
+    String subtitle,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Units.kMPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyles.titleLarge(context)),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kXXSPadding),
+            child: Text(subtitle, style: TextStyles.bodySmall(context)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getTargetSection(
+    BuildContext context,
+    RelocateState state,
+    List<DriveInfo> drives,
+  ) {
+    final s = S.of(context);
+    final target = state.targetRoot;
+    final targetDrive = target == null ? null : _bloc.driveOf(target, drives);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _getSectionTitle(context, s.titleTargetDrive, s.messageTargetDrive),
+          Wrap(
+            spacing: Units.kMPadding,
+            runSpacing: Units.kMPadding,
+            children: [
+              for (final d in drives)
+                _getDriveChoice(context, d, selected: d.root == targetDrive),
+            ],
+          ),
+          _getTargetFolder(context, target),
+        ],
+      ),
+    );
+  }
+
+  Widget _getDriveChoice(
+    BuildContext context,
+    DriveInfo drive, {
+    required bool selected,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final problem = targetDriveProblem(drive);
     final enabled = problem == null;
     return SizedBox(
-      width: 240,
+      width: Units.kTargetDriveWidth,
       child: Card(
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(Units.kCardBorderRadius),
           side: BorderSide(
             color: selected ? scheme.primary : scheme.outlineVariant,
             width: selected ? 2 : 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(Units.kCardBorderRadius),
+          onTap: enabled
+              ? () => _bloc.add(SetTargetRoot(p.join(drive.root, 'Pruno')))
+              : null,
           child: Opacity(
             opacity: enabled ? 1 : 0.5,
             child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          drive.label,
-                          style: text.titleSmall,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (selected)
-                        Icon(
-                          Icons.check_circle,
-                          color: scheme.primary,
-                          size: 18,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      if (drive.mediaType == MediaType.ssd)
-                        const InfoChip('SSD', color: Color(0xFF0F766E)),
-                      if (drive.mediaType == MediaType.hdd)
-                        const InfoChip('HDD', color: Color(0xFF6D28D9)),
-                      if (drive.mediaType == MediaType.removable)
-                        const InfoChip('Removable', color: Color(0xFF475569)),
-                      if (problem != null)
-                        InfoChip(problem!, color: scheme.error),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${formatBytes(drive.freeBytes)} free',
-                    style: text.bodySmall,
-                  ),
-                ],
+              padding: const EdgeInsets.all(Units.kMPadding),
+              child: _getDriveChoiceContent(
+                context,
+                drive,
+                problem,
+                selected: selected,
               ),
             ),
           ),
@@ -221,626 +157,537 @@ class _DriveChoice extends StatelessWidget {
       ),
     );
   }
-}
 
-/// Asks before a move or undo, handles "programs still running", and shows
-/// errors. [action] receives `force`.
-Future<void> runRelocation(
-  BuildContext context, {
-  required String title,
-  required List<String> details,
-  required Future<void> Function(bool force) action,
-  required String doneMessage,
-}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: 480,
+  Widget _getDriveChoiceContent(
+    BuildContext context,
+    DriveInfo drive,
+    TargetDriveProblem? problem, {
+    required bool selected,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                drive.label,
+                style: TextStyles.titleSmall(context),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (selected)
+              Icon(
+                Icons.check_circle,
+                color: scheme.primary,
+                size: Units.kAppIconSizeSmall,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Units.kChipSpacing),
+          child: Wrap(
+            spacing: Units.kChipSpacing,
+            children: [
+              MediaChip(drive.mediaType),
+              if (problem != null) InfoChip(problem.label, color: scheme.error),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Units.kChipSpacing),
+          child: Text(
+            S.of(context).labelFree(formatBytes(drive.freeBytes)),
+            style: TextStyles.bodySmall(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _getTargetFolder(BuildContext context, String? target) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kMPadding),
+      child: Row(
+        children: [
+          Icon(
+            target == null ? Icons.info_outline : Icons.folder,
+            size: Units.kAppIconSizeSmall,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: Units.kSPadding),
+              child: Text(target ?? s.messageNoTarget),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => _chooseTargetFolder(target),
+            icon: const Icon(
+              Icons.edit_outlined,
+              size: Units.kAppIconSizeSmall,
+            ),
+            label: Text(s.btnChooseFolder),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _chooseTargetFolder(String? current) async {
+    final dir = await getDirectoryPath(initialDirectory: current);
+    if (dir != null) _bloc.add(ChooseTargetFolder(dir));
+  }
+
+  Widget _getCachesSection(
+    BuildContext context,
+    RelocateState state,
+    List<DriveInfo> drives,
+  ) {
+    final s = S.of(context);
+    final target = state.targetRoot;
+    final targetRoot = target == null ? null : _bloc.driveOf(target, drives);
+    final targetIsHdd =
+        drives.where((d) => d.root == targetRoot).firstOrNull?.mediaType ==
+        MediaType.hdd;
+    final statuses = state.statuses;
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _getSectionTitle(context, s.titleDevCaches, s.messageDevCaches),
+          if (statuses == null)
+            const Padding(
+              padding: EdgeInsets.all(Units.kStandardPadding),
+              child: LinearProgressIndicator(),
+            )
+          else if (state.statusError != null)
+            Text(s.errReadCaches(state.statusError!))
+          else
+            for (final status in statuses)
+              _getCacheTile(context, state, status, targetIsHdd: targetIsHdd),
+        ],
+      ),
+    );
+  }
+
+  Widget _getCacheTile(
+    BuildContext context,
+    RelocateState state,
+    CacheStatus status, {
+    required bool targetIsHdd,
+  }) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: Units.kXSPadding),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Units.kTileBorderRadius),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Units.kStandardPadding,
+          vertical: Units.kMPadding,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _getCacheInfo(
+                context,
+                status,
+                targetIsHdd: targetIsHdd,
+              ),
+            ),
+            _getCacheSize(context, state, status),
+            Padding(
+              padding: const EdgeInsets.only(left: Units.kStandardPadding),
+              child: SizedBox(
+                width: Units.kActionColumnWidth,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _getCacheAction(
+                    context,
+                    state,
+                    status,
+                    targetIsHdd: targetIsHdd,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _getCacheInfo(
+    BuildContext context,
+    CacheStatus status, {
+    required bool targetIsHdd,
+  }) {
+    final s = S.of(context);
+    final def = status.def;
+    final record = status.record;
+    final (label, color) = record != null
+        ? (s.labelMovedByPruno, AppColors.forestGreen)
+        : !status.exists
+        ? (s.labelNotFound, Theme.of(context).colorScheme.outline)
+        : status.isDefault
+        ? (s.labelDefaultLocation, AppColors.royalBlue)
+        : (s.labelCustomLocation(def.envVar), AppColors.amber);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Units.kSPadding,
+          runSpacing: Units.kXSPadding,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(def.name, style: TextStyles.titleSmall(context)),
+            InfoChip(label, color: color),
+            if (def.slowOnHdd && targetIsHdd && record == null)
+              InfoChip(
+                s.labelSlowerOnHdd,
+                color: AppColors.amber,
+                icon: Icons.speed,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Units.kXSPadding),
+          child: Text(
+            status.currentPath,
+            style: TextStyles.bodySmall(context),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (record?.warning != null)
+          Text(
+            record!.warning!,
+            style: TextStyles.bodySmall(
+              context,
+            )?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    );
+  }
+
+  Widget _getCacheSize(
+    BuildContext context,
+    RelocateState state,
+    CacheStatus status,
+  ) {
+    final size = status.exists ? state.sizes[status.currentPath] : null;
+    return SizedBox(
+      width: Units.kSizeColumnWidth,
+      child: Text(
+        size == null ? (status.exists ? '…' : '') : formatBytes(size),
+        textAlign: TextAlign.right,
+        style: TextStyles.titleSmall(context),
+      ),
+    );
+  }
+
+  Widget? _getCacheAction(
+    BuildContext context,
+    RelocateState state,
+    CacheStatus status, {
+    required bool targetIsHdd,
+  }) {
+    final s = S.of(context);
+    final def = status.def;
+    final record = status.record;
+    final busy = state.jobRunning;
+    if (record != null) {
+      return OutlinedButton(
+        onPressed: busy
+            ? null
+            : () => _confirmAndRun(
+                title: s.titleMoveBackName(def.name),
+                details: [
+                  s.messageFromTo(record.target, record.source),
+                  s.messageUndoCache(def.envVar),
+                  s.messageCloseProcesses(def.processes.join(', ')),
+                ],
+                event: UndoRelocation(record, programs: def.processes),
+              ),
+        child: Text(s.btnMoveBack),
+      );
+    }
+    final target = state.targetRoot;
+    if (!status.exists) return null;
+    return FilledButton.tonal(
+      onPressed: busy || target == null
+          ? null
+          : () => _confirmAndRun(
+              title: s.titleMoveName(def.name),
+              details: [
+                s.messageFromTo(
+                  status.currentPath,
+                  p.join(target, 'caches', def.folderName),
+                ),
+                if (def.pathEntries.isEmpty)
+                  s.messageCacheSteps(def.envVar)
+                else
+                  s.messageCacheStepsPath(def.envVar),
+                if (def.processes.isNotEmpty)
+                  s.messageCloseFirst(def.processes.join(', ')),
+                if (def.slowOnHdd && targetIsHdd) s.messageHddSlower,
+                ?def.note,
+                s.messageRestartTools,
+              ],
+              event: MoveCache(status),
+            ),
+      child: Text(s.btnMove),
+    );
+  }
+
+  /// Asks before a move or move back, then starts it.
+  Future<void> _confirmAndRun({
+    required String title,
+    required List<String> details,
+    required RelocateEvent event,
+  }) async {
+    final s = S.of(context);
+    final ok = await openAppDialog(
+      context,
+      title: title,
+      child: SizedBox(
+        width: Units.kDialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final d in details)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: Units.kSPadding),
                 child: Text(d),
               ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Start'),
-        ),
-      ],
-    ),
-  );
-  if (ok != true || !context.mounted) return;
-
-  Future<void> attempt(bool force) async {
-    try {
-      await action(force);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(doneMessage)));
-      }
-    } on ProgramsRunningException catch (e) {
-      if (!context.mounted) return;
-      final again = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.warning_amber),
-          title: const Text('Close these programs first'),
-          content: Text(
-            '${e.programs.join('\n')}\n\nThey may be using the files. '
-            'Close them and try again, or continue if you are sure they are idle.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'force'),
-              child: const Text('Continue anyway'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, 'retry'),
-              child: const Text('Try again'),
-            ),
-          ],
-        ),
-      );
-      if (again != null) await attempt(again == 'force');
-    } catch (e) {
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.error_outline),
-          title: const Text('Not moved'),
-          content: Text('$e'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
+      negativeButtonText: s.btnCancel,
+      positiveButtonText: s.btnStart,
+    );
+    if (ok == true && mounted) _bloc.add(event);
   }
 
-  await attempt(false);
-}
-
-class _CachesSection extends ConsumerWidget {
-  const _CachesSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statuses = ref.watch(cacheStatusesProvider);
-    final target = ref.watch(targetRootProvider).value;
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final platform = ref.read(platformServiceProvider);
-    final targetDrive = drives
-        .where(
-          (d) => target != null && d.root == platform.driveOf(target, drives),
-        )
-        .firstOrNull;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionTitle(
-          'Developer caches',
-          "Moved the proper way: the files are copied, then the tool's environment variable points to the new folder.",
-        ),
-        statuses.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(16),
-            child: LinearProgressIndicator(),
-          ),
-          error: (e, _) => Text('Could not read cache locations: $e'),
-          data: (list) => Column(
+  Widget _getFoldersSection(BuildContext context, RelocateState state) {
+    final s = S.of(context);
+    final folders = state.movedFolders;
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              for (final s in list)
-                _CacheTile(
-                  status: s,
-                  target: target,
-                  targetIsHdd: targetDrive?.mediaType == MediaType.hdd,
+              Expanded(
+                child: _getSectionTitle(
+                  context,
+                  s.titleMovedFolders,
+                  s.messageMovedFolders,
                 ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: state.jobRunning || state.targetRoot == null
+                    ? null
+                    : _pickFolderToMove,
+                icon: const Icon(Icons.drive_file_move_outline),
+                label: Text(s.btnMoveAFolder),
+              ),
             ],
           ),
-        ),
-      ],
+          if (folders.isEmpty)
+            Text(
+              s.messageNoFoldersMoved,
+              style: TextStyles.bodySmall(context),
+            )
+          else
+            for (final r in folders) _getMovedFolderTile(context, state, r),
+        ],
+      ),
     );
   }
-}
 
-class _CacheTile extends ConsumerWidget {
-  const _CacheTile({
-    required this.status,
-    required this.target,
-    required this.targetIsHdd,
-  });
+  Future<void> _pickFolderToMove() async {
+    final dir = await getDirectoryPath();
+    if (dir != null && mounted) await openMoveFolderDialog(context, dir);
+  }
 
-  final CacheStatus status;
-  final String? target;
-  final bool targetIsHdd;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final def = status.def;
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final job = ref.read(relocationJobProvider.notifier);
-    final busy = ref.watch(relocationJobProvider).running;
-    final size = status.exists
-        ? ref.watch(folderSizeProvider(status.currentPath)).value
-        : null;
-    final record = status.record;
-
-    final (label, color) = record != null
-        ? ('Moved by Pruno', const Color(0xFF15803D))
-        : !status.exists
-        ? ('Not found', scheme.outline)
-        : status.isDefault
-        ? ('Default location', const Color(0xFF1D4ED8))
-        : ('Custom location (${def.envVar})', const Color(0xFFB45309));
-
-    Widget? action;
-    if (record != null) {
-      action = OutlinedButton(
-        onPressed: busy
+  Widget _getMovedFolderTile(
+    BuildContext context,
+    RelocateState state,
+    RelocationRecord r,
+  ) {
+    final s = S.of(context);
+    final moved = s.labelMovedTo(r.target, formatBytes(r.bytes));
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(r.linkLeft ? Icons.link : Icons.folder_outlined),
+      title: Text(r.source, overflow: TextOverflow.ellipsis),
+      subtitle: Text(r.warning == null ? moved : '$moved\n${r.warning}'),
+      trailing: OutlinedButton(
+        onPressed: state.jobRunning
             ? null
-            : () => runRelocation(
-                context,
-                title: 'Move ${def.name} back?',
+            : () => _confirmAndRun(
+                title: s.titleMoveFolderBack,
                 details: [
-                  'From ${record.target}\nto ${record.source}',
-                  'The files are copied back and checked, ${def.envVar} is restored, then the moved copy is removed.',
-                  'Close: ${def.processes.join(', ')}.',
+                  s.messageFromTo(r.target, r.source),
+                  s.messageLinkReplaced,
                 ],
-                action: (force) =>
-                    job.undo(record, programs: def.processes, force: force),
-                doneMessage:
-                    '${def.name} moved back. Restart terminals and IDEs.',
+                event: UndoRelocation(r),
               ),
-        child: const Text('Move back'),
-      );
-    } else if (status.exists) {
-      action = FilledButton.tonal(
-        onPressed: busy || target == null
-            ? null
-            : () => runRelocation(
-                context,
-                title: 'Move ${def.name}?',
-                details: [
-                  'From ${status.currentPath}\nto ${p.join(target!, 'caches', def.folderName)}',
-                  'Steps: copy → check every file → set ${def.envVar}'
-                      '${def.pathEntries.isEmpty ? '' : ' and update PATH'} → remove the old copy. '
-                      'Nothing is removed if any step fails.',
-                  if (def.processes.isNotEmpty)
-                    'Close first: ${def.processes.join(', ')}.',
-                  if (def.slowOnHdd && targetIsHdd) '⚠ The target is a hard disk: builds that use this cache will be slower.',
-                  ?def.note,
-                  'Restart terminals and IDEs afterwards so they see the new location.',
-                ],
-                action: (force) => job.moveCache(status, force: force),
-                doneMessage: '${def.name} moved. Restart terminals and IDEs.',
-              ),
-        child: const Text('Move'),
-      );
-    }
-
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: scheme.outlineVariant),
+        child: Text(s.btnMoveBack),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(def.name, style: text.titleSmall),
-                      InfoChip(label, color: color),
-                      if (def.slowOnHdd && targetIsHdd && record == null)
-                        const InfoChip(
-                          'Slower on HDD',
-                          color: Color(0xFFB45309),
-                          icon: Icons.speed,
+    );
+  }
+
+  Widget _getColdFoldersSection(BuildContext context, RelocateState state) {
+    final s = S.of(context);
+    final folders = state.coldFolders;
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _getColdFoldersTitle(context)),
+              FilledButton.tonalIcon(
+                onPressed: state.coldSearching
+                    ? null
+                    : () => _bloc.add(FindColdFolders()),
+                icon: state.coldSearching
+                    ? const SizedBox.square(
+                        dimension: Units.kProgressSizeSmall,
+                        child: CircularProgressIndicator(
+                          strokeWidth: Units.kProgressStrokeWidth,
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    status.currentPath,
-                    style: text.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (record?.warning != null)
-                    Text(
-                      record!.warning!,
-                      style: text.bodySmall?.copyWith(color: scheme.error),
-                    ),
-                ],
+                      )
+                    : const Icon(Icons.manage_search),
+                label: Text(folders == null ? s.btnFind : s.btnSearchAgain),
               ),
+            ],
+          ),
+          if (state.coldError != null)
+            Text(state.coldError!, style: TextStyles.error(context)),
+          if (state.coldSearching)
+            Text(
+              s.messageSearchingCold,
+              style: TextStyles.bodySmall(context),
             ),
-            SizedBox(
-              width: 90,
-              child: Text(
-                size == null ? (status.exists ? '…' : '') : formatBytes(size),
-                textAlign: TextAlign.right,
-                style: text.titleSmall,
-              ),
-            ),
-            const SizedBox(width: 16),
-            SizedBox(
-              width: 110,
-              child: Align(alignment: Alignment.centerRight, child: action),
-            ),
-          ],
-        ),
+          if (folders != null && folders.isEmpty)
+            Text(s.messageNothingFound, style: TextStyles.bodySmall(context)),
+          if (folders != null)
+            for (final f in folders.take(50))
+              _getColdFolderTile(context, state, f),
+        ],
       ),
     );
   }
-}
 
-class _FoldersSection extends ConsumerWidget {
-  const _FoldersSection();
+  Widget _getColdFoldersTitle(BuildContext context) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      buildWhen: (a, b) => a.saved?.coldDays != b.saved?.coldDays,
+      builder: (context, settings) {
+        final s = S.of(context);
+        return _getSectionTitle(
+          context,
+          s.titleColdFolders,
+          s.messageColdFolders(settings.saved?.coldDays ?? 90),
+        );
+      },
+    );
+  }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final records = ref.watch(relocationRecordsProvider).value ?? const [];
-    final folders = records
-        .where(
-          (r) =>
-              r.kind == RelocationKind.folder &&
-              r.state == RelocationState.moved,
-        )
-        .toList();
-    final target = ref.watch(targetRootProvider).value;
-    final busy = ref.watch(relocationJobProvider).running;
-    final text = Theme.of(context).textTheme;
+  Widget _getColdFolderTile(
+    BuildContext context,
+    RelocateState state,
+    ColdFolder f,
+  ) {
+    final s = S.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.inventory_2_outlined),
+      title: Text(f.path, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        s.labelLastUsed(formatBytes(f.bytes), f.lastUsed.toDateString()),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: s.btnShowInFileManager,
+            icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
+            onPressed: () =>
+                context.read<HomeBloc>().add(RevealInFileManager(f.path)),
+          ),
+          FilledButton.tonal(
+            onPressed: state.jobRunning || state.targetRoot == null
+                ? null
+                : () => openMoveFolderDialog(context, f.path),
+            child: Text(s.btnMove),
+          ),
+        ],
+      ),
+    );
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: _SectionTitle(
-                'Moved folders',
-                'Old projects, installers, media… A link is left behind so existing paths keep working.',
-              ),
-            ),
-            FilledButton.tonalIcon(
+  Widget _getWslSection(BuildContext context, RelocateState state) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _getSectionTitle(context, s.titleWsl, s.messageWsl),
+          for (final d in state.wslDistros) _getWslTile(context, state, d),
+        ],
+      ),
+    );
+  }
+
+  Widget _getWslTile(BuildContext context, RelocateState state, WslDistro d) {
+    final s = S.of(context);
+    final record = state.wslRecord(d.name);
+    final target = state.targetRoot;
+    final busy = state.jobRunning;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.terminal),
+      title: Text(d.name),
+      subtitle: Text(s.labelWslDetails(d.basePath, formatBytes(d.diskBytes))),
+      trailing: record != null
+          ? OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => _confirmAndRun(
+                      title: s.titleMoveBackName(d.name),
+                      details: [
+                        s.messageToPath(record.source),
+                        s.messageWslShutdown,
+                      ],
+                      event: UndoRelocation(record),
+                    ),
+              child: Text(s.btnMoveBack),
+            )
+          : FilledButton.tonal(
               onPressed: busy || target == null
                   ? null
-                  : () async {
-                      final dir = await getDirectoryPath();
-                      if (dir != null && context.mounted) {
-                        await moveFolderWithPrompt(context, ref, dir);
-                      }
-                    },
-              icon: const Icon(Icons.drive_file_move_outline),
-              label: const Text('Move a folder…'),
-            ),
-          ],
-        ),
-        if (folders.isEmpty)
-          Text(
-            'No folders moved yet. You can also right-click a folder in Explore → Space map.',
-            style: text.bodySmall,
-          )
-        else
-          for (final r in folders)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(r.linkLeft ? Icons.link : Icons.folder_outlined),
-              title: Text(r.source, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                '→ ${r.target} · ${formatBytes(r.bytes)}'
-                '${r.warning == null ? '' : '\n${r.warning}'}',
-              ),
-              trailing: OutlinedButton(
-                onPressed: busy
-                    ? null
-                    : () => runRelocation(
-                        context,
-                        title: 'Move this folder back?',
-                        details: [
-                          'From ${r.target}\nto ${r.source}',
-                          'The link is replaced by the real folder again.',
-                        ],
-                        action: (force) => ref
-                            .read(relocationJobProvider.notifier)
-                            .undo(r, force: force),
-                        doneMessage: 'Folder moved back.',
-                      ),
-                child: const Text('Move back'),
-              ),
-            ),
-      ],
-    );
-  }
-}
-
-/// Asks whether to leave a link, then moves [source] to the target drive.
-Future<void> moveFolderWithPrompt(
-  BuildContext context,
-  WidgetRef ref,
-  String source,
-) async {
-  final target = await ref.read(targetRootProvider.future);
-  if (!context.mounted) return;
-  if (target == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Pick a target drive on the Relocate page first.'),
-      ),
-    );
-    return;
-  }
-  var leaveLink = true;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: Text('Move ${p.basename(source)}?'),
-        content: SizedBox(
-          width: 480,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('From $source\nto a folder under $target.'),
-              const SizedBox(height: 8),
-              const Text(
-                'Steps: copy → check every file → remove the original. '
-                'If any file is in use, nothing is removed.',
-              ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: leaveLink,
-                onChanged: (v) => setState(() => leaveLink = v ?? true),
-                title: const Text(
-                  'Leave a link at the old location (recommended)',
-                ),
-                subtitle: const Text(
-                  'Shortcuts, scripts and apps that use the old path keep working.',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Move'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (ok != true || !context.mounted) return;
-  try {
-    await ref
-        .read(relocationJobProvider.notifier)
-        .moveFolder(source, leaveLink: leaveLink);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Moved ${p.basename(source)}')));
-    }
-  } catch (e) {
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.error_outline),
-        title: const Text('Not moved'),
-        content: Text('$e'),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Covers the app while a move runs, showing the current step.
-class RelocationOverlay extends ConsumerWidget {
-  const RelocationOverlay({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final job = ref.watch(relocationJobProvider);
-    if (!job.running) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
-    return Positioned.fill(
-      child: ColoredBox(
-        color: Colors.black26,
-        child: Center(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: SizedBox(
-                width: 420,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      job.title,
-                      style: text.titleMedium,
-                      textAlign: TextAlign.center,
+                  : () => _confirmAndRun(
+                      title: s.titleMoveName(d.name),
+                      details: [
+                        s.messageToPath(p.join(target, 'wsl', d.name)),
+                        s.messageWslMoveWarning,
+                      ],
+                      event: MoveWsl(d),
                     ),
-                    const SizedBox(height: 16),
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: 12),
-                    Text(job.step, textAlign: TextAlign.center),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Please keep Pruno open until this finishes.',
-                      style: text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
+              child: Text(s.btnMove),
             ),
-          ),
-        ),
-      ),
     );
-  }
-}
-
-class _ColdFoldersSection extends ConsumerWidget {
-  const _ColdFoldersSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cold = ref.watch(coldFoldersProvider);
-    final days = ref.watch(automationProvider).value?.coldDays ?? 90;
-    final target = ref.watch(targetRootProvider).value;
-    final busy = ref.watch(relocationJobProvider).running;
-    final text = Theme.of(context).textTheme;
-    final folders = cold.folders;
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(
-          child: _SectionTitle(
-            'Rarely used folders',
-            'Folders over 500 MB on the system drive with nothing used for $days+ days (change this in Settings).',
-          ),
-        ),
-        FilledButton.tonalIcon(
-          onPressed: cold.searching ? null : ref.read(coldFoldersProvider.notifier).find,
-          icon: cold.searching
-              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.manage_search),
-          label: Text(folders == null ? 'Find' : 'Search again'),
-        ),
-      ]),
-      if (cold.error != null) Text(cold.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      if (cold.searching) Text('Searching… this reads every folder on the drive.', style: text.bodySmall),
-      if (folders != null && folders.isEmpty) Text('Nothing found.', style: text.bodySmall),
-      if (folders != null)
-        for (final f in folders.take(50))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.inventory_2_outlined),
-            title: Text(f.path, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${formatBytes(f.bytes)} · last used ${f.lastUsed.toString().substring(0, 10)}'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(
-                tooltip: 'Show in file manager',
-                icon: const Icon(Icons.folder_open, size: 18),
-                onPressed: () => ref.read(platformServiceProvider).reveal(f.path),
-              ),
-              FilledButton.tonal(
-                onPressed: busy || target == null
-                    ? null
-                    : () async {
-                        await moveFolderWithPrompt(context, ref, f.path);
-                        if (!Directory(f.path).existsSync() ||
-                            FileSystemEntity.isLinkSync(f.path)) {
-                          ref.read(coldFoldersProvider.notifier).forget(f.path);
-                        }
-                      },
-                child: const Text('Move'),
-              ),
-            ]),
-          ),
-      const SizedBox(height: 28),
-    ]);
-  }
-}
-
-class _WslSection extends ConsumerWidget {
-  const _WslSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final distros = ref.watch(wslDistrosProvider).value ?? const [];
-    if (distros.isEmpty) return const SizedBox.shrink();
-    final records = ref.watch(relocationRecordsProvider).value ?? const [];
-    final target = ref.watch(targetRootProvider).value;
-    final busy = ref.watch(relocationJobProvider).running;
-    final job = ref.read(relocationJobProvider.notifier);
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const _SectionTitle(
-        'WSL distributions',
-        'Moves the Linux disk with "wsl --manage --move" (WSL 2.3 or newer). The distro keeps working as before.',
-      ),
-      for (final d in distros)
-        () {
-          final record = records
-              .where((r) => r.kind == RelocationKind.wsl && r.cacheId == d.name && r.state == RelocationState.moved)
-              .lastOrNull;
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.terminal),
-            title: Text(d.name),
-            subtitle: Text('${d.basePath} · ${formatBytes(d.diskBytes)}'),
-            trailing: record != null
-                ? OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () => runRelocation(
-                              context,
-                              title: 'Move ${d.name} back?',
-                              details: ['To ${record.source}', 'WSL will be shut down.'],
-                              action: (_) => job.undo(record),
-                              doneMessage: '${d.name} moved back.',
-                            ),
-                    child: const Text('Move back'),
-                  )
-                : FilledButton.tonal(
-                    onPressed: busy || target == null
-                        ? null
-                        : () => runRelocation(
-                              context,
-                              title: 'Move ${d.name}?',
-                              details: [
-                                'To ${p.join(target, 'wsl', d.name)}',
-                                'All WSL distros and Docker Desktop are shut down while it moves. Save your work first.',
-                              ],
-                              action: (_) => job.moveWsl(d),
-                              doneMessage: '${d.name} moved.',
-                            ),
-                    child: const Text('Move'),
-                  ),
-          );
-        }(),
-    ]);
   }
 }

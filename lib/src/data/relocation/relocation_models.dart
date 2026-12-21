@@ -51,8 +51,11 @@ class CacheLocationDef {
     pathEntries: (j['pathEntries'] as List? ?? const []).cast<String>(),
     processes: (j['processes'] as List? ?? const []).cast<String>(),
     slowOnHdd: j['slowOnHdd'] as bool? ?? false,
-    verify: j['verify'] == null ? null : RuleCommand.fromJson(j['verify'] as Map<String, dynamic>),
-    verifyOutputContainsTarget: j['verifyOutputContainsTarget'] as bool? ?? false,
+    verify: j['verify'] == null
+        ? null
+        : RuleCommand.fromJson(j['verify'] as Map<String, dynamic>),
+    verifyOutputContainsTarget:
+        j['verifyOutputContainsTarget'] as bool? ?? false,
     note: j['note'] as String?,
   );
 }
@@ -119,8 +122,10 @@ class RelocationRecord {
     target: j['target'] as String,
     movedAt: DateTime.parse(j['movedAt'] as String),
     cacheId: j['cacheId'] as String?,
-    envBefore: (j['envBefore'] as Map<String, dynamic>? ?? const {}).cast<String, String?>(),
-    pathEntriesMoved: (j['pathEntriesMoved'] as List? ?? const []).cast<String>(),
+    envBefore: (j['envBefore'] as Map<String, dynamic>? ?? const {})
+        .cast<String, String?>(),
+    pathEntriesMoved: (j['pathEntriesMoved'] as List? ?? const [])
+        .cast<String>(),
     linkLeft: j['linkLeft'] as bool? ?? false,
     bytes: j['bytes'] as int? ?? 0,
     state: RelocationState.values.byName(j['state'] as String),
@@ -138,6 +143,6 @@ class RelocationException implements Exception {
 /// Thrown when programs that use the data are still running.
 class ProgramsRunningException extends RelocationException {
   ProgramsRunningException(this.programs)
-      : super('Close these programs first: ${programs.join(', ')}');
+    : super('Close these programs first: ${programs.join(', ')}');
   final List<String> programs;
 }

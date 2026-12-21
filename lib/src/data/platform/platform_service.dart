@@ -14,7 +14,8 @@ abstract class PlatformService {
   String get rulesAsset;
 
   /// Asset listing the developer caches that can be moved.
-  String get relocationAsset => rulesAsset.replaceFirst('/rules/', '/relocate/');
+  String get relocationAsset =>
+      rulesAsset.replaceFirst('/rules/', '/relocate/');
 
   bool get caseInsensitivePaths;
 
@@ -57,10 +58,12 @@ abstract class PlatformService {
 
   /// Shuts down WSL (and Docker's WSL backend) so virtual disks can be
   /// compacted. Returns an error message, or null on success.
-  Future<String?> prepareVirtualDiskCompaction() async => 'Not supported on this OS';
+  Future<String?> prepareVirtualDiskCompaction() async =>
+      'Not supported on this OS';
 
   /// Compacts a .vhdx file. Returns an error message, or null on success.
-  Future<String?> compactVirtualDisk(String path) async => 'Not supported on this OS';
+  Future<String?> compactVirtualDisk(String path) async =>
+      'Not supported on this OS';
 
   /// Folders the user excluded: never cleaned, trashed or moved, and
   /// neither is anything inside them.
@@ -83,7 +86,8 @@ abstract class PlatformService {
   /// [path] is excluded, inside an excluded folder, or contains one.
   bool touchesExclusion(String path) {
     final t = _norm(path);
-    return isExcluded(path) || userExclusions.any((x) => p.isWithin(t, _norm(x)));
+    return isExcluded(path) ||
+        userExclusions.any((x) => p.isWithin(t, _norm(x)));
   }
 
   /// Values set by Pruno during this session. The app's own process
@@ -113,14 +117,18 @@ abstract class PlatformService {
   /// Registers (or removes) the scheduled cleanup and the low-space check,
   /// which run this app with `--auto-clean` / `--check-space`. Returns an
   /// error message, or null on success.
-  Future<String?> applySchedule(AutomationSettings settings, {required bool elevated});
+  Future<String?> applySchedule(
+    AutomationSettings settings, {
+    required bool elevated,
+  });
 
   /// WSL distributions and where their disks live (Windows only).
   Future<List<WslDistro>> listWslDistros() async => const [];
 
   /// Moves a WSL distribution's disk to [targetDir]. Returns an error
   /// message, or null on success.
-  Future<String?> moveWslDistro(String name, String targetDir) async => 'Not supported on this OS';
+  Future<String?> moveWslDistro(String name, String targetDir) async =>
+      'Not supported on this OS';
 
   /// Whether a user may send [path] to the trash from the space map or the
   /// duplicate finder.
@@ -169,7 +177,11 @@ PlatformService createPlatformService() {
 }
 
 class WslDistro {
-  const WslDistro({required this.name, required this.basePath, required this.diskBytes});
+  const WslDistro({
+    required this.name,
+    required this.basePath,
+    required this.diskBytes,
+  });
   final String name;
 
   /// Folder holding the distro's ext4.vhdx.

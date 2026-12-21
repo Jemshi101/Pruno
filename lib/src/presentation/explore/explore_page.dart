@@ -1,487 +1,702 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/src/application/legacy/explore_providers.dart';
-import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
+import 'package:pruno/src/application/bloc/drives/drives_state.dart';
+import 'package:pruno/src/application/bloc/explore/explore_bloc.dart';
+import 'package:pruno/src/application/bloc/explore/explore_event.dart';
+import 'package:pruno/src/application/bloc/explore/explore_state.dart';
+import 'package:pruno/src/application/bloc/home/home_bloc.dart';
+import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/core/app_constants.dart';
+import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
-import 'package:pruno/src/presentation/relocate/relocate_page.dart';
+import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/presentation/core/base_state.dart';
+import 'package:pruno/src/presentation/core/theme/text_styles.dart';
+import 'package:pruno/src/presentation/relocate/move_folder_dialog.dart';
+import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
 import 'package:pruno/src/presentation/widgets/treemap.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
-class ExploreScreen extends ConsumerWidget {
-  const ExploreScreen({super.key});
+class ExplorePage extends StatefulWidget {
+  const ExplorePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(exploreControllerProvider);
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final controller = ref.read(exploreControllerProvider.notifier);
-    final text = Theme.of(context).textTheme;
+  State<ExplorePage> createState() => _ExploreState();
+}
 
-    // Default to the system drive.
-    final root = state.root ?? drives.where((d) => d.isSystem).firstOrNull?.root;
-    if (state.root == null && root != null) {
-      Future.microtask(() => controller.setRoot(root));
-    }
+class _ExploreState extends BaseState<ExplorePage> {
+  ExploreBloc get _bloc => context.read<ExploreBloc>();
 
-    return DefaultTabController(
-      length: 3,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Explore', style: text.headlineSmall),
-            const SizedBox(height: 4),
-            Text('See what takes up space, find big and duplicate files, and move them to the Recycle Bin.',
-                style: text.bodyMedium),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return BlocBuilder<ExploreBloc, ExploreState>(
+      builder: (context, state) {
+        return DefaultTabController(
+          length: 3,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Units.kXLPadding,
+              Units.kXLPadding,
+              Units.kXLPadding,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final d in drives)
-                  ChoiceChip(
-                    label: Text(d.label),
-                    selected: state.root == d.root,
-                    onSelected: state.busy ? null : (_) => controller.setRoot(d.root),
+                Text(s.titleExplore, style: TextStyles.headline(context)),
+                Padding(
+                  padding: const EdgeInsets.only(top: Units.kXSPadding),
+                  child: Text(
+                    s.messageExploreIntro,
+                    style: TextStyles.bodyRegular(context),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.folder_open, size: 18),
-                  label: Text(state.root != null && !drives.any((d) => d.root == state.root)
-                      ? state.root!
-                      : 'Choose folder…'),
-                  onPressed: state.busy
-                      ? null
-                      : () async {
-                          final dir = await getDirectoryPath(initialDirectory: state.root);
-                          if (dir != null) controller.setRoot(dir);
-                        },
+                ),
+                _getRootPicker(context, state),
+                if (state.busy) _getProgress(context, state),
+                if (state.error != null)
+                  Text(state.error!, style: TextStyles.error(context)),
+                TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    Tab(text: s.labelTabSpaceMap),
+                    Tab(text: s.labelTabLargestFiles),
+                    Tab(text: s.labelTabDuplicates),
+                  ],
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _getSpaceMapTab(context, state),
+                      _getLargestFilesTab(context, state),
+                      _getDuplicatesTab(context, state),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (state.busy) _getProgress(context, state),
-            if (state.error != null)
-              Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'Space map'),
-                Tab(text: 'Largest files'),
-                Tab(text: 'Duplicates'),
-              ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _getRootPicker(BuildContext context, ExploreState state) {
+    return BlocBuilder<DrivesBloc, DrivesState>(
+      builder: (context, drivesState) =>
+          _getRootChips(context, state, drivesState.driveList),
+    );
+  }
+
+  Widget _getRootChips(
+    BuildContext context,
+    ExploreState state,
+    List<DriveInfo> drives,
+  ) {
+    final isFolder =
+        state.root != null && !drives.any((d) => d.root == state.root);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
+      child: Wrap(
+        spacing: Units.kSPadding,
+        runSpacing: Units.kSPadding,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final d in drives)
+            ChoiceChip(
+              label: Text(d.label),
+              selected: state.root == d.root,
+              onSelected: state.busy
+                  ? null
+                  : (_) => _bloc.add(SetExploreRoot(d.root)),
             ),
-            const Expanded(
-              child: TabBarView(children: [_SpaceMapTab(), _LargestFilesTab(), _DuplicatesTab()]),
+          ActionChip(
+            avatar: const Icon(
+              Icons.folder_open,
+              size: Units.kAppIconSizeSmall,
             ),
-          ],
-        ),
+            label: Text(isFolder ? state.root! : S.of(context).btnChooseFolder),
+            onPressed: state.busy ? null : () => _chooseFolder(state.root),
+          ),
+        ],
       ),
     );
   }
 
+  Future<void> _chooseFolder(String? current) async {
+    final dir = await getDirectoryPath(initialDirectory: current);
+    if (dir != null) _bloc.add(SetExploreRoot(dir));
+  }
+
   Widget _getProgress(BuildContext context, ExploreState state) {
+    final s = S.of(context);
     final pr = state.progress;
-    final what = state.analyzing ? 'Measuring' : 'Comparing files';
-    final detail = pr == null
-        ? ''
+    final text = pr == null
+        ? (state.analyzing ? s.labelMeasuring : s.labelComparing)
         : state.analyzing
-            ? '${pr.files} files, ${formatBytes(pr.bytes)} · ${pr.currentPath}'
-            : '${pr.files} files checked, ${pr.bytes} hashed · ${pr.currentPath}';
+        ? s.labelMeasuringProgress(
+            pr.files,
+            formatBytes(pr.bytes),
+            pr.currentPath,
+          )
+        : s.labelComparingProgress(pr.files, pr.bytes, pr.currentPath);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(children: [
-        const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-        const SizedBox(width: 10),
-        Expanded(child: Text('$what… $detail', maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ]),
+      padding: const EdgeInsets.only(top: Units.kMPadding),
+      child: Row(
+        children: [
+          const SizedBox.square(
+            dimension: Units.kProgressSizeSmall,
+            child: CircularProgressIndicator(
+              strokeWidth: Units.kProgressStrokeWidth,
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: Units.kSPadding + 2),
+              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ],
+      ),
     );
   }
-}
 
-/// Confirms, moves [paths] to the trash and reports the outcome.
-Future<void> confirmAndTrash(BuildContext context, WidgetRef ref, List<String> paths, int bytes) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Move ${paths.length == 1 ? p.basename(paths.single) : '${paths.length} items'} to the Recycle Bin?'),
-      content: Text('${formatBytes(bytes)} will be freed once the Recycle Bin is emptied. '
-          'You can restore items from the Recycle Bin until then.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Move to Recycle Bin')),
-      ],
-    ),
-  );
-  if (ok != true) return;
-  final (moved, failed) = await ref.read(exploreControllerProvider.notifier).trash(paths);
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(failed == 0
-        ? 'Moved $moved items to the Recycle Bin'
-        : 'Moved $moved items; $failed could not be moved (protected or in use, see Activity)'),
-  ));
-}
-
-class _EmptyHint extends StatelessWidget {
-  const _EmptyHint({required this.icon, required this.message, this.action});
-  final IconData icon;
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 44, color: Theme.of(context).colorScheme.outline),
-      const SizedBox(height: 12),
-      Text(message, textAlign: TextAlign.center),
-      if (action != null) ...[const SizedBox(height: 12), action!],
-    ]),
-  );
-}
-
-class _SpaceMapTab extends ConsumerWidget {
-  const _SpaceMapTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(exploreControllerProvider);
-    final controller = ref.read(exploreControllerProvider.notifier);
+  Widget _getSpaceMapTab(BuildContext context, ExploreState state) {
+    final s = S.of(context);
     final current = state.current;
-    final analyzeButton = FilledButton.icon(
-      onPressed: state.busy || state.root == null ? null : controller.analyze,
-      icon: const Icon(Icons.space_dashboard_outlined),
-      label: Text(state.report == null ? 'Analyze' : 'Analyze again'),
-    );
-
     if (current == null) {
-      return _EmptyHint(
+      return _getEmptyHint(
+        context,
         icon: Icons.space_dashboard_outlined,
         message: state.analyzing
-            ? 'Measuring… large drives can take a few minutes.'
-            : 'Analyze ${state.root ?? 'a drive'} to see what takes up space.',
-        action: state.analyzing ? null : analyzeButton,
+            ? s.messageMeasuringLarge
+            : s.messageAnalyzeRoot(state.root ?? s.labelADrive),
+        action: state.analyzing ? null : _getAnalyzeButton(context, state),
       );
     }
-
-    final nodes = current.children.where((n) => !state.removed.contains(n.path) || n.isOther).toList();
-    void showMenuFor(FolderNode node, Offset pos) => _showNodeMenu(context, ref, node, pos);
-
+    final nodes = current.children
+        .where((n) => !state.removed.contains(n.path) || n.isOther)
+        .toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 16),
-      child: Column(children: [
-        Row(children: [
-          Expanded(child: _getBreadcrumbs(context, state, controller)),
-          if (state.removed.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Text('Sizes change after Analyze again',
-                  style: Theme.of(context).textTheme.labelSmall),
-            ),
-          analyzeButton,
-        ]),
-        const SizedBox(height: 12),
-        Expanded(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(
-              flex: 3,
-              child: Treemap(nodes: nodes, onOpen: controller.open, onSecondary: showMenuFor),
-            ),
-            const SizedBox(width: 16),
-            SizedBox(
-              width: 320,
-              child: ListView(children: [
-                for (final n in nodes)
-                  ListTile(
-                    dense: true,
-                    leading: Icon(n.isOther
-                        ? Icons.more_horiz
-                        : n.isDir
-                            ? Icons.folder_outlined
-                            : Icons.insert_drive_file_outlined),
-                    title: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: current.size == 0 ? 0 : n.size / current.size,
-                        minHeight: 4,
-                      ),
-                    ),
-                    trailing: Text(formatBytes(n.size)),
-                    onTap: n.isDir && !n.isOther ? () => controller.open(n) : null,
-                    onLongPress: n.isOther ? null : () => showMenuFor(n, Offset.zero),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      ]),
+      padding: const EdgeInsets.only(
+        top: Units.kMPadding,
+        bottom: Units.kStandardPadding,
+      ),
+      child: Column(
+        children: [
+          _getSpaceMapHeader(context, state),
+          Expanded(child: _getSpaceMap(context, current, nodes)),
+        ],
+      ),
     );
   }
 
-  Widget _getBreadcrumbs(BuildContext context, ExploreState state, ExploreController controller) {
+  Widget _getEmptyHint(
+    BuildContext context, {
+    required IconData icon,
+    required String message,
+    Widget? action,
+  }) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: Units.kAppIconSizeLarge,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kMPadding),
+            child: Text(message, textAlign: TextAlign.center),
+          ),
+          if (action != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Units.kMPadding),
+              child: action,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getAnalyzeButton(BuildContext context, ExploreState state) {
+    final s = S.of(context);
+    return FilledButton.icon(
+      onPressed: state.busy || state.root == null
+          ? null
+          : () => _bloc.add(AnalyzeSpace()),
+      icon: const Icon(Icons.space_dashboard_outlined),
+      label: Text(state.report == null ? s.btnAnalyze : s.btnAnalyzeAgain),
+    );
+  }
+
+  Widget _getSpaceMapHeader(BuildContext context, ExploreState state) {
+    return Row(
+      children: [
+        Expanded(child: _getBreadcrumbs(context, state)),
+        if (state.removed.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(right: Units.kMPadding),
+            child: Text(
+              S.of(context).labelSizesChange,
+              style: TextStyles.labelSmall(context),
+            ),
+          ),
+        _getAnalyzeButton(context, state),
+      ],
+    );
+  }
+
+  Widget _getBreadcrumbs(BuildContext context, ExploreState state) {
     final crumbs = [state.report!.root, ...state.path];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        for (var i = 0; i < crumbs.length; i++) ...[
-          if (i > 0) const Icon(Icons.chevron_right, size: 18),
-          TextButton(
-            onPressed: i == crumbs.length - 1 ? null : () => controller.goTo(i - 1),
-            child: Text('${i == 0 ? crumbs[i].path : crumbs[i].name}  ${formatBytes(crumbs[i].size)}'),
-          ),
+      child: Row(
+        children: [
+          for (var i = 0; i < crumbs.length; i++) _getCrumb(context, crumbs, i),
         ],
-      ]),
+      ),
     );
   }
 
-  Future<void> _showNodeMenu(BuildContext context, WidgetRef ref, FolderNode node, Offset pos) async {
-    final platform = ref.read(platformServiceProvider);
-    final drives = ref.read(drivesProvider).value ?? const [];
-    final deletable = platform.isUserDeletable(node.path, drives);
+  Widget _getCrumb(BuildContext context, List<FolderNode> crumbs, int i) {
+    final crumb = crumbs[i];
+    return Row(
+      children: [
+        if (i > 0)
+          const Icon(Icons.chevron_right, size: Units.kAppIconSizeSmall),
+        TextButton(
+          onPressed: i == crumbs.length - 1
+              ? null
+              : () => _bloc.add(GoToCrumb(i - 1)),
+          child: Text(
+            '${i == 0 ? crumb.path : crumb.name}  ${formatBytes(crumb.size)}',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _getSpaceMap(
+    BuildContext context,
+    FolderNode current,
+    List<FolderNode> nodes,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kMPadding),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 3,
+            child: Treemap(
+              nodes: nodes,
+              onOpen: (n) => _bloc.add(OpenFolder(n)),
+              onSecondary: _showNodeMenu,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kStandardPadding),
+            child: SizedBox(
+              width: Units.kSideListWidth,
+              child: ListView(
+                children: [
+                  for (final n in nodes) _getNodeTile(context, current, n),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getNodeTile(BuildContext context, FolderNode current, FolderNode n) {
+    return ListTile(
+      dense: true,
+      leading: Icon(
+        n.isOther
+            ? Icons.more_horiz
+            : n.isDir
+            ? Icons.folder_outlined
+            : Icons.insert_drive_file_outlined,
+      ),
+      title: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: ClipRRect(
+        borderRadius: BorderRadius.circular(Units.kXXSPadding),
+        child: LinearProgressIndicator(
+          value: current.size == 0 ? 0 : n.size / current.size,
+          minHeight: Units.kShareBarHeight,
+        ),
+      ),
+      trailing: Text(formatBytes(n.size)),
+      onTap: n.isDir && !n.isOther ? () => _bloc.add(OpenFolder(n)) : null,
+      onLongPress: n.isOther ? null : () => _showNodeMenu(n, Offset.zero),
+    );
+  }
+
+  Future<void> _showNodeMenu(FolderNode node, Offset pos) async {
+    final s = S.of(context);
+    final deletable = _bloc.isDeletable(node.path);
     final size = MediaQuery.sizeOf(context);
     final choice = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(pos.dx, pos.dy, size.width - pos.dx, size.height - pos.dy),
+      position: RelativeRect.fromLTRB(
+        pos.dx,
+        pos.dy,
+        size.width - pos.dx,
+        size.height - pos.dy,
+      ),
       items: [
-        const PopupMenuItem(value: 'reveal', child: Text('Show in file manager')),
+        PopupMenuItem(value: 'reveal', child: Text(s.btnShowInFileManager)),
         if (node.isDir)
           PopupMenuItem(
             value: 'move',
             enabled: deletable,
-            child: const Text('Move to another drive…'),
+            child: Text(s.btnMoveToAnotherDrive),
           ),
         PopupMenuItem(
           value: 'trash',
           enabled: deletable,
-          child: Text(deletable ? 'Move to Recycle Bin' : 'Protected system location'),
+          child: Text(
+            deletable ? s.btnMoveToRecycleBin : s.labelProtectedLocation,
+          ),
         ),
       ],
     );
-    if (!context.mounted) return;
-    if (choice == 'reveal') {
-      await platform.reveal(node.path);
-    } else if (choice == 'move') {
-      await moveFolderWithPrompt(context, ref, node.path);
-    } else if (choice == 'trash') {
-      await confirmAndTrash(context, ref, [node.path], node.size);
+    if (!mounted) return;
+    switch (choice) {
+      case 'reveal':
+        context.read<HomeBloc>().add(RevealInFileManager(node.path));
+      case 'move':
+        await openMoveFolderDialog(context, node.path);
+      case 'trash':
+        await _confirmAndTrash([node.path], node.size);
     }
   }
-}
 
-class _LargestFilesTab extends ConsumerWidget {
-  const _LargestFilesTab();
+  /// Confirms, then moves [paths] to the Recycle Bin.
+  Future<void> _confirmAndTrash(List<String> paths, int bytes) async {
+    final s = S.of(context);
+    final ok = await openAppDialog(
+      context,
+      title: paths.length == 1
+          ? s.titleTrashItem(p.basename(paths.single))
+          : s.titleTrashItems(paths.length),
+      content: s.messageTrashInfo(formatBytes(bytes)),
+      negativeButtonText: s.btnCancel,
+      positiveButtonText: s.btnMoveToRecycleBin,
+    );
+    if (ok == true && mounted) _bloc.add(TrashPaths(paths));
+  }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(exploreControllerProvider);
-    final controller = ref.read(exploreControllerProvider.notifier);
-    final platform = ref.read(platformServiceProvider);
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final text = Theme.of(context).textTheme;
-
-    final files = (state.report?.largestFiles ?? const <FileEntry>[])
+  Widget _getLargestFilesTab(BuildContext context, ExploreState state) {
+    final s = S.of(context);
+    if (state.report == null) {
+      return _getEmptyHint(
+        context,
+        icon: Icons.sort,
+        message: s.messageRunAnalyzeFirst,
+      );
+    }
+    final files = state.report!.largestFiles
         .where((f) => !state.removed.contains(f.path))
         .toList();
-    if (state.report == null) {
-      return const _EmptyHint(
-        icon: Icons.sort,
-        message: 'Run Analyze on the Space map tab to list the largest files.',
+    if (files.isEmpty) {
+      return _getEmptyHint(
+        context,
+        icon: Icons.check,
+        message: s.messageNoLargeFiles,
       );
     }
-    if (files.isEmpty) return const _EmptyHint(icon: Icons.check, message: 'No files over 10 MB.');
-
-    final selected = files.where((f) => state.selected.contains(f.path)).toList();
-    final selectedBytes = selected.fold(0, (s, f) => s + f.size);
-
-    return Column(children: [
-      Expanded(
-        child: ListView.builder(
-          itemCount: files.length,
-          itemBuilder: (_, i) {
-            final f = files[i];
-            final deletable = platform.isUserDeletable(f.path, drives);
-            return CheckboxListTile(
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: state.selected.contains(f.path),
-              onChanged: deletable ? (v) => controller.toggle(f.path, v ?? false) : null,
-              title: Text(p.basename(f.path), maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                '${p.dirname(f.path)} · modified ${f.modified.toString().substring(0, 10)}'
-                '${deletable ? '' : ' · protected'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelSmall,
-              ),
-              secondary: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(formatBytes(f.size)),
-                IconButton(
-                  tooltip: 'Show in file manager',
-                  icon: const Icon(Icons.folder_open, size: 18),
-                  onPressed: () => platform.reveal(f.path),
-                ),
-              ]),
-            );
-          },
+    final selected = files
+        .where((f) => state.selected.contains(f.path))
+        .toList();
+    final selectedBytes = selected.fold(0, (sum, f) => sum + f.size);
+    return Column(
+      children: [
+        Expanded(
+          child: ListView.builder(
+            itemCount: files.length,
+            itemBuilder: (context, i) =>
+                _getLargeFileTile(context, state, files[i]),
+          ),
         ),
-      ),
-      _TrashBar(
-        count: selected.length,
-        bytes: selectedBytes,
-        onClear: () => controller.setSelection(const {}),
-        onTrash: () => confirmAndTrash(context, ref, [for (final f in selected) f.path], selectedBytes),
-      ),
-    ]);
-  }
-}
-
-class _DuplicatesTab extends ConsumerWidget {
-  const _DuplicatesTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(exploreControllerProvider);
-    final controller = ref.read(exploreControllerProvider.notifier);
-    final platform = ref.read(platformServiceProvider);
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final text = Theme.of(context).textTheme;
-    final groups = state.duplicates;
-
-    final findButton = FilledButton.icon(
-      onPressed: state.busy || state.root == null ? null : controller.findDuplicates,
-      icon: const Icon(Icons.copy_all_outlined),
-      label: Text(groups == null ? 'Find duplicates' : 'Search again'),
+        _getTrashBar(
+          context,
+          count: selected.length,
+          bytes: selectedBytes,
+          onTrash: () => _confirmAndTrash([
+            for (final f in selected) f.path,
+          ], selectedBytes),
+        ),
+      ],
     );
+  }
 
+  Widget _getLargeFileTile(
+    BuildContext context,
+    ExploreState state,
+    FileEntry f,
+  ) {
+    final s = S.of(context);
+    final deletable = _bloc.isDeletable(f.path);
+    final folder = p.dirname(f.path);
+    final date = f.modified.toDateString();
+    return CheckboxListTile(
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: state.selected.contains(f.path),
+      onChanged: deletable
+          ? (v) => _bloc.add(ToggleFile(f.path, v ?? false))
+          : null,
+      title: Text(
+        p.basename(f.path),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        deletable
+            ? s.labelFileDetails(folder, date)
+            : s.labelFileDetailsProtected(folder, date),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyles.labelSmall(context),
+      ),
+      secondary: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(formatBytes(f.size)),
+          _getRevealButton(context, f.path),
+        ],
+      ),
+    );
+  }
+
+  Widget _getRevealButton(BuildContext context, String path) {
+    return IconButton(
+      tooltip: S.of(context).btnShowInFileManager,
+      icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
+      onPressed: () => context.read<HomeBloc>().add(RevealInFileManager(path)),
+    );
+  }
+
+  Widget _getTrashBar(
+    BuildContext context, {
+    required int count,
+    required int bytes,
+    required VoidCallback onTrash,
+  }) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Units.kMPadding),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              count == 0
+                  ? s.labelTickToRemove
+                  : s.labelSelectedSize(count, formatBytes(bytes)),
+            ),
+          ),
+          if (count > 0)
+            TextButton(
+              onPressed: () => _bloc.add(ClearFileSelection()),
+              child: Text(s.btnClear),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kSPadding),
+            child: FilledButton.icon(
+              onPressed: count == 0 ? null : onTrash,
+              icon: const Icon(Icons.delete_outline),
+              label: Text(s.btnMoveToRecycleBin),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getDuplicatesTab(BuildContext context, ExploreState state) {
+    final s = S.of(context);
+    final groups = state.duplicates;
     if (groups == null) {
-      return _EmptyHint(
+      return _getEmptyHint(
+        context,
         icon: Icons.copy_all_outlined,
         message: state.findingDuplicates
-            ? 'Comparing files…'
-            : 'Find files over 1 MB with identical content in ${state.root ?? 'a drive'}.',
-        action: state.findingDuplicates ? null : findButton,
+            ? s.labelComparing
+            : s.messageFindDuplicatesIn(state.root ?? s.labelADrive),
+        action: state.findingDuplicates
+            ? null
+            : _getFindDuplicatesButton(context, state),
       );
     }
-
     final visible = [
       for (final g in groups)
         if (g.files.where((f) => !state.removed.contains(f.path)).length > 1) g,
     ];
-    final wasted = visible.fold(0, (s, g) => s + g.wastedBytes);
-    final selectedPaths = state.selected;
-    final selectedBytes = [
+    final selectedFiles = [
       for (final g in visible)
         for (final f in g.files)
-          if (selectedPaths.contains(f.path)) g.size,
-    ].fold(0, (s, x) => s + x);
-    final selectedCount = visible.expand((g) => g.files).where((f) => selectedPaths.contains(f.path)).length;
+          if (state.selected.contains(f.path)) g.size,
+    ];
+    final selectedBytes = selectedFiles.fold(0, (sum, x) => sum + x);
+    return Column(
+      children: [
+        _getDuplicatesHeader(context, state, visible),
+        Expanded(
+          child: visible.isEmpty
+              ? _getEmptyHint(
+                  context,
+                  icon: Icons.check,
+                  message: s.messageNoDuplicates,
+                )
+              : ListView(
+                  children: [
+                    for (final g in visible)
+                      _getDuplicateGroup(context, state, g),
+                  ],
+                ),
+        ),
+        _getTrashBar(
+          context,
+          count: selectedFiles.length,
+          bytes: selectedBytes,
+          onTrash: () => _trashDuplicates(state, selectedBytes),
+        ),
+      ],
+    );
+  }
 
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(children: [
+  Widget _getFindDuplicatesButton(BuildContext context, ExploreState state) {
+    final s = S.of(context);
+    return FilledButton.icon(
+      onPressed: state.busy || state.root == null
+          ? null
+          : () => _bloc.add(FindDuplicates()),
+      icon: const Icon(Icons.copy_all_outlined),
+      label: Text(
+        state.duplicates == null ? s.btnFindDuplicates : s.btnSearchAgain,
+      ),
+    );
+  }
+
+  Widget _getDuplicatesHeader(
+    BuildContext context,
+    ExploreState state,
+    List<DuplicateGroup> visible,
+  ) {
+    final s = S.of(context);
+    final wasted = visible.fold(0, (sum, g) => sum + g.wastedBytes);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Units.kMPadding),
+      child: Row(
+        children: [
           Expanded(
-            child: Text('${visible.length} groups · ${formatBytes(wasted)} in extra copies',
-                style: text.titleMedium),
+            child: Text(
+              s.labelDuplicateSummary(visible.length, formatBytes(wasted)),
+              style: TextStyles.titleMedium(context),
+            ),
           ),
           OutlinedButton(
-            onPressed: visible.isEmpty ? null : controller.selectAllButOldest,
-            child: const Text('Select all but the oldest copy'),
+            onPressed: visible.isEmpty
+                ? null
+                : () => _bloc.add(SelectAllButOldest()),
+            child: Text(s.btnSelectAllButOldest),
           ),
-          const SizedBox(width: 8),
-          findButton,
-        ]),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kSPadding),
+            child: _getFindDuplicatesButton(context, state),
+          ),
+        ],
       ),
-      Expanded(
-        child: visible.isEmpty
-            ? const _EmptyHint(icon: Icons.check, message: 'No duplicates found.')
-            : ListView(children: [
-                for (final g in visible)
-                  Card(
-                    elevation: 0,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: Text(
-                          '${p.basename(g.files.first.path)} · ${g.files.length} copies · '
-                          '${formatBytes(g.size)} each',
-                          style: text.titleSmall,
-                        ),
-                      ),
-                      for (final (i, f) in g.files.indexed)
-                        if (!state.removed.contains(f.path))
-                          CheckboxListTile(
-                            dense: true,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            value: selectedPaths.contains(f.path),
-                            onChanged: platform.isUserDeletable(f.path, drives)
-                                ? (v) => controller.toggle(f.path, v ?? false)
-                                : null,
-                            title: Text(f.path, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall),
-                            subtitle: Text(
-                              '${i == 0 ? 'Oldest · ' : ''}modified ${f.modified.toString().substring(0, 16)}',
-                              style: text.labelSmall,
-                            ),
-                            secondary: IconButton(
-                              tooltip: 'Show in file manager',
-                              icon: const Icon(Icons.folder_open, size: 18),
-                              onPressed: () => platform.reveal(f.path),
-                            ),
-                          ),
-                    ]),
-                  ),
-              ]),
-      ),
-      _TrashBar(
-        count: selectedCount,
-        bytes: selectedBytes,
-        onClear: () => controller.setSelection(const {}),
-        onTrash: () {
-          final noneLeft = controller.groupsWithNoCopyLeft(selectedPaths);
-          if (noneLeft.isNotEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Every copy of ${p.basename(noneLeft.first.files.first.path)} is selected. '
-                  'Keep at least one copy of each file.'),
-            ));
-            return;
-          }
-          confirmAndTrash(context, ref, selectedPaths.toList(), selectedBytes);
-        },
-      ),
-    ]);
+    );
   }
-}
 
-class _TrashBar extends StatelessWidget {
-  const _TrashBar({required this.count, required this.bytes, required this.onClear, required this.onTrash});
-
-  final int count;
-  final int bytes;
-  final VoidCallback onClear;
-  final VoidCallback onTrash;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Row(children: [
-      Expanded(child: Text(count == 0 ? 'Tick files to remove them' : '$count selected · ${formatBytes(bytes)}')),
-      if (count > 0) TextButton(onPressed: onClear, child: const Text('Clear')),
-      const SizedBox(width: 8),
-      FilledButton.icon(
-        onPressed: count == 0 ? null : onTrash,
-        icon: const Icon(Icons.delete_outline),
-        label: const Text('Move to Recycle Bin'),
+  Widget _getDuplicateGroup(
+    BuildContext context,
+    ExploreState state,
+    DuplicateGroup g,
+  ) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: Units.kXSPadding),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Units.kTileBorderRadius),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
-    ]),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Units.kStandardPadding,
+              Units.kMPadding,
+              Units.kStandardPadding,
+              Units.kXSPadding,
+            ),
+            child: Text(
+              S
+                  .of(context)
+                  .labelDuplicateGroup(
+                    p.basename(g.files.first.path),
+                    g.files.length,
+                    formatBytes(g.size),
+                  ),
+              style: TextStyles.titleSmall(context),
+            ),
+          ),
+          for (final (i, f) in g.files.indexed)
+            if (!state.removed.contains(f.path))
+              _getDuplicateTile(context, state, f, isOldest: i == 0),
+        ],
+      ),
+    );
+  }
+
+  Widget _getDuplicateTile(
+    BuildContext context,
+    ExploreState state,
+    FileEntryLite f, {
+    required bool isOldest,
+  }) {
+    final s = S.of(context);
+    final date = f.modified.toDateTimeString();
+    return CheckboxListTile(
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: state.selected.contains(f.path),
+      onChanged: _bloc.isDeletable(f.path)
+          ? (v) => _bloc.add(ToggleFile(f.path, v ?? false))
+          : null,
+      title: Text(
+        f.path,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyles.bodySmall(context),
+      ),
+      subtitle: Text(
+        isOldest ? s.labelOldestModified(date) : s.labelModified(date),
+        style: TextStyles.labelSmall(context),
+      ),
+      secondary: _getRevealButton(context, f.path),
+    );
+  }
+
+  Future<void> _trashDuplicates(ExploreState state, int selectedBytes) async {
+    final noneLeft = state.groupsWithNoCopyLeft;
+    if (noneLeft.isNotEmpty) {
+      final name = p.basename(noneLeft.first.files.first.path);
+      showShortMessage(S.of(context).errKeepOneCopy(name));
+      return;
+    }
+    await _confirmAndTrash(state.selected.toList(), selectedBytes);
+  }
 }

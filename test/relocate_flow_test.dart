@@ -1,16 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/src/application/legacy/providers.dart';
-import 'package:pruno/src/application/legacy/relocate_providers.dart';
-import 'package:pruno/src/core/app.dart';
+import 'package:pruno/src/application/bloc/relocate/relocate_bloc.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/posix_platform_service.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
+
+import 'helpers/pump_app.dart';
 
 class FakePlatform extends PosixPlatformService {
   FakePlatform(this.a, this.b);
@@ -20,9 +19,21 @@ class FakePlatform extends PosixPlatformService {
 
   @override
   Future<List<DriveInfo>> listDrives() async => [
-    DriveInfo(root: a, label: 'System A', totalBytes: 100 << 30, freeBytes: 2 << 30, isSystem: true),
-    DriveInfo(root: b, label: 'Data B', totalBytes: 100 << 30, freeBytes: 60 << 30, isSystem: false,
-        mediaType: MediaType.hdd),
+    DriveInfo(
+      root: a,
+      label: 'System A',
+      totalBytes: 100 << 30,
+      freeBytes: 2 << 30,
+      isSystem: true,
+    ),
+    DriveInfo(
+      root: b,
+      label: 'Data B',
+      totalBytes: 100 << 30,
+      freeBytes: 60 << 30,
+      isSystem: false,
+      mediaType: MediaType.hdd,
+    ),
   ];
   @override
   List<String> protectedPaths(List<DriveInfo> drives) => [a, b];
@@ -31,7 +42,9 @@ class FakePlatform extends PosixPlatformService {
   @override
   Future<bool> isElevated() async => true;
   @override
-  Future<Map<String, String?>> getUserEnvironment(List<String> names) async => {for (final n in names) n: env[n]};
+  Future<Map<String, String?>> getUserEnvironment(List<String> names) async => {
+    for (final n in names) n: env[n],
+  };
   @override
   Future<void> setUserEnvironment(Map<String, String?> values) async {
     values.forEach((k, v) => v == null ? env.remove(k) : env[k] = v);
@@ -42,20 +55,14 @@ class FakePlatform extends PosixPlatformService {
   Future<Set<String>> runningProcessNames() async => {};
 }
 
-/// Pumps while real async work runs, until [done] holds (or ~5 s pass).
-Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
-  for (var i = 0; i < 100; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump();
-    if (i > 3 && done()) break;
-  }
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('pick a target drive, move a cache, move it back', (tester) async {
+  testWidgets('pick a target drive, move a cache, move it back', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1400, 1000));
-    final tmp = Directory.systemTemp.createTempSync('pruno_rflow').resolveSymbolicLinksSync();
+    final tmp = Directory.systemTemp
+        .createTempSync('pruno_rflow')
+        .resolveSymbolicLinksSync();
     addTearDown(() => Directory(tmp).deleteSync(recursive: true));
     final a = p.join(tmp, 'A');
     final b = p.join(tmp, 'B');
@@ -75,26 +82,25 @@ void main() {
       slowOnHdd: true,
     );
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        platformServiceProvider.overrideWithValue(platform),
-        rulesProvider.overrideWith((ref) async => const []),
-        settingsStoreProvider.overrideWithValue(SettingsStore(directory: Directory(p.join(tmp, 'settings')))),
-        cacheDefsProvider.overrideWith((ref) async => [def]),
-      ],
-      child: const PrunoApp(),
-    ));
-    await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-    bool busy() => container.read(relocationJobProvider).running;
+    await pumpPruno(
+      tester,
+      platform: platform,
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+      cacheDefs: [def],
+    );
+    RelocateBloc bloc() => blocOf<RelocateBloc>(tester);
+    bool busy() => bloc().state.jobRunning;
+    bool loaded() => bloc().state.statuses != null;
 
     await tester.tap(find.text('Relocate'));
-    await settleUntil(tester, () => container.read(cacheStatusesProvider).hasValue);
+    await settleUntil(tester, loaded);
     expect(find.text('Default location'), findsOneWidget);
     expect(find.text('System drive'), findsOneWidget); // A can't be the target
 
     await tester.tap(find.text('Data B'));
-    await settleUntil(tester, () => container.read(targetRootProvider).value != null);
+    await settleUntil(tester, () => bloc().state.targetRoot != null);
     expect(find.text(p.join(b, 'Pruno')), findsOneWidget);
     expect(find.text('Slower on HDD'), findsOneWidget);
 
@@ -102,8 +108,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('The target is a hard disk'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Start'));
-    await settleUntil(tester, () => platform.env.containsKey('PRUNO_TEST_GRADLE_HOME') && !busy() &&
-        container.read(cacheStatusesProvider).value?.single.record != null);
+    await settleUntil(
+      tester,
+      () =>
+          platform.env.containsKey('PRUNO_TEST_GRADLE_HOME') &&
+          !busy() &&
+          bloc().state.statuses?.single.record != null,
+    );
 
     expect(find.text('Moved by Pruno'), findsOneWidget);
     final moved = p.join(b, 'Pruno', 'caches', 'gradle');
@@ -114,7 +125,10 @@ void main() {
     await tester.tap(find.widgetWithText(OutlinedButton, 'Move back'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Start'));
-    await settleUntil(tester, () => !busy() && container.read(cacheStatusesProvider).value?.single.record == null);
+    await settleUntil(
+      tester,
+      () => !busy() && bloc().state.statuses?.single.record == null,
+    );
 
     expect(find.text('Default location'), findsOneWidget);
     expect(platform.env.containsKey('PRUNO_TEST_GRADLE_HOME'), isFalse);

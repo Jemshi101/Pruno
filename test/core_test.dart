@@ -22,21 +22,43 @@ void main() {
   group('safety guard', () {
     test('allows paths strictly inside the allowed root', () {
       expect(
-        isSafeToDelete(p.join(tmp.path, 'cache', 'a'),
-            allowedRoot: p.join(tmp.path, 'cache'), protectedPaths: const [], caseInsensitive: false),
+        isSafeToDelete(
+          p.join(tmp.path, 'cache', 'a'),
+          allowedRoot: p.join(tmp.path, 'cache'),
+          protectedPaths: const [],
+          caseInsensitive: false,
+        ),
         isTrue,
       );
     });
 
     test('blocks the root itself and anything outside it', () {
       final root = p.join(tmp.path, 'cache');
-      expect(isSafeToDelete(root, allowedRoot: root, protectedPaths: const [], caseInsensitive: false), isFalse);
       expect(
-        isSafeToDelete(p.join(tmp.path, 'other'), allowedRoot: root, protectedPaths: const [], caseInsensitive: false),
+        isSafeToDelete(
+          root,
+          allowedRoot: root,
+          protectedPaths: const [],
+          caseInsensitive: false,
+        ),
         isFalse,
       );
       expect(
-        isSafeToDelete(p.join(root, '..', 'escape'), allowedRoot: root, protectedPaths: const [], caseInsensitive: false),
+        isSafeToDelete(
+          p.join(tmp.path, 'other'),
+          allowedRoot: root,
+          protectedPaths: const [],
+          caseInsensitive: false,
+        ),
+        isFalse,
+      );
+      expect(
+        isSafeToDelete(
+          p.join(root, '..', 'escape'),
+          allowedRoot: root,
+          protectedPaths: const [],
+          caseInsensitive: false,
+        ),
         isFalse,
       );
     });
@@ -44,11 +66,21 @@ void main() {
     test('blocks protected paths and their parents', () {
       final protected = p.join(tmp.path, 'home', 'Documents');
       expect(
-        isSafeToDelete(protected, allowedRoot: tmp.path, protectedPaths: [protected], caseInsensitive: false),
+        isSafeToDelete(
+          protected,
+          allowedRoot: tmp.path,
+          protectedPaths: [protected],
+          caseInsensitive: false,
+        ),
         isFalse,
       );
       expect(
-        isSafeToDelete(p.join(tmp.path, 'home'), allowedRoot: tmp.path, protectedPaths: [protected], caseInsensitive: false),
+        isSafeToDelete(
+          p.join(tmp.path, 'home'),
+          allowedRoot: tmp.path,
+          protectedPaths: [protected],
+          caseInsensitive: false,
+        ),
         isFalse,
       );
     });
@@ -58,7 +90,11 @@ void main() {
     test('deleteContents empties the folder but keeps it', () {
       write('cache/a.bin', 100);
       write('cache/sub/b.bin', 50);
-      final r = deleteContents(p.join(tmp.path, 'cache'), protectedPaths: const [], caseInsensitive: false);
+      final r = deleteContents(
+        p.join(tmp.path, 'cache'),
+        protectedPaths: const [],
+        caseInsensitive: false,
+      );
       expect(r.freedBytes, 150);
       expect(Directory(p.join(tmp.path, 'cache')).existsSync(), isTrue);
       expect(Directory(p.join(tmp.path, 'cache')).listSync(), isEmpty);
@@ -67,25 +103,39 @@ void main() {
     test('never follows links out of the folder', () {
       final precious = write('precious/keep.txt', 20);
       write('cache/a.bin');
-      Link(p.join(tmp.path, 'cache', 'link')).createSync(p.join(tmp.path, 'precious'));
-      deleteContents(p.join(tmp.path, 'cache'), protectedPaths: const [], caseInsensitive: false);
+      Link(p.join(tmp.path, 'cache', 'link'))
+          .createSync(p.join(tmp.path, 'precious'));
+      deleteContents(
+        p.join(tmp.path, 'cache'),
+        protectedPaths: const [],
+        caseInsensitive: false,
+      );
       expect(precious.existsSync(), isTrue);
       expect(Link(p.join(tmp.path, 'cache', 'link')).existsSync(), isFalse);
     });
 
     test('dry run deletes nothing but reports the size', () {
       final f = write('cache/a.bin', 70);
-      final r = deleteContents(p.join(tmp.path, 'cache'),
-          protectedPaths: const [], caseInsensitive: false, dryRun: true);
+      final r = deleteContents(
+        p.join(tmp.path, 'cache'),
+        protectedPaths: const [],
+        caseInsensitive: false,
+        dryRun: true,
+      );
       expect(r.freedBytes, 70);
       expect(f.existsSync(), isTrue);
     });
 
     test('age cutoff keeps recent files', () {
       final recent = write('cache/new.bin');
-      final old = write('cache/old.bin', 30)..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 5)));
-      final r = deleteContents(p.join(tmp.path, 'cache'),
-          cutoff: cutoffFor(1), protectedPaths: const [], caseInsensitive: false);
+      final old = write('cache/old.bin', 30)
+        ..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 5)));
+      final r = deleteContents(
+        p.join(tmp.path, 'cache'),
+        cutoff: cutoffFor(1),
+        protectedPaths: const [],
+        caseInsensitive: false,
+      );
       expect(r.freedBytes, 30);
       expect(recent.existsSync(), isTrue);
       expect(old.existsSync(), isFalse);
@@ -94,8 +144,12 @@ void main() {
 
     test('deleteTree refuses targets outside the allowed root', () {
       final f = write('outside/x.bin');
-      final r = deleteTree(p.join(tmp.path, 'outside'),
-          allowedRoot: p.join(tmp.path, 'project'), protectedPaths: const [], caseInsensitive: false);
+      final r = deleteTree(
+        p.join(tmp.path, 'outside'),
+        allowedRoot: p.join(tmp.path, 'project'),
+        protectedPaths: const [],
+        caseInsensitive: false,
+      );
       expect(r.failed, greaterThan(0));
       expect(f.existsSync(), isTrue);
     });
@@ -116,9 +170,15 @@ void main() {
 
     test('all rule files parse', () {
       for (final name in ['windows', 'macos', 'linux']) {
-        final rules = parseRules(File('assets/rules/$name.json').readAsStringSync());
+        final rules = parseRules(
+          File('assets/rules/$name.json').readAsStringSync(),
+        );
         expect(rules, isNotEmpty, reason: name);
-        expect(rules.map((r) => r.id).toSet(), hasLength(rules.length), reason: '$name ids unique');
+        expect(
+          rules.map((r) => r.id).toSet(),
+          hasLength(rules.length),
+          reason: '$name ids unique',
+        );
         for (final r in rules.where((r) => r.type == RuleType.command)) {
           expect(r.command, isNotNull, reason: r.id);
         }
@@ -133,7 +193,10 @@ void main() {
       write('work/flutter_app/pubspec.yaml');
       write('work/flutter_app/build/out.bin', 300);
       write('work/flutter_app/.dart_tool/x', 100);
-      write('work/not_a_project/build/keep.bin', 999); // no marker: must be ignored
+      write(
+        'work/not_a_project/build/keep.bin',
+        999,
+      ); // no marker: must be ignored
 
       final hits = findProjectArtifacts(
         roots: [p.join(tmp.path, 'work')],
@@ -145,7 +208,9 @@ void main() {
         excludeNames: const {},
         caseInsensitive: false,
       );
-      final found = {for (final h in hits) p.relative(h.path, from: tmp.path): h.bytes};
+      final found = {
+        for (final h in hits) p.relative(h.path, from: tmp.path): h.bytes,
+      };
       expect(found, {
         p.join('work', 'app', 'node_modules'): 500,
         p.join('work', 'flutter_app', 'build'): 300,

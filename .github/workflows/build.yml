@@ -43,7 +43,7 @@ jobs:
       - run: flutter pub get
       # The tests also run on Windows: paths, case-insensitivity, junctions.
       - run: flutter test
-      - run: flutter build windows --release
+      - run: flutter build windows --release -t lib/main_prod.dart
 
       - name: Read version
         id: version

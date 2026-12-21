@@ -28,7 +28,12 @@ List<FileSystemEntity> _list(Directory d) {
 /// Copies [src] into [dst], keeping modification times and recreating links
 /// as links. With [skipExisting], files already present in [dst] with the
 /// same size are left alone (used when moving data back).
-CopyResult copyTree(String src, String dst, {bool skipExisting = false, SendPort? progress}) {
+CopyResult copyTree(
+  String src,
+  String dst, {
+  bool skipExisting = false,
+  SendPort? progress,
+}) {
   final result = CopyResult();
   void fail(String path, Object e) {
     if (result.errors.length < 50) result.errors.add('$path: $e');
@@ -61,7 +66,11 @@ CopyResult copyTree(String src, String dst, {bool skipExisting = false, SendPort
         } else if (e is File) {
           final stat = e.statSync();
           final out = File(target);
-          if (skipExisting && out.existsSync() && out.lengthSync() == stat.size) continue;
+          if (skipExisting &&
+              out.existsSync() &&
+              out.lengthSync() == stat.size) {
+            continue;
+          }
           e.copySync(target);
           try {
             out.setLastModifiedSync(stat.modified);
@@ -70,7 +79,9 @@ CopyResult copyTree(String src, String dst, {bool skipExisting = false, SendPort
           }
           result.files++;
           result.bytes += stat.size;
-          if (result.files % 500 == 0) progress?.send(ScanProgress(result.files, result.bytes, e.path));
+          if (result.files % 500 == 0) {
+            progress?.send(ScanProgress(result.files, result.bytes, e.path));
+          }
         }
       } on FileSystemException catch (err) {
         fail(e.path, err.osError?.message ?? err.message);
@@ -138,7 +149,9 @@ VerifyResult verifyCopy(String src, String dst) {
         }
         if (result.checked % 25 == 1 && size > 0) {
           result.hashed++;
-          if (_quickHash(e.path) != _quickHash(other)) problem('content differs: $rel');
+          if (_quickHash(e.path) != _quickHash(other)) {
+            problem('content differs: $rel');
+          }
         }
       }
     }

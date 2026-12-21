@@ -34,12 +34,30 @@ class CacheStatus {
 }
 
 // Isolate entry points kept apart so they only capture plain values.
-Future<CopyResult> _copy(String src, String dst, bool skipExisting, SendPort port) =>
-    Isolate.run(() => copyTree(src, dst, skipExisting: skipExisting, progress: port));
-Future<VerifyResult> _verify(String src, String dst) => Isolate.run(() => verifyCopy(src, dst));
+Future<CopyResult> _copy(
+  String src,
+  String dst,
+  bool skipExisting,
+  SendPort port,
+) => Isolate.run(
+  () => copyTree(src, dst, skipExisting: skipExisting, progress: port),
+);
+Future<VerifyResult> _verify(String src, String dst) =>
+    Isolate.run(() => verifyCopy(src, dst));
 Future<SizeResult> _measure(String path) => Isolate.run(() => measure(path));
-Future<DeleteResult> _deleteTree(String target, String root, List<String> protectedPaths, bool ci) =>
-    Isolate.run(() => deleteTree(target, allowedRoot: root, protectedPaths: protectedPaths, caseInsensitive: ci));
+Future<DeleteResult> _deleteTree(
+  String target,
+  String root,
+  List<String> protectedPaths,
+  bool ci,
+) => Isolate.run(
+  () => deleteTree(
+    target,
+    allowedRoot: root,
+    protectedPaths: protectedPaths,
+    caseInsensitive: ci,
+  ),
+);
 
 /// Moves developer caches (via environment variables) and folders (with an
 /// optional link left behind) between drives, and undoes those moves.
@@ -72,7 +90,9 @@ class Relocator {
   }
 
   Future<List<CacheStatus>> cacheStatuses(List<CacheLocationDef> defs) async {
-    final env = await platform.getUserEnvironment([for (final d in defs) d.envVar]);
+    final env = await platform.getUserEnvironment([
+      for (final d in defs) d.envVar,
+    ]);
     final records = await store.relocations();
     return [
       for (final d in defs)
@@ -80,7 +100,8 @@ class Relocator {
           // A user-level value wins; otherwise a machine-level or shell value
           // the app inherited; otherwise the tool's default folder.
           final raw = env[d.envVar] ?? Platform.environment[d.envVar];
-          final current = (raw != null ? platform.expandVariables(raw) : null) ??
+          final current =
+              (raw != null ? platform.expandVariables(raw) : null) ??
               platform.expandVariables(d.defaultPath) ??
               d.defaultPath;
           return CacheStatus(
@@ -99,16 +120,27 @@ class Relocator {
   Future<void> _checkPrograms(List<String> names, bool force) async {
     if (force || names.isEmpty) return;
     final running = await platform.runningProcessNames();
-    final open = [for (final n in names) if (running.contains(n.toLowerCase())) n];
+    final open = [
+      for (final n in names)
+        if (running.contains(n.toLowerCase())) n,
+    ];
     if (open.isNotEmpty) throw ProgramsRunningException(open);
   }
 
-  Future<void> _checkSpace(String targetDir, int bytes, List<DriveInfo> drives) async {
+  Future<void> _checkSpace(
+    String targetDir,
+    int bytes,
+    List<DriveInfo> drives,
+  ) async {
     final root = platform.driveOf(targetDir, drives);
     final drive = drives.where((d) => d.root == root).firstOrNull;
-    if (drive == null) throw RelocationException('The target folder is not on a known drive.');
+    if (drive == null) {
+      throw RelocationException('The target folder is not on a known drive.');
+    }
     if (drive.health == DriveHealth.unhealthy) {
-      throw RelocationException('${drive.label} reports an unhealthy disk. Pick another drive.');
+      throw RelocationException(
+        '${drive.label} reports an unhealthy disk. Pick another drive.',
+      );
     }
     if (drive.freeBytes < bytes * 1.05 + 512 * 1024 * 1024) {
       throw RelocationException('Not enough free space on ${drive.label}.');
@@ -116,12 +148,18 @@ class Relocator {
   }
 
   /// Copies [src] to [dst] and verifies the copy, removing [dst] on failure.
-  Future<int> _copyVerified(String src, String dst, StepCallback onStep,
-      {bool skipExisting = false}) async {
+  Future<int> _copyVerified(
+    String src,
+    String dst,
+    StepCallback onStep, {
+    bool skipExisting = false,
+  }) async {
     final port = ReceivePort();
     port.listen((m) {
       if (m is ScanProgress) {
-        onStep('Copying… ${m.files} files, ${(m.bytes / (1 << 20)).toStringAsFixed(0)} MB');
+        onStep(
+          'Copying… ${m.files} files, ${(m.bytes / (1 << 20)).toStringAsFixed(0)} MB',
+        );
       }
     });
     final CopyResult copied;
@@ -135,9 +173,13 @@ class Relocator {
     if (copied.errors.isNotEmpty || !check.ok) {
       if (!skipExisting) await _removeQuietly(dst);
       final why = [...copied.errors, ...check.problems].take(5).join('\n');
-      throw RelocationException('The copy could not be verified, nothing was changed.\n$why');
+      throw RelocationException(
+        'The copy could not be verified, nothing was changed.\n$why',
+      );
     }
-    log?.call('Copied and verified ${check.checked} files (${check.hashed} content-checked): $src → $dst');
+    log?.call(
+      'Copied and verified ${check.checked} files (${check.hashed} content-checked): $src → $dst',
+    );
     return copied.bytes;
   }
 
@@ -157,8 +199,14 @@ class Relocator {
       return 'The original folder is in use and was left in place: $path';
     }
     final result = await _deleteTree(
-        aside, p.dirname(aside), platform.protectedPaths(drives), platform.caseInsensitivePaths);
-    if (result.failed > 0) return '${result.failed} files could not be removed from $aside';
+      aside,
+      p.dirname(aside),
+      platform.protectedPaths(drives),
+      platform.caseInsensitivePaths,
+    );
+    if (result.failed > 0) {
+      return '${result.failed} files could not be removed from $aside';
+    }
     return null;
   }
 
@@ -174,7 +222,11 @@ class Relocator {
 
   /// Rewrites PATH entries `<from>\<sub>` to `<to>\<sub>`. Returns the subs
   /// that were rewritten.
-  Future<List<String>> _rewritePath(String from, String to, List<String> subs) async {
+  Future<List<String>> _rewritePath(
+    String from,
+    String to,
+    List<String> subs,
+  ) async {
     if (subs.isEmpty) return const [];
     final name = platform.pathVariable;
     final raw = (await platform.getUserEnvironment([name]))[name];
@@ -194,7 +246,9 @@ class Relocator {
           return entry;
         }(),
     ];
-    if (moved.isNotEmpty) await platform.setUserEnvironment({name: entries.join(sep)});
+    if (moved.isNotEmpty) {
+      await platform.setUserEnvironment({name: entries.join(sep)});
+    }
     return moved;
   }
 
@@ -210,17 +264,22 @@ class Relocator {
     final target = p.join(targetRoot, 'caches', def.folderName);
 
     onStep('Checking…');
-    if (!status.exists) throw RelocationException('${def.name} was not found at $source.');
+    if (!status.exists) {
+      throw RelocationException('${def.name} was not found at $source.');
+    }
     if (platform.touchesExclusion(source)) {
       throw RelocationException('$source is in your exclusions (Settings).');
     }
-    if (_same(source, target) || _within(source, target) || _within(target, source)) {
+    if (_same(source, target) ||
+        _within(source, target) ||
+        _within(target, source)) {
       throw RelocationException('The target folder overlaps the cache folder.');
     }
     if (platform.driveOf(source, drives) == platform.driveOf(target, drives)) {
       throw RelocationException('${def.name} is already on that drive.');
     }
-    if (Directory(target).existsSync() && Directory(target).listSync().isNotEmpty) {
+    if (Directory(target).existsSync() &&
+        Directory(target).listSync().isNotEmpty) {
       throw RelocationException('$target already exists and is not empty.');
     }
     await _checkPrograms(def.processes, force);
@@ -231,22 +290,26 @@ class Relocator {
 
     onStep('Recording the move…');
     final envBefore = await platform.getUserEnvironment([def.envVar]);
-    final record = await _saveRecord(RelocationRecord(
-      id: _newId(),
-      kind: RelocationKind.cache,
-      cacheId: def.id,
-      source: source,
-      target: target,
-      movedAt: DateTime.now(),
-      envBefore: envBefore,
-      bytes: bytes,
-    ));
+    final record = await _saveRecord(
+      RelocationRecord(
+        id: _newId(),
+        kind: RelocationKind.cache,
+        cacheId: def.id,
+        source: source,
+        target: target,
+        movedAt: DateTime.now(),
+        envBefore: envBefore,
+        bytes: bytes,
+      ),
+    );
 
     onStep('Setting ${def.envVar}…');
     final movedPathEntries = <String>[];
     try {
       await platform.setUserEnvironment({def.envVar: target});
-      movedPathEntries.addAll(await _rewritePath(source, target, def.pathEntries));
+      movedPathEntries.addAll(
+        await _rewritePath(source, target, def.pathEntries),
+      );
       if (def.verify != null) {
         onStep('Testing ${def.verify}…');
         await _runVerify(def, target);
@@ -278,8 +341,10 @@ class Relocator {
       warning: warning,
     );
     await _saveRecord(done);
-    log?.call('Moved ${def.name} to $target and set ${def.envVar}'
-        '${movedPathEntries.isEmpty ? '' : ' (PATH updated)'}${warning == null ? '' : '. $warning'}');
+    log?.call(
+      'Moved ${def.name} to $target and set ${def.envVar}'
+      '${movedPathEntries.isEmpty ? '' : ' (PATH updated)'}${warning == null ? '' : '. $warning'}',
+    );
     return done;
   }
 
@@ -287,14 +352,23 @@ class Relocator {
     final cmd = def.verify!;
     final ProcessResult r;
     try {
-      r = await Process.run(cmd.exe, cmd.args, environment: {def.envVar: target}, runInShell: true);
+      r = await Process.run(
+        cmd.exe,
+        cmd.args,
+        environment: {def.envVar: target},
+        runInShell: true,
+      );
     } on ProcessException {
       return; // tool not on PATH: nothing to test against
     }
-    if (r.exitCode != 0) throw RelocationException('$cmd failed: ${(r.stderr as String).trim()}');
+    if (r.exitCode != 0) {
+      throw RelocationException('$cmd failed: ${(r.stderr as String).trim()}');
+    }
     if (def.verifyOutputContainsTarget) {
       final out = (r.stdout as String).trim();
-      if (!_same(out, target)) throw RelocationException('$cmd reports "$out" instead of $target');
+      if (!_same(out, target)) {
+        throw RelocationException('$cmd reports "$out" instead of $target');
+      }
     }
   }
 
@@ -306,38 +380,56 @@ class Relocator {
     required StepCallback onStep,
   }) async {
     onStep('Checking…');
-    if (FileSystemEntity.typeSync(source, followLinks: false) != FileSystemEntityType.directory) {
-      throw RelocationException('$source is not a folder (or is already a link).');
+    if (FileSystemEntity.typeSync(source, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw RelocationException(
+        '$source is not a folder (or is already a link).',
+      );
     }
     if (!platform.isUserDeletable(source, drives)) {
-      throw RelocationException('$source is a protected location and cannot be moved.');
+      throw RelocationException(
+        '$source is a protected location and cannot be moved.',
+      );
     }
     final driveRoot = platform.driveOf(source, drives);
-    if (driveRoot == null) throw RelocationException('$source is not on a known drive.');
+    if (driveRoot == null) {
+      throw RelocationException('$source is not on a known drive.');
+    }
     if (driveRoot == platform.driveOf(targetRoot, drives)) {
       throw RelocationException('That folder is already on the target drive.');
     }
     // D:\Pruno\moved\C\Users\me\Projects\old
     // Drive letter on Windows; the mount's own name (or "root") elsewhere.
-    final driveTag = RegExp('^([A-Za-z]):').firstMatch(driveRoot)?.group(1) ??
-        (p.basename(driveRoot).isEmpty || driveRoot == '/' ? 'root' : p.basename(driveRoot));
-    final target = p.join(targetRoot, 'moved', driveTag, p.relative(source, from: driveRoot));
-    if (Directory(target).existsSync() && Directory(target).listSync().isNotEmpty) {
+    final driveTag =
+        RegExp('^([A-Za-z]):').firstMatch(driveRoot)?.group(1) ??
+        (p.basename(driveRoot).isEmpty || driveRoot == '/'
+            ? 'root'
+            : p.basename(driveRoot));
+    final target = p.join(
+      targetRoot,
+      'moved',
+      driveTag,
+      p.relative(source, from: driveRoot),
+    );
+    if (Directory(target).existsSync() &&
+        Directory(target).listSync().isNotEmpty) {
       throw RelocationException('$target already exists and is not empty.');
     }
     final size = (await _measure(source)).bytes;
     await _checkSpace(targetRoot, size, drives);
 
     final bytes = await _copyVerified(source, target, onStep);
-    final record = await _saveRecord(RelocationRecord(
-      id: _newId(),
-      kind: RelocationKind.folder,
-      source: source,
-      target: target,
-      movedAt: DateTime.now(),
-      linkLeft: leaveLink,
-      bytes: bytes,
-    ));
+    final record = await _saveRecord(
+      RelocationRecord(
+        id: _newId(),
+        kind: RelocationKind.folder,
+        source: source,
+        target: target,
+        movedAt: DateTime.now(),
+        linkLeft: leaveLink,
+        bytes: bytes,
+      ),
+    );
 
     onStep('Removing the original…');
     final warning = await _removeOriginal(source, drives);
@@ -347,7 +439,9 @@ class Relocator {
       record.state = RelocationState.restored;
       record.warning = warning;
       await _saveRecord(record);
-      throw RelocationException('$warning\nClose programs using it and try again.');
+      throw RelocationException(
+        '$warning\nClose programs using it and try again.',
+      );
     }
     if (leaveLink) {
       onStep('Leaving a link at the old location…');
@@ -357,7 +451,9 @@ class Relocator {
     record.state = RelocationState.moved;
     record.warning ??= warning;
     await _saveRecord(record);
-    log?.call('Moved folder $source → $target${leaveLink ? ' (link left behind)' : ''}');
+    log?.call(
+      'Moved folder $source → $target${leaveLink ? ' (link left behind)' : ''}',
+    );
     return record;
   }
 
@@ -370,7 +466,8 @@ class Relocator {
     required StepCallback onStep,
   }) async {
     onStep('Checking…');
-    if (platform.driveOf(distro.basePath, drives) == platform.driveOf(targetRoot, drives)) {
+    if (platform.driveOf(distro.basePath, drives) ==
+        platform.driveOf(targetRoot, drives)) {
       throw RelocationException('${distro.name} is already on that drive.');
     }
     final target = p.join(targetRoot, 'wsl', distro.name);
@@ -378,16 +475,20 @@ class Relocator {
       throw RelocationException('$target already holds a WSL disk.');
     }
     await _checkSpace(targetRoot, distro.diskBytes, drives);
-    final record = await _saveRecord(RelocationRecord(
-      id: _newId(),
-      kind: RelocationKind.wsl,
-      cacheId: distro.name,
-      source: distro.basePath,
-      target: target,
-      movedAt: DateTime.now(),
-      bytes: distro.diskBytes,
-    ));
-    onStep('Shutting down WSL and moving ${distro.name}… (this can take a while)');
+    final record = await _saveRecord(
+      RelocationRecord(
+        id: _newId(),
+        kind: RelocationKind.wsl,
+        cacheId: distro.name,
+        source: distro.basePath,
+        target: target,
+        movedAt: DateTime.now(),
+        bytes: distro.diskBytes,
+      ),
+    );
+    onStep(
+      'Shutting down WSL and moving ${distro.name}… (this can take a while)',
+    );
     final err = await platform.moveWslDistro(distro.name, target);
     if (err != null) {
       record.state = RelocationState.restored;
@@ -430,7 +531,12 @@ class Relocator {
     final size = (await _measure(record.target)).bytes;
     await _checkSpace(record.source, size, drives);
     // Tools may have recreated the default folder meanwhile: merge into it.
-    await _copyVerified(record.target, record.source, onStep, skipExisting: true);
+    await _copyVerified(
+      record.target,
+      record.source,
+      onStep,
+      skipExisting: true,
+    );
 
     if (record.kind == RelocationKind.cache) {
       onStep('Restoring environment variables…');
@@ -443,7 +549,9 @@ class Relocator {
     record.state = RelocationState.restored;
     record.warning = warning;
     await _saveRecord(record);
-    log?.call('Moved back ${record.target} → ${record.source}${warning == null ? '' : '. $warning'}');
+    log?.call(
+      'Moved back ${record.target} → ${record.source}${warning == null ? '' : '. $warning'}',
+    );
   }
 }
 

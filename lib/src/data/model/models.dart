@@ -51,7 +51,13 @@ class DriveInfo {
 /// every selected drive.
 enum RuleScope { system, drive }
 
-enum RuleType { folderContents, command, recycleBin, projectArtifacts, compactVhd }
+enum RuleType {
+  folderContents,
+  command,
+  recycleBin,
+  projectArtifacts,
+  compactVhd,
+}
 
 enum Risk { safe, moderate, advanced }
 
@@ -178,7 +184,8 @@ class RuleResult {
     this.sizeUnknown = false,
     this.blockedReason,
     bool? selected,
-  }) : selected = selected ?? (blockedReason == null && rule.risk != Risk.advanced);
+  }) : selected =
+           selected ?? (blockedReason == null && rule.risk != Risk.advanced);
 
   final CleanupRule rule;
   final String driveRoot;
@@ -192,8 +199,9 @@ class RuleResult {
   bool selected;
 
   int get totalBytes => items.fold(0, (s, i) => s + i.sizeBytes);
-  int get selectedBytes =>
-      selected ? items.where((i) => i.selected).fold(0, (s, i) => s + i.sizeBytes) : 0;
+  int get selectedBytes => selected
+      ? items.where((i) => i.selected).fold(0, (s, i) => s + i.sizeBytes)
+      : 0;
   bool get canClean => blockedReason == null;
 }
 

@@ -16,7 +16,8 @@ class SettingsStore {
   Future<Directory> _directory() async =>
       _dir ??= await getApplicationSupportDirectory();
 
-  Future<File> _file(String name) async => File(p.join((await _directory()).path, name));
+  Future<File> _file(String name) async =>
+      File(p.join((await _directory()).path, name));
 
   Future<Map<String, dynamic>> _read(String name) async {
     final f = await _file(name);
@@ -32,11 +33,15 @@ class SettingsStore {
     final f = await _file(name);
     await f.parent.create(recursive: true);
     final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(const JsonEncoder.withIndent('  ').convert(data), flush: true);
+    await tmp.writeAsString(
+      const JsonEncoder.withIndent('  ').convert(data),
+      flush: true,
+    );
     await tmp.rename(f.path);
   }
 
-  Future<String?> targetRoot() async => (await _read('settings.json'))['targetRoot'] as String?;
+  Future<String?> targetRoot() async =>
+      (await _read('settings.json'))['targetRoot'] as String?;
 
   Future<void> setTargetRoot(String? root) async {
     final data = await _read('settings.json');
@@ -44,8 +49,10 @@ class SettingsStore {
     await _write('settings.json', data);
   }
 
-  Future<AutomationSettings> automation() async =>
-      AutomationSettings.fromJson((await _read('settings.json'))['automation'] as Map<String, dynamic>? ?? const {});
+  Future<AutomationSettings> automation() async => AutomationSettings.fromJson(
+    (await _read('settings.json'))['automation'] as Map<String, dynamic>? ??
+        const {},
+  );
 
   Future<void> setAutomation(AutomationSettings value) async {
     final data = await _read('settings.json');
@@ -55,7 +62,8 @@ class SettingsStore {
 
   /// Folders the user never wants cleaned or moved.
   Future<List<String>> exclusions() async =>
-      ((await _read('settings.json'))['exclusions'] as List? ?? const []).cast<String>();
+      ((await _read('settings.json'))['exclusions'] as List? ?? const [])
+          .cast<String>();
 
   Future<void> setExclusions(List<String> paths) async {
     final data = await _read('settings.json');
@@ -83,7 +91,9 @@ class SettingsStore {
   }
 
   Future<void> saveRelocations(List<RelocationRecord> records) =>
-      _write('relocations.json', {'records': [for (final r in records) r.toJson()]});
+      _write('relocations.json', {
+        'records': [for (final r in records) r.toJson()],
+      });
 }
 
 enum CleanFrequency { daily, weekly }
@@ -144,13 +154,16 @@ class AutomationSettings {
     'coldDays': coldDays,
   };
 
-  factory AutomationSettings.fromJson(Map<String, dynamic> j) => AutomationSettings(
-    autoClean: j['autoClean'] as bool? ?? false,
-    frequency: CleanFrequency.values.asNameMap()[j['frequency']] ?? CleanFrequency.weekly,
-    hour: j['hour'] as int? ?? 12,
-    includeDevCaches: j['includeDevCaches'] as bool? ?? false,
-    lowSpaceAlert: j['lowSpaceAlert'] as bool? ?? false,
-    thresholdGb: j['thresholdGb'] as int? ?? 15,
-    coldDays: j['coldDays'] as int? ?? 90,
-  );
+  factory AutomationSettings.fromJson(Map<String, dynamic> j) =>
+      AutomationSettings(
+        autoClean: j['autoClean'] as bool? ?? false,
+        frequency:
+            CleanFrequency.values.asNameMap()[j['frequency']] ??
+            CleanFrequency.weekly,
+        hour: j['hour'] as int? ?? 12,
+        includeDevCaches: j['includeDevCaches'] as bool? ?? false,
+        lowSpaceAlert: j['lowSpaceAlert'] as bool? ?? false,
+        thresholdGb: j['thresholdGb'] as int? ?? 15,
+        coldDays: j['coldDays'] as int? ?? 90,
+      );
 }

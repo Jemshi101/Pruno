@@ -91,8 +91,16 @@ List<ColdFolder> findColdFolders({
         newest = DateTime.now();
       }
     }
-    final selfCold = depth > 0 && newest.isBefore(cutoff) && bytes >= minBytes && movable(dir.path);
-    return _Stats(bytes, newest, selfCold ? [ColdFolder(dir.path, bytes, newest)] : childCold);
+    final selfCold =
+        depth > 0 &&
+        newest.isBefore(cutoff) &&
+        bytes >= minBytes &&
+        movable(dir.path);
+    return _Stats(
+      bytes,
+      newest,
+      selfCold ? [ColdFolder(dir.path, bytes, newest)] : childCold,
+    );
   }
 
   final found = <ColdFolder>[];

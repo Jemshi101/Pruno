@@ -11,7 +11,13 @@ import 'package:pruno/src/presentation/widgets/treemap_layout.dart';
 
 void main() {
   late Directory tmp;
-  setUp(() => tmp = Directory(Directory.systemTemp.createTempSync('pruno_explore').resolveSymbolicLinksSync()));
+  setUp(
+    () => tmp = Directory(
+      Directory.systemTemp
+          .createTempSync('pruno_explore')
+          .resolveSymbolicLinksSync(),
+    ),
+  );
   tearDown(() => tmp.deleteSync(recursive: true));
 
   File write(String rel, int bytes, {int fill = 1}) =>
@@ -37,7 +43,11 @@ void main() {
         area += r.width * r.height;
         for (var j = i + 1; j < rects.length; j++) {
           final overlap = r.intersect(rects[j]);
-          expect(overlap.width <= 0.001 || overlap.height <= 0.001, isTrue, reason: '$i overlaps $j');
+          expect(
+            overlap.width <= 0.001 || overlap.height <= 0.001,
+            isTrue,
+            reason: '$i overlaps $j',
+          );
         }
       }
       expect(area, closeTo(120000, 1));
@@ -45,7 +55,10 @@ void main() {
 
     test('handles zero and empty input', () {
       expect(squarify([], const Rect.fromLTWH(0, 0, 10, 10)), isEmpty);
-      expect(squarify([0, 0], const Rect.fromLTWH(0, 0, 10, 10)), everyElement(Rect.zero));
+      expect(
+        squarify([0, 0], const Rect.fromLTWH(0, 0, 10, 10)),
+        everyElement(Rect.zero),
+      );
     });
   });
 
@@ -75,9 +88,16 @@ void main() {
     write('c/same-size-different.jpg', size, fill: 8);
     write('d/small.txt', 10, fill: 7);
 
-    final groups = findDuplicates(roots: [tmp.path], excludeNames: const {}, caseInsensitive: false);
+    final groups = findDuplicates(
+      roots: [tmp.path],
+      excludeNames: const {},
+      caseInsensitive: false,
+    );
     expect(groups, hasLength(1));
-    expect(groups.single.files.map((f) => p.basename(f.path)).toSet(), {'photo.jpg', 'photo copy.jpg'});
+    expect(groups.single.files.map((f) => p.basename(f.path)).toSet(), {
+      'photo.jpg',
+      'photo copy.jpg',
+    });
     expect(groups.single.wastedBytes, size);
   });
 
@@ -86,17 +106,43 @@ void main() {
     write('x/one.bin', size);
     final bytes = List.filled(size, 1)..[size ~/ 2] = 9;
     File(p.join(tmp.path, 'x', 'two.bin')).writeAsBytesSync(bytes);
-    expect(findDuplicates(roots: [tmp.path], excludeNames: const {}, caseInsensitive: false, minSize: 1), isEmpty);
+    expect(
+      findDuplicates(
+        roots: [tmp.path],
+        excludeNames: const {},
+        caseInsensitive: false,
+        minSize: 1,
+      ),
+      isEmpty,
+    );
   });
 
-  test('user deletes never touch system folders or protected paths', skip: Platform.isWindows ? 'POSIX paths' : null, () {
-    final platform = PosixPlatformService();
-    const drives = [DriveInfo(root: '/', label: '/', totalBytes: 1, freeBytes: 1, isSystem: true)];
-    final home = Platform.environment['HOME']!;
-    expect(platform.isUserDeletable('/usr/bin/ls', drives), isFalse);
-    expect(platform.isUserDeletable('/', drives), isFalse);
-    expect(platform.isUserDeletable(home, drives), isFalse);
-    expect(platform.isUserDeletable(p.join(home, 'Downloads'), drives), isFalse);
-    expect(platform.isUserDeletable(p.join(home, 'Downloads', 'big.iso'), drives), isTrue);
-  });
+  test(
+    'user deletes never touch system folders or protected paths',
+    skip: Platform.isWindows ? 'POSIX paths' : null,
+    () {
+      final platform = PosixPlatformService();
+      const drives = [
+        DriveInfo(
+          root: '/',
+          label: '/',
+          totalBytes: 1,
+          freeBytes: 1,
+          isSystem: true,
+        ),
+      ];
+      final home = Platform.environment['HOME']!;
+      expect(platform.isUserDeletable('/usr/bin/ls', drives), isFalse);
+      expect(platform.isUserDeletable('/', drives), isFalse);
+      expect(platform.isUserDeletable(home, drives), isFalse);
+      expect(
+        platform.isUserDeletable(p.join(home, 'Downloads'), drives),
+        isFalse,
+      );
+      expect(
+        platform.isUserDeletable(p.join(home, 'Downloads', 'big.iso'), drives),
+        isTrue,
+      );
+    },
+  );
 }

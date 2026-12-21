@@ -1,13 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:pruno/src/application/legacy/providers.dart';
-import 'package:pruno/src/core/app.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_bloc.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/data/settings/settings_store.dart';
+
+import 'helpers/pump_app.dart';
 
 /// A fake platform with one drive rooted in a temp folder.
 class FakePlatform extends PosixPlatformService {
@@ -16,7 +17,13 @@ class FakePlatform extends PosixPlatformService {
 
   @override
   Future<List<DriveInfo>> listDrives() async => [
-    DriveInfo(root: root, label: 'Test drive', totalBytes: 100 << 30, freeBytes: 3 << 30, isSystem: true),
+    DriveInfo(
+      root: root,
+      label: 'Test drive',
+      totalBytes: 100 << 30,
+      freeBytes: 3 << 30,
+      isSystem: true,
+    ),
   ];
 
   @override
@@ -27,21 +34,18 @@ class FakePlatform extends PosixPlatformService {
 }
 
 /// Lets real async work (isolates, file IO) finish while pumping frames.
-Future<void> settleWork(WidgetTester tester) async {
-  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-  for (var i = 0; i < 100; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump();
-    if (i > 2 && !container.read(scanControllerProvider).busy) break;
-  }
-}
+Future<void> settleWork(WidgetTester tester) =>
+    settleUntil(tester, () => !blocOf<CleanUpBloc>(tester).state.busy);
 
 void main() {
   testWidgets('scan, review, dry run, then clean', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 800));
-    final tmp = Directory.systemTemp.createTempSync('dr_ui').resolveSymbolicLinksSync();
+    final tmp = Directory.systemTemp
+        .createTempSync('dr_ui')
+        .resolveSymbolicLinksSync();
     final cache = Directory(p.join(tmp, 'cache'))..createSync();
-    final junk = File(p.join(cache.path, 'junk.bin'))..writeAsBytesSync(List.filled(2048, 0));
+    final junk = File(p.join(cache.path, 'junk.bin'))
+      ..writeAsBytesSync(List.filled(2048, 0));
     addTearDown(() => Directory(tmp).deleteSync(recursive: true));
 
     final rule = CleanupRule(
@@ -54,14 +58,14 @@ void main() {
       paths: [cache.path],
     );
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        platformServiceProvider.overrideWithValue(FakePlatform(tmp)),
-        rulesProvider.overrideWith((ref) async => [rule]),
-      ],
-      child: const PrunoApp(),
-    ));
-    await tester.pumpAndSettle();
+    await pumpPruno(
+      tester,
+      platform: FakePlatform(tmp),
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+      rules: [rule],
+    );
     expect(find.text('Test drive'), findsOneWidget);
     expect(find.text('Scan 1 drive'), findsOneWidget);
 

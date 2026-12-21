@@ -28,35 +28,43 @@ class Cleaner {
       final items = r.items.where((i) => i.selected).toList();
       if (items.isEmpty) continue;
       onProgress?.call('${dryRun ? 'Previewing' : 'Cleaning'} ${rule.name}…');
-      final outcome = CleanOutcome(ruleName: rule.name, driveRoot: r.driveRoot, dryRun: dryRun);
+      final outcome = CleanOutcome(
+        ruleName: rule.name,
+        driveRoot: r.driveRoot,
+        dryRun: dryRun,
+      );
 
       switch (rule.type) {
         case RuleType.folderContents:
         case RuleType.projectArtifacts:
           final days = rule.olderThanDays;
           final contentsOnly = rule.type == RuleType.folderContents;
-          final jobs = [for (final i in items) (i.path, i.allowedRoot ?? i.path)];
-          final deleteResults = await Isolate.run(() => [
-                for (final (path, root) in jobs)
-                  if (contentsOnly)
-                    deleteContents(
-                      path,
-                      cutoff: cutoffFor(days),
-                      protectedPaths: protected,
-                      caseInsensitive: ci,
-                      dryRun: dryRun,
-                      excludedPaths: excluded,
-                    )
-                  else
-                    deleteTree(
-                      path,
-                      allowedRoot: root,
-                      protectedPaths: protected,
-                      caseInsensitive: ci,
-                      dryRun: dryRun,
-                      excludedPaths: excluded,
-                    ),
-              ]);
+          final jobs = [
+            for (final i in items) (i.path, i.allowedRoot ?? i.path),
+          ];
+          final deleteResults = await Isolate.run(
+            () => [
+              for (final (path, root) in jobs)
+                if (contentsOnly)
+                  deleteContents(
+                    path,
+                    cutoff: cutoffFor(days),
+                    protectedPaths: protected,
+                    caseInsensitive: ci,
+                    dryRun: dryRun,
+                    excludedPaths: excluded,
+                  )
+                else
+                  deleteTree(
+                    path,
+                    allowedRoot: root,
+                    protectedPaths: protected,
+                    caseInsensitive: ci,
+                    dryRun: dryRun,
+                    excludedPaths: excluded,
+                  ),
+            ],
+          );
           for (final d in deleteResults) {
             outcome.freedBytes += d.freedBytes;
             outcome.deletedCount += d.deleted;
@@ -73,7 +81,9 @@ class Cleaner {
 
         case RuleType.compactVhd:
           if (dryRun) {
-            log?.call('Would shut down WSL and compact ${items.length} disk(s)');
+            log?.call(
+              'Would shut down WSL and compact ${items.length} disk(s)',
+            );
             break;
           }
           log?.call('Shutting down WSL…');
@@ -126,13 +136,17 @@ class Cleaner {
 
   static String _tail(String s, [int lines = 15]) {
     final l = s.split('\n');
-    return l.length <= lines ? s : '…\n${l.sublist(l.length - lines).join('\n')}';
+    return l.length <= lines
+        ? s
+        : '…\n${l.sublist(l.length - lines).join('\n')}';
   }
 
   static String _summary(CleanOutcome o) {
     final verb = o.dryRun ? 'Would free' : 'Freed';
     final mb = (o.freedBytes / (1024 * 1024)).toStringAsFixed(1);
-    final failed = o.failedCount > 0 ? ', ${o.failedCount} skipped (in use or no access)' : '';
+    final failed = o.failedCount > 0
+        ? ', ${o.failedCount} skipped (in use or no access)'
+        : '';
     return '${o.ruleName} [${o.driveRoot}]: $verb $mb MB$failed';
   }
 }

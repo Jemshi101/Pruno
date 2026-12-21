@@ -99,13 +99,23 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
           total += stat.size;
           files++;
           bytes += stat.size;
-          if (stat.size >= 10 * 1024 * 1024) addLargest(FileEntry(e.path, stat.size, stat.modified));
-          if (stat.size >= _keepThreshold) {
-            children.add(FolderNode(
-              path: e.path, name: p.basename(e.path), size: stat.size, isDir: false, modified: stat.modified,
-            ));
+          if (stat.size >= 10 * 1024 * 1024) {
+            addLargest(FileEntry(e.path, stat.size, stat.modified));
           }
-          if (files % 2000 == 0) progress?.send(ScanProgress(files, bytes, dir.path));
+          if (stat.size >= _keepThreshold) {
+            children.add(
+              FolderNode(
+                path: e.path,
+                name: p.basename(e.path),
+                size: stat.size,
+                isDir: false,
+                modified: stat.modified,
+              ),
+            );
+          }
+          if (files % 2000 == 0) {
+            progress?.send(ScanProgress(files, bytes, dir.path));
+          }
         } on FileSystemException {
           // locked or vanished
         }
@@ -115,20 +125,31 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
     // Keep the biggest children; fold the rest (including small files that
     // were never added) into one node so the tree stays small.
     children.sort((a, b) => b.size.compareTo(a.size));
-    final kept = children.where((c) => c.size >= _keepThreshold).take(_maxChildren).toList();
+    final kept = children
+        .where((c) => c.size >= _keepThreshold)
+        .take(_maxChildren)
+        .toList();
     final keptSize = kept.fold(0, (s, c) => s + c.size);
     final rest = total - keptSize;
     if (rest > 0) {
       final restCount = entries.length - kept.length;
-      kept.add(FolderNode(
-        path: dir.path,
-        name: '$restCount smaller items',
-        size: rest,
-        isDir: false,
-        otherCount: restCount < 1 ? 1 : restCount,
-      ));
+      kept.add(
+        FolderNode(
+          path: dir.path,
+          name: '$restCount smaller items',
+          size: rest,
+          isDir: false,
+          otherCount: restCount < 1 ? 1 : restCount,
+        ),
+      );
     }
-    return FolderNode(path: dir.path, name: p.basename(dir.path), size: total, isDir: true, children: kept);
+    return FolderNode(
+      path: dir.path,
+      name: p.basename(dir.path),
+      size: total,
+      isDir: true,
+      children: kept,
+    );
   }
 
   final tree = scan(Directory(root));
@@ -136,7 +157,13 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
   if (largest.length > _largestKeep) largest = largest.sublist(0, _largestKeep);
   progress?.send(ScanProgress(files, bytes, root));
   return SpaceReport(
-    FolderNode(path: root, name: root, size: tree.size, isDir: true, children: tree.children),
+    FolderNode(
+      path: root,
+      name: root,
+      size: tree.size,
+      isDir: true,
+      children: tree.children,
+    ),
     largest,
     unreadable,
   );

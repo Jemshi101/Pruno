@@ -61,7 +61,10 @@ List<String> expandWildcards(String path) {
     current = next;
   }
   return current
-      .where((x) => FileSystemEntity.typeSync(x, followLinks: false) !=
-          FileSystemEntityType.notFound)
+      .where(
+        (x) =>
+            FileSystemEntity.typeSync(x, followLinks: false) !=
+            FileSystemEntityType.notFound,
+      )
       .toList();
 }

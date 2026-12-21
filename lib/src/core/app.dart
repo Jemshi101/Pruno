@@ -1,108 +1,76 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pruno/src/application/legacy/providers.dart';
-import 'package:pruno/src/presentation/activity/activity_page.dart';
-import 'package:pruno/src/presentation/clean_up/clean_up_page.dart';
-import 'package:pruno/src/presentation/drives/drives_page.dart';
-import 'package:pruno/src/presentation/explore/explore_page.dart';
-import 'package:pruno/src/presentation/relocate/relocate_page.dart';
-import 'package:pruno/src/presentation/settings/settings_page.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pruno/config.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/core/headless.dart';
+import 'package:pruno/src/core/routes.dart';
+import 'package:pruno/src/data/core/repository_provider.dart';
+import 'package:pruno/src/presentation/core/theme/themes.dart';
+import 'package:pruno/src/presentation/home/home_page.dart';
+import 'package:pruno/src/utils/error_logger.dart';
+import 'package:pruno/src/utils/guard.dart';
 
-class PrunoApp extends StatelessWidget {
-  const PrunoApp({super.key});
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorSchemeSeed: const Color(0xFF0F766E),
-    brightness: brightness,
-    useMaterial3: true,
-    visualDensity: VisualDensity.standard,
-  );
+Future<void> _init() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Pruno',
-    debugShowCheckedModeBanner: false,
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
-    home: const _Shell(),
+  // Disable DebugPrint in Release Mode
+  if (Config.appMode == AppMode.release) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
+
+  // Exclusions must be in place before anything can be cleaned or moved.
+  await Guard.runAsync(() => provideSettingsRepository().exclusions());
+}
+
+Future<void> initApp(List<String> args) async {
+  await runZonedGuarded<Future<void>>(
+    () async {
+      // Started by the OS scheduler: do the job without a window, then quit.
+      if (isHeadless(args)) {
+        WidgetsFlutterBinding.ensureInitialized();
+        await runHeadless(args);
+        exit(0);
+      }
+      await _init();
+      runApp(const App());
+    },
+    (error, stackTrace) {
+      ErrorLogger().recordError(exception: error, stackTrace: stackTrace);
+    },
   );
 }
 
-class _Shell extends ConsumerWidget {
-  const _Shell();
+class App extends StatefulWidget {
+  const App({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final index = ref.watch(navIndexProvider);
-    final scan = ref.watch(scanControllerProvider);
-    return Scaffold(
-      body: Stack(
-        children: [
-          Row(
-            children: [
-              NavigationRail(
-                selectedIndex: index,
-                onDestinationSelected: ref.read(navIndexProvider.notifier).go,
-                labelType: NavigationRailLabelType.all,
-                leading: _getLogo(context),
-                destinations: [
-                  const NavigationRailDestination(
-                    icon: Icon(Icons.storage_outlined),
-                    selectedIcon: Icon(Icons.storage),
-                    label: Text('Drives'),
-                  ),
-                  NavigationRailDestination(
-                    icon: Badge(
-                      isLabelVisible: scan.results.isNotEmpty,
-                      label: Text('${scan.results.length}'),
-                      child: const Icon(Icons.cleaning_services_outlined),
-                    ),
-                    selectedIcon: const Icon(Icons.cleaning_services),
-                    label: const Text('Clean up'),
-                  ),
-                  const NavigationRailDestination(
-                    icon: Icon(Icons.space_dashboard_outlined),
-                    selectedIcon: Icon(Icons.space_dashboard),
-                    label: Text('Explore'),
-                  ),
-                  const NavigationRailDestination(
-                    icon: Icon(Icons.drive_file_move_outline),
-                    selectedIcon: Icon(Icons.drive_file_move),
-                    label: Text('Relocate'),
-                  ),
-                  const NavigationRailDestination(
-                    icon: Icon(Icons.receipt_long_outlined),
-                    selectedIcon: Icon(Icons.receipt_long),
-                    label: Text('Activity'),
-                  ),
-                  const NavigationRailDestination(
-                    icon: Icon(Icons.settings_outlined),
-                    selectedIcon: Icon(Icons.settings),
-                    label: Text('Settings'),
-                  ),
-                ],
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: switch (index) {
-                  0 => const DashboardScreen(),
-                  1 => const ResultsScreen(),
-                  2 => const ExploreScreen(),
-                  3 => const RelocateScreen(),
-                  4 => const ActivityScreen(),
-                  _ => const SettingsScreen(),
-                },
-              ),
-            ],
-          ),
-          const RelocationOverlay(),
-        ],
-      ),
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      onGenerateTitle: (context) => S.of(context).labelAppName,
+      debugShowCheckedModeBanner: Config.appFlavor is! Production && kDebugMode,
+      theme: getAppThemeData(Brightness.light),
+      darkTheme: getAppThemeData(Brightness.dark),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      initialRoute: HomePage.route,
+      routes: routes,
     );
   }
-
-  Widget _getLogo(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Image.asset('assets/icon/pruno.png', width: 40, height: 40),
-  );
 }

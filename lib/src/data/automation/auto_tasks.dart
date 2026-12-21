@@ -36,18 +36,24 @@ class AutoTasks {
     final elevated = await platform.isElevated();
     final drives = await platform.listDrives();
     final rules = eligibleRules(allRules, settings, elevated: elevated);
-    log('Scheduled cleanup started (${rules.length} rules${elevated ? ', as administrator' : ''})');
+    log(
+      'Scheduled cleanup started (${rules.length} rules${elevated ? ', as administrator' : ''})',
+    );
 
     final results = await Scanner(platform).scan(
       rules: rules,
       allDrives: drives,
-      selectedRoots: {for (final d in drives) if (d.isSystem) d.root},
+      selectedRoots: {
+        for (final d in drives)
+          if (d.isSystem) d.root,
+      },
       elevated: elevated,
     );
     for (final r in results) {
       r.selected = true;
     }
-    final report = await Cleaner(platform).clean(results: results, drives: drives, dryRun: false, log: log);
+    final report = await Cleaner(platform)
+        .clean(results: results, drives: drives, dryRun: false, log: log);
     log('Scheduled cleanup freed ${formatBytes(report.freedBytes)}');
     return report;
   }
@@ -64,9 +70,12 @@ class AutoTasks {
 
     final time = now ?? DateTime.now();
     final last = await store.lastLowSpaceAlert();
-    if (last != null && time.difference(last) < const Duration(hours: 12)) return null;
+    if (last != null && time.difference(last) < const Duration(hours: 12)) {
+      return null;
+    }
     await store.setLastLowSpaceAlert(time);
-    final message = '${system.label} has only ${formatBytes(system.freeBytes)} free. Open Pruno to clean up.';
+    final message =
+        '${system.label} has only ${formatBytes(system.freeBytes)} free. Open Pruno to clean up.';
     log('Low space alert: $message');
     return message;
   }

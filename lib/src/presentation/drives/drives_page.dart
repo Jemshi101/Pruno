@@ -1,123 +1,180 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_bloc.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_event.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_state.dart';
+import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
+import 'package:pruno/src/application/bloc/drives/drives_event.dart';
+import 'package:pruno/src/application/bloc/drives/drives_state.dart';
+import 'package:pruno/src/core/app_constants.dart';
+import 'package:pruno/src/presentation/core/base_state.dart';
+import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/widgets/drive_card.dart';
 
-class DashboardScreen extends ConsumerWidget {
-  const DashboardScreen({super.key});
+class DrivesPage extends StatefulWidget {
+  const DrivesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final drives = ref.watch(drivesProvider);
-    final selection = ref.watch(effectiveSelectionProvider);
-    final scan = ref.watch(scanControllerProvider);
-    final elevated = ref.watch(elevatedProvider).value ?? true;
-    final text = Theme.of(context).textTheme;
+  State<DrivesPage> createState() => _DrivesState();
+}
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Your drives', style: text.headlineSmall)),
-              IconButton(
-                tooltip: 'Refresh',
-                onPressed: () => ref.invalidate(drivesProvider),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pick the drives to scan. Nothing is deleted until you review the results.',
-            style: text.bodyMedium,
-          ),
-          if (!elevated) ...[
-            const SizedBox(height: 16),
-            _getAdminBanner(context, ref),
-          ],
-          if (scan.error != null) ...[
-            const SizedBox(height: 16),
-            Text(scan.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
-          const SizedBox(height: 16),
-          Expanded(
-            child: drives.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Could not read drives: $e')),
-              data: (list) => GridView(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 340,
-                  mainAxisExtent: 176,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                ),
+class _DrivesState extends BaseState<DrivesPage> {
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<DrivesBloc, DrivesState>(
+      builder: (context, drives) {
+        return BlocBuilder<CleanUpBloc, CleanUpState>(
+          builder: (context, scan) {
+            return Padding(
+              padding: const EdgeInsets.all(Units.kXLPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final d in list)
-                    DriveCard(
-                      drive: d,
-                      selected: selection.contains(d.root),
-                      onChanged: scan.busy
-                          ? (_) {}
-                          : (_) => ref.read(selectedDrivesProvider.notifier).toggle(d.root, selection),
-                    ),
+                  _getHeader(context),
+                  _getIntro(context),
+                  if (!drives.isElevated) _getAdminBanner(context),
+                  if (scan.error != null) _getError(context, scan.error!),
+                  Expanded(child: _getDriveGrid(context, drives, scan)),
+                  _getScanBar(context, drives, scan),
                 ],
               ),
-            ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _getHeader(BuildContext context) {
+    final s = S.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(s.titleDrives, style: TextStyles.headline(context)),
+        ),
+        IconButton(
+          tooltip: s.btnRefresh,
+          onPressed: () => context.read<DrivesBloc>().add(RefreshDrives()),
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    );
+  }
+
+  Widget _getIntro(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXSPadding),
+      child: Text(
+        S.of(context).messageDrivesIntro,
+        style: TextStyles.bodyRegular(context),
+      ),
+    );
+  }
+
+  Widget _getAdminBanner(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
+      child: Card(
+        elevation: 0,
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        child: ListTile(
+          leading: const Icon(Icons.admin_panel_settings_outlined),
+          title: Text(s.titleAdminNeeded),
+          subtitle: Text(s.messageAdminNeeded),
+          trailing: FilledButton.tonal(
+            onPressed: () => context.read<DrivesBloc>().add(RestartAsAdmin()),
+            child: Text(s.btnRestartAsAdmin),
           ),
-          _getScanBar(context, ref, selection.length),
+        ),
+      ),
+    );
+  }
+
+  Widget _getError(BuildContext context, String error) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
+      child: Text(error, style: TextStyles.error(context)),
+    );
+  }
+
+  Widget _getDriveGrid(
+    BuildContext context,
+    DrivesState drives,
+    CleanUpState scan,
+  ) {
+    final list = drives.drives;
+    if (list == null) return const Center(child: CircularProgressIndicator());
+    if (drives.loadError != null) {
+      return Center(child: Text(drives.loadError!));
+    }
+    final selection = drives.selection;
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
+      child: GridView(
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: Units.kDriveGridMaxExtent,
+          mainAxisExtent: Units.kDriveCardHeight,
+          mainAxisSpacing: Units.kMPadding,
+          crossAxisSpacing: Units.kMPadding,
+        ),
+        children: [
+          for (final d in list)
+            DriveCard(
+              drive: d,
+              selected: selection.contains(d.root),
+              onChanged: (_) {
+                if (!scan.busy) {
+                  context.read<DrivesBloc>().add(ToggleDrive(d.root));
+                }
+              },
+            ),
         ],
       ),
     );
   }
 
-  Widget _getAdminBanner(BuildContext context, WidgetRef ref) => Card(
-    elevation: 0,
-    color: Theme.of(context).colorScheme.secondaryContainer,
-    child: ListTile(
-      leading: const Icon(Icons.admin_panel_settings_outlined),
-      title: const Text('Some cleanups need administrator rights'),
-      subtitle: const Text(
-        'Windows temp files, update downloads, hibernation and WinSxS are skipped until you restart as administrator.',
-      ),
-      trailing: FilledButton.tonal(
-        onPressed: () async {
-          final ok = await ref.read(platformServiceProvider).relaunchElevated();
-          if (!ok && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Could not restart as administrator.')),
-            );
-          }
-        },
-        child: const Text('Restart as administrator'),
-      ),
-    ),
-  );
-
-  Widget _getScanBar(BuildContext context, WidgetRef ref, int selectedCount) {
-    final scan = ref.watch(scanControllerProvider);
+  Widget _getScanBar(
+    BuildContext context,
+    DrivesState drives,
+    CleanUpState scan,
+  ) {
+    final selection = drives.selection;
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
       child: Row(
         children: [
-          if (scan.status == ScanStatus.scanning) ...[
-            const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 12),
-            Expanded(child: Text(scan.progress, overflow: TextOverflow.ellipsis)),
-          ] else
+          if (scan.status == ScanStatus.scanning)
+            ..._getScanProgress(context, scan)
+          else
             const Spacer(),
           FilledButton.icon(
-            onPressed: scan.busy || selectedCount == 0
+            onPressed: scan.busy || selection.isEmpty
                 ? null
-                : ref.read(scanControllerProvider.notifier).scan,
+                : () => context.read<CleanUpBloc>().add(ScanDrives(selection)),
             icon: const Icon(Icons.search),
-            label: Text(selectedCount == 1 ? 'Scan 1 drive' : 'Scan $selectedCount drives'),
+            label: Text(S.of(context).btnScanDrives(selection.length)),
           ),
         ],
       ),
     );
+  }
+
+  List<Widget> _getScanProgress(BuildContext context, CleanUpState scan) {
+    return [
+      const SizedBox.square(
+        dimension: Units.kProgressSize,
+        child: CircularProgressIndicator(
+          strokeWidth: Units.kProgressStrokeWidth,
+        ),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(left: Units.kMPadding),
+          child: Text(scan.progress, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    ];
   }
 }

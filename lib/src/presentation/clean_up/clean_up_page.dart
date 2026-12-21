@@ -1,304 +1,533 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pruno/src/application/legacy/providers.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_bloc.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_event.dart';
+import 'package:pruno/src/application/bloc/clean_up/clean_up_state.dart';
+import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
+import 'package:pruno/src/application/bloc/home/home_bloc.dart';
+import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/application/bloc/home/home_state.dart';
+import 'package:pruno/src/core/app_constants.dart';
 import 'package:pruno/src/data/model/models.dart';
+import 'package:pruno/src/presentation/core/base_state.dart';
+import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/widgets/chips.dart';
+import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
-class ResultsScreen extends ConsumerWidget {
-  const ResultsScreen({super.key});
+class CleanUpPage extends StatefulWidget {
+  const CleanUpPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scan = ref.watch(scanControllerProvider);
-    final drives = ref.watch(drivesProvider).value ?? const [];
-    final text = Theme.of(context).textTheme;
+  State<CleanUpPage> createState() => _CleanUpState();
+}
 
-    if (scan.status == ScanStatus.scanning) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+class _CleanUpState extends BaseState<CleanUpPage> {
+  CleanUpBloc? _bloc;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_bloc != null) return;
+    _bloc = BlocProvider.of<CleanUpBloc>(context);
+    addSubscription(
+      _bloc!.eventStream.listen((event) {
+        if (event is CleanCompleted) _showReport(event.report);
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<CleanUpBloc, CleanUpState>(
+      builder: (context, state) {
+        if (state.status == ScanStatus.scanning) {
+          return _getScanning(context, state);
+        }
+        if (state.results.isEmpty) return _getEmpty(context, state);
+        return Column(
+          children: [
+            _getHeader(context, state),
+            Expanded(child: _getResults(context, state)),
+            _getActionBar(context, state),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _getScanning(BuildContext context, CleanUpState state) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
           const CircularProgressIndicator(),
-          const SizedBox(height: 16),
-          Text(scan.progress),
-        ]),
-      );
-    }
-    if (scan.results.isEmpty) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.travel_explore, size: 48, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 12),
-          Text(
-            scan.status == ScanStatus.idle ? 'Scan your drives to see what can be cleaned.' : 'Nothing to clean.',
-            style: text.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
-            onPressed: () => ref.read(navIndexProvider.notifier).go(0),
-            child: const Text('Go to drives'),
-          ),
-        ]),
-      );
-    }
-
-    // drive -> category -> results
-    final grouped = <String, Map<String, List<RuleResult>>>{};
-    for (final r in scan.results) {
-      grouped.putIfAbsent(r.driveRoot, () => {}).putIfAbsent(r.rule.category, () => []).add(r);
-    }
-    String labelOf(String root) =>
-        drives.where((d) => d.root == root).firstOrNull?.label ?? root;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Up to ${formatBytes(scan.totalBytes)} can be freed', style: text.headlineSmall),
-                  const SizedBox(height: 4),
-                  Text('Review what is selected, then clean. Expand an item to see its folders.',
-                      style: text.bodyMedium),
-                ]),
-              ),
-              OutlinedButton.icon(
-                onPressed: scan.busy ? null : ref.read(scanControllerProvider.notifier).scan,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Scan again'),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            children: [
-              for (final MapEntry(key: drive, value: categories) in grouped.entries) ...[
-                _getDriveHeader(context, labelOf(drive), categories),
-                for (final MapEntry(key: category, value: results) in categories.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
-                    child: Text(category, style: text.labelLarge),
-                  ),
-                  for (final r in results) _RuleTile(result: r, enabled: !scan.busy),
-                ],
-                const SizedBox(height: 16),
-              ],
-            ],
-          ),
-        ),
-        _getActionBar(context, ref, scan),
-      ],
-    );
-  }
-
-  Widget _getDriveHeader(BuildContext context, String label, Map<String, List<RuleResult>> categories) {
-    final total = categories.values.expand((x) => x).fold(0, (s, r) => s + r.totalBytes);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(children: [
-        const Icon(Icons.storage, size: 20),
-        const SizedBox(width: 8),
-        Text(label, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(width: 12),
-        Text(formatBytes(total), style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            )),
-      ]),
-    );
-  }
-
-  Widget _getActionBar(BuildContext context, WidgetRef ref, ScanState scan) {
-    final controller = ref.read(scanControllerProvider.notifier);
-    return Material(
-      elevation: 3,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        child: Row(children: [
-          if (scan.status == ScanStatus.cleaning) ...[
-            const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 12),
-            Expanded(child: Text(scan.progress, overflow: TextOverflow.ellipsis)),
-          ] else ...[
-            Switch(value: scan.dryRun, onChanged: scan.busy ? null : controller.setDryRun),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(scan.dryRun
-                  ? 'Dry run: shows what would be removed, deletes nothing'
-                  : 'Dry run off: files will be deleted'),
-            ),
-          ],
-          const SizedBox(width: 12),
-          FilledButton.icon(
-            style: scan.dryRun
-                ? null
-                : FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-            onPressed: scan.busy || scan.selectedBytes == 0 && !_hasSelectedCommand(scan)
-                ? null
-                : () => _confirmAndClean(context, ref, scan),
-            icon: Icon(scan.dryRun ? Icons.visibility_outlined : Icons.delete_sweep_outlined),
-            label: Text('${scan.dryRun ? 'Preview' : 'Clean'} ${formatBytes(scan.selectedBytes)}'),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  bool _hasSelectedCommand(ScanState scan) =>
-      scan.results.any((r) => r.selected && r.canClean && r.sizeUnknown);
-
-  Future<void> _confirmAndClean(BuildContext context, WidgetRef ref, ScanState scan) async {
-    final selected = scan.results.where((r) => r.selected && r.canClean).toList();
-    final warnings = {for (final r in selected) if (r.rule.warning != null) r.rule.name: r.rule.warning!};
-
-    if (!scan.dryRun) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('Delete ${formatBytes(scan.selectedBytes)}?'),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${selected.length} cleanups will run. This cannot be undone.'),
-                  if (warnings.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text('Before you continue:', style: Theme.of(ctx).textTheme.titleSmall),
-                    for (final MapEntry(key: name, value: w) in warnings.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text('• $name: $w'),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-
-    final report = await ref.read(scanControllerProvider.notifier).clean();
-    if (report == null || !context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(report.dryRun ? Icons.visibility_outlined : Icons.check_circle_outline),
-        title: Text(report.dryRun
-            ? 'Dry run: ${formatBytes(report.freedBytes)} would be freed'
-            : '${formatBytes(report.freedBytes)} freed'),
-        content: Text(report.failedCount > 0
-            ? '${report.failedCount} files were skipped because they are in use or need more rights. See Activity for details.'
-            : report.dryRun
-                ? 'Nothing was deleted. Turn off dry run to clean.'
-                : 'All selected items were cleaned.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ref.read(navIndexProvider.notifier).go(4);
-            },
-            child: const Text('View activity'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              if (!report.dryRun) ref.read(scanControllerProvider.notifier).scan();
-            },
-            child: Text(report.dryRun ? 'OK' : 'Scan again'),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kStandardPadding),
+            child: Text(state.progress),
           ),
         ],
       ),
     );
   }
-}
 
-class _RuleTile extends ConsumerWidget {
-  const _RuleTile({required this.result, required this.enabled});
+  Widget _getEmpty(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.travel_explore,
+            size: Units.kAppIconSizeLarge + 4,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kMPadding),
+            child: Text(
+              state.status == ScanStatus.idle
+                  ? s.messageScanToSeeResults
+                  : s.messageNothingToClean,
+              style: TextStyles.titleMedium(context),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kMPadding),
+            child: FilledButton.tonal(
+              onPressed: () =>
+                  context.read<HomeBloc>().add(NavigateTo(HomeTab.drives)),
+              child: Text(s.btnGoToDrives),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-  final RuleResult result;
-  final bool enabled;
+  Widget _getHeader(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Units.kXLPadding,
+        Units.kXLPadding,
+        Units.kXLPadding,
+        Units.kSPadding,
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _getSummary(context, state)),
+          OutlinedButton.icon(
+            onPressed: state.busy
+                ? null
+                : () => context.read<CleanUpBloc>().add(ScanAgain()),
+            icon: const Icon(Icons.refresh),
+            label: Text(s.btnScanAgain),
+          ),
+        ],
+      ),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(scanControllerProvider.notifier);
+  Widget _getSummary(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          s.titleCanBeFreed(formatBytes(state.totalBytes)),
+          style: TextStyles.headline(context),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Units.kXSPadding),
+          child: Text(
+            s.messageReviewResults,
+            style: TextStyles.bodyRegular(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _getResults(BuildContext context, CleanUpState state) {
+    // drive -> category -> results
+    final grouped = <String, Map<String, List<RuleResult>>>{};
+    for (final r in state.results) {
+      grouped
+          .putIfAbsent(r.driveRoot, () => {})
+          .putIfAbsent(r.rule.category, () => [])
+          .add(r);
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Units.kXLPadding,
+        vertical: Units.kSPadding,
+      ),
+      children: [
+        for (final MapEntry(key: drive, value: categories) in grouped.entries)
+          ..._getDriveGroup(context, state, drive, categories),
+      ],
+    );
+  }
+
+  List<Widget> _getDriveGroup(
+    BuildContext context,
+    CleanUpState state,
+    String drive,
+    Map<String, List<RuleResult>> categories,
+  ) {
+    return [
+      _getDriveHeader(context, drive, categories),
+      for (final MapEntry(key: category, value: results) in categories.entries)
+        ..._getCategory(context, state, category, results),
+    ];
+  }
+
+  Widget _getDriveHeader(
+    BuildContext context,
+    String drive,
+    Map<String, List<RuleResult>> categories,
+  ) {
+    final drives = context.read<DrivesBloc>().state.driveList;
+    final label =
+        drives.where((d) => d.root == drive).firstOrNull?.label ?? drive;
+    final total = categories.values
+        .expand((x) => x)
+        .fold(0, (s, r) => s + r.totalBytes);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kSPadding),
+      child: Row(
+        children: [
+          const Icon(Icons.storage, size: Units.kAppIconSizeSmall + 2),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kSPadding),
+            child: Text(label, style: TextStyles.titleLarge(context)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kMPadding),
+            child: Text(
+              formatBytes(total),
+              style: TextStyles.titleMedium(
+                context,
+              )?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _getCategory(
+    BuildContext context,
+    CleanUpState state,
+    String category,
+    List<RuleResult> results,
+  ) {
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Units.kXSPadding,
+          Units.kMPadding,
+          Units.kXSPadding,
+          Units.kXSPadding,
+        ),
+        child: Text(category, style: TextStyles.labelLarge(context)),
+      ),
+      for (final r in results) _getRuleTile(context, r, enabled: !state.busy),
+    ];
+  }
+
+  Widget _getRuleTile(
+    BuildContext context,
+    RuleResult result, {
+    required bool enabled,
+  }) {
     final rule = result.rule;
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
     final canToggle = enabled && result.canClean;
-
     return Card(
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: Units.kXSPadding),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(Units.kTileBorderRadius),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         shape: const Border(),
         leading: Checkbox(
           value: result.canClean && result.selected,
-          onChanged: canToggle ? (v) => controller.toggleResult(result, v ?? false) : null,
+          onChanged: canToggle
+              ? (v) => context.read<CleanUpBloc>().add(
+                  ToggleResult(result, v ?? false),
+                )
+              : null,
         ),
-        title: Row(children: [
-          Flexible(child: Text(rule.name, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 8),
-          RiskChip(rule.risk),
-          if (result.blockedReason != null) ...[
-            const SizedBox(width: 6),
-            InfoChip(result.blockedReason!, color: scheme.outline, icon: Icons.lock_outline),
-          ],
-        ]),
-        subtitle: Text(rule.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+        title: _getRuleTitle(context, result),
+        subtitle: Text(
+          rule.description,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         trailing: Text(
-          result.sizeUnknown ? 'Unknown' : formatBytes(result.totalBytes),
-          style: text.titleMedium,
+          result.sizeUnknown
+              ? S.of(context).labelSizeUnknown
+              : formatBytes(result.totalBytes),
+          style: TextStyles.titleMedium(context),
         ),
         children: [
-          if (rule.warning != null)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.info_outline, size: 18),
-              title: Text(rule.warning!),
-            ),
+          if (rule.warning != null) _getRuleWarning(context, rule.warning!),
           for (final item in result.items)
-            CheckboxListTile(
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: const EdgeInsets.only(left: 56, right: 16),
-              value: item.selected,
-              onChanged: canToggle && result.items.length > 1
-                  ? (v) => controller.toggleItem(item, v ?? false)
-                  : null,
-              title: Text(item.path, style: text.bodySmall, overflow: TextOverflow.ellipsis),
-              subtitle: item.note == null ? null : Text(item.note!, style: text.labelSmall),
-              secondary: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (!result.sizeUnknown) Text(formatBytes(item.sizeBytes), style: text.bodySmall),
-                if (rule.type == RuleType.folderContents || rule.type == RuleType.projectArtifacts)
-                  IconButton(
-                    tooltip: 'Open folder',
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    onPressed: () => ref.read(platformServiceProvider).reveal(item.path),
-                  ),
-              ]),
+            _getItemTile(context, result, item, canToggle: canToggle),
+        ],
+      ),
+    );
+  }
+
+  Widget _getRuleTitle(BuildContext context, RuleResult result) {
+    return Row(
+      children: [
+        Flexible(
+          child: Text(result.rule.name, overflow: TextOverflow.ellipsis),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: Units.kSPadding),
+          child: RiskChip(result.rule.risk),
+        ),
+        if (result.blockedReason != null)
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kChipSpacing),
+            child: InfoChip(
+              result.blockedReason!,
+              color: Theme.of(context).colorScheme.outline,
+              icon: Icons.lock_outline,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _getRuleWarning(BuildContext context, String warning) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.info_outline, size: Units.kAppIconSizeSmall),
+      title: Text(warning),
+    );
+  }
+
+  Widget _getItemTile(
+    BuildContext context,
+    RuleResult result,
+    ScanItem item, {
+    required bool canToggle,
+  }) {
+    return CheckboxListTile(
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: const EdgeInsets.only(
+        left: Units.kResultIndent,
+        right: Units.kStandardPadding,
+      ),
+      value: item.selected,
+      onChanged: canToggle && result.items.length > 1
+          ? (v) => context.read<CleanUpBloc>().add(ToggleItem(item, v ?? false))
+          : null,
+      title: Text(
+        item.path,
+        style: TextStyles.bodySmall(context),
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: item.note == null
+          ? null
+          : Text(item.note!, style: TextStyles.labelSmall(context)),
+      secondary: _getItemTrailing(context, result, item),
+    );
+  }
+
+  Widget _getItemTrailing(
+    BuildContext context,
+    RuleResult result,
+    ScanItem item,
+  ) {
+    final type = result.rule.type;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!result.sizeUnknown)
+          Text(
+            formatBytes(item.sizeBytes),
+            style: TextStyles.bodySmall(context),
+          ),
+        if (type == RuleType.folderContents ||
+            type == RuleType.projectArtifacts)
+          IconButton(
+            tooltip: S.of(context).btnOpenFolder,
+            icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
+            onPressed: () =>
+                context.read<HomeBloc>().add(RevealInFileManager(item.path)),
+          ),
+      ],
+    );
+  }
+
+  Widget _getActionBar(BuildContext context, CleanUpState state) {
+    return Material(
+      elevation: 3,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Units.kXLPadding,
+          vertical: Units.kMPadding,
+        ),
+        child: Row(
+          children: [
+            if (state.status == ScanStatus.cleaning)
+              ..._getCleaningProgress(context, state)
+            else
+              ..._getDryRunSwitch(context, state),
+            Padding(
+              padding: const EdgeInsets.only(left: Units.kMPadding),
+              child: _getCleanButton(context, state),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _getCleaningProgress(BuildContext context, CleanUpState state) {
+    return [
+      const SizedBox.square(
+        dimension: Units.kProgressSize,
+        child: CircularProgressIndicator(
+          strokeWidth: Units.kProgressStrokeWidth,
+        ),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(left: Units.kMPadding),
+          child: Text(state.progress, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _getDryRunSwitch(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    return [
+      Switch(
+        value: state.dryRun,
+        onChanged: state.busy
+            ? null
+            : (v) => context.read<CleanUpBloc>().add(SetDryRun(v)),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(left: Units.kSPadding),
+          child: Text(state.dryRun ? s.labelDryRunOn : s.labelDryRunOff),
+        ),
+      ),
+    ];
+  }
+
+  Widget _getCleanButton(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    final size = formatBytes(state.selectedBytes);
+    return FilledButton.icon(
+      style: state.dryRun
+          ? null
+          : FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+      onPressed: state.canClean ? () => _confirmAndClean(state) : null,
+      icon: Icon(
+        state.dryRun ? Icons.visibility_outlined : Icons.delete_sweep_outlined,
+      ),
+      label: Text(state.dryRun ? s.btnPreviewSize(size) : s.btnCleanSize(size)),
+    );
+  }
+
+  Future<void> _confirmAndClean(CleanUpState state) async {
+    if (!state.dryRun) {
+      final ok = await openAppDialog(
+        context,
+        title: S.of(context).titleDeleteSize(formatBytes(state.selectedBytes)),
+        child: _getDeleteWarnings(context, state.selectedResults),
+        negativeButtonText: S.of(context).btnCancel,
+        positiveButtonText: S.of(context).btnDelete,
+        isDestructive: true,
+      );
+      if (ok != true || !mounted) return;
+    }
+    _bloc!.add(CleanSelected());
+  }
+
+  Widget _getDeleteWarnings(BuildContext context, List<RuleResult> selected) {
+    final s = S.of(context);
+    final warnings = {
+      for (final r in selected)
+        if (r.rule.warning != null) r.rule.name: r.rule.warning!,
+    };
+    return SizedBox(
+      width: Units.kDialogWidth,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.messageCleanupsWillRun(selected.length)),
+          if (warnings.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Units.kStandardPadding),
+              child: Text(
+                s.labelBeforeYouContinue,
+                style: TextStyles.titleSmall(context),
+              ),
+            ),
+          for (final MapEntry(key: name, value: w) in warnings.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: Units.kSPadding),
+              child: Text(s.labelBulletWarning(name, w)),
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _showReport(CleanReport report) async {
+    if (!mounted) return;
+    final s = S.of(context);
+    final freed = formatBytes(report.freedBytes);
+    final scanAgain = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(
+          report.dryRun
+              ? Icons.visibility_outlined
+              : Icons.check_circle_outline,
+        ),
+        title: Text(
+          report.dryRun ? s.titleDryRunFreed(freed) : s.titleFreed(freed),
+        ),
+        content: Text(
+          report.failedCount > 0
+              ? s.messageFilesSkipped(report.failedCount)
+              : report.dryRun
+              ? s.messageNothingDeleted
+              : s.messageAllCleaned,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.read<HomeBloc>().add(NavigateTo(HomeTab.activity));
+            },
+            child: Text(s.btnViewActivity),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, !report.dryRun),
+            child: Text(report.dryRun ? s.btnOk : s.btnScanAgain),
+          ),
+        ],
+      ),
+    );
+    if (scanAgain == true) _bloc?.add(ScanAgain());
   }
 }

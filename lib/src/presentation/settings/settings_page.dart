@@ -1,228 +1,307 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pruno/src/application/legacy/providers.dart';
-import 'package:pruno/src/application/legacy/relocate_providers.dart';
-import 'package:pruno/src/data/automation/auto_tasks.dart';
-import 'package:pruno/src/data/cleanup/rule_loader.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/settings/settings_bloc.dart';
+import 'package:pruno/src/application/bloc/settings/settings_event.dart';
+import 'package:pruno/src/application/bloc/settings/settings_state.dart';
+import 'package:pruno/src/core/app_constants.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
-import 'package:pruno/src/utils/extensions.dart';
+import 'package:pruno/src/presentation/core/base_state.dart';
+import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 
-class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
 
   @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+  State<SettingsPage> createState() => _SettingsState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  AutomationSettings? _draft;
-  bool _saving = false;
-  bool _running = false;
+class _SettingsState extends BaseState<SettingsPage> {
+  static const _kColdDayChoices = [30, 60, 90, 180, 365];
+
+  SettingsBloc get _bloc => context.read<SettingsBloc>();
+
+  void _edit(AutomationSettings value) => _bloc.add(EditAutomation(value));
 
   @override
   Widget build(BuildContext context) {
-    final saved = ref.watch(automationProvider);
-    final elevated = ref.watch(elevatedProvider).value ?? false;
-    final text = Theme.of(context).textTheme;
-    final s = _draft ?? saved.value;
-    if (s == null) return const Center(child: CircularProgressIndicator());
-    void edit(AutomationSettings v) => setState(() => _draft = v);
-    final dirty = _draft != null;
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      builder: (context, state) {
+        final settings = state.current;
+        if (settings == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return ListView(
+          padding: const EdgeInsets.all(Units.kXLPadding),
+          children: [
+            Text(
+              S.of(context).titleSettings,
+              style: TextStyles.headline(context),
+            ),
+            _getScheduledCleanup(context, state, settings),
+            _getLowSpaceAlert(context, settings),
+            _getColdFolders(context, settings),
+            _getExclusions(context, state.exclusions),
+            _getActions(context, state),
+          ],
+        );
+      },
+    );
+  }
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Settings', style: text.headlineSmall),
-        const SizedBox(height: 24),
-        Text('Scheduled cleanup', style: text.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Runs in the background without opening a window. It only cleans temp files, crash dumps, '
-          'browser caches and similar items that are always safe, never project folders, the Recycle Bin '
-          'or system commands.',
-          style: text.bodySmall,
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Clean automatically'),
-          value: s.autoClean,
-          onChanged: (v) => edit(s.copyWith(autoClean: v)),
-        ),
-        if (s.autoClean) ...[
-          Row(children: [
-            const Text('Every'),
-            const SizedBox(width: 12),
-            SegmentedButton<CleanFrequency>(
-              segments: const [
-                ButtonSegment(value: CleanFrequency.daily, label: Text('Day')),
-                ButtonSegment(value: CleanFrequency.weekly, label: Text('Sunday')),
-              ],
-              selected: {s.frequency},
-              onSelectionChanged: (v) => edit(s.copyWith(frequency: v.first)),
+  Widget _getScheduledCleanup(
+    BuildContext context,
+    SettingsState state,
+    AutomationSettings s,
+  ) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.titleScheduledCleanup, style: TextStyles.titleLarge(context)),
+          Padding(
+            padding: const EdgeInsets.only(top: Units.kXSPadding),
+            child: Text(
+              l.messageScheduledCleanup,
+              style: TextStyles.bodySmall(context),
             ),
-            const SizedBox(width: 16),
-            const Text('at'),
-            const SizedBox(width: 12),
-            DropdownButton<int>(
-              value: s.hour,
-              items: [
-                for (var h = 0; h < 24; h++)
-                  DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00')),
-              ],
-              onChanged: (v) => edit(s.copyWith(hour: v)),
-            ),
-          ]),
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Also clean package caches'),
-            subtitle: const Text('npm, Yarn and pip caches, and Gradle/Maven files unused for months. '
-                'They download again when needed.'),
-            value: s.includeDevCaches,
-            onChanged: (v) => edit(s.copyWith(includeDevCaches: v)),
+            title: Text(l.labelCleanAutomatically),
+            value: s.autoClean,
+            onChanged: (v) => _edit(s.copyWith(autoClean: v)),
           ),
-          if (!elevated)
-            Text(
-              'Tip: open Pruno as administrator before saving so the schedule can also clean '
-              'Windows temp files and update downloads.',
-              style: text.bodySmall,
-            ),
+          if (s.autoClean) ..._getScheduleOptions(context, state, s),
         ],
-        const SizedBox(height: 24),
-        Text('Low disk space alert', style: text.titleLarge),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Notify me when the system drive is low on space'),
-          subtitle: const Text('Checked every hour; at most one alert every 12 hours.'),
-          value: s.lowSpaceAlert,
-          onChanged: (v) => edit(s.copyWith(lowSpaceAlert: v)),
-        ),
-        if (s.lowSpaceAlert)
-          Row(children: [
-            const Text('Below'),
-            Expanded(
-              child: Slider(
-                value: s.thresholdGb.toDouble(),
-                min: 5,
-                max: 100,
-                divisions: 19,
-                label: '${s.thresholdGb} GB',
-                onChanged: (v) => edit(s.copyWith(thresholdGb: v.round())),
+      ),
+    );
+  }
+
+  List<Widget> _getScheduleOptions(
+    BuildContext context,
+    SettingsState state,
+    AutomationSettings s,
+  ) {
+    final l = S.of(context);
+    return [
+      _getSchedule(context, s),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(l.labelAlsoCleanPackageCaches),
+        subtitle: Text(l.messagePackageCaches),
+        value: s.includeDevCaches,
+        onChanged: (v) => _edit(s.copyWith(includeDevCaches: v)),
+      ),
+      if (!state.isElevated)
+        Text(l.messageAdminTip, style: TextStyles.bodySmall(context)),
+    ];
+  }
+
+  Widget _getSchedule(BuildContext context, AutomationSettings s) {
+    final l = S.of(context);
+    return Row(
+      children: [
+        Text(l.labelEvery),
+        Padding(
+          padding: const EdgeInsets.only(left: Units.kMPadding),
+          child: SegmentedButton<CleanFrequency>(
+            segments: [
+              ButtonSegment(
+                value: CleanFrequency.daily,
+                label: Text(l.labelDay),
               ),
-            ),
-            SizedBox(width: 60, child: Text('${s.thresholdGb} GB')),
-          ]),
-        const SizedBox(height: 24),
-        Text('Rarely used folders', style: text.titleLarge),
-        Row(children: [
-          const Expanded(child: Text('A folder counts as rarely used after')),
-          DropdownButton<int>(
-            value: s.coldDays,
-            items: [
-              for (final d in const [30, 60, 90, 180, 365]) DropdownMenuItem(value: d, child: Text('$d days')),
+              ButtonSegment(
+                value: CleanFrequency.weekly,
+                label: Text(l.labelSunday),
+              ),
             ],
-            onChanged: (v) => edit(s.copyWith(coldDays: v)),
+            selected: {s.frequency},
+            onSelectionChanged: (v) => _edit(s.copyWith(frequency: v.first)),
           ),
-        ]),
-        const SizedBox(height: 24),
-        const _ExclusionsSection(),
-        const SizedBox(height: 24),
-        Row(children: [
-          FilledButton(
-            onPressed: !dirty || _saving ? null : () => _save(s),
-            child: Text(_saving ? 'Saving…' : 'Save'),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: Units.kStandardPadding),
+          child: Text(l.labelAt),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: Units.kMPadding),
+          child: DropdownButton<int>(
+            value: s.hour,
+            items: [
+              for (var h = 0; h < 24; h++)
+                DropdownMenuItem(
+                  value: h,
+                  child: Text('${h.toString().padLeft(2, '0')}:00'),
+                ),
+            ],
+            onChanged: (v) => _edit(s.copyWith(hour: v)),
           ),
-          const SizedBox(width: 12),
-          if (dirty) TextButton(onPressed: () => setState(() => _draft = null), child: const Text('Discard')),
-          const Spacer(),
-          OutlinedButton.icon(
-            onPressed: _running ? null : _runNow,
-            icon: const Icon(Icons.play_arrow),
-            label: Text(_running ? 'Running…' : 'Run scheduled cleanup now'),
-          ),
-        ]),
+        ),
       ],
     );
   }
 
-  Future<void> _save(AutomationSettings s) async {
-    setState(() => _saving = true);
-    final error = await ref.read(automationProvider.notifier).save(s);
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _draft = null;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(error == null ? 'Saved' : 'Saved, but scheduling failed: $error'),
-    ));
-  }
-
-  /// Runs exactly what the scheduled task runs, inside the app.
-  Future<void> _runNow() async {
-    setState(() => _running = true);
-    try {
-      final platform = ref.read(platformServiceProvider);
-      final rules = parseRules(await rootBundle.loadString(platform.rulesAsset));
-      final report = await AutoTasks(
-        platform: platform,
-        store: ref.read(settingsStoreProvider),
-        log: ref.read(activityLogProvider.notifier).add,
-      ).runAutoClean(rules);
-      ref.invalidate(drivesProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Scheduled cleanup freed ${formatBytes(report.freedBytes)}')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _running = false);
-    }
-  }
-}
-
-class _ExclusionsSection extends ConsumerWidget {
-  const _ExclusionsSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(exclusionsProvider).value ?? const [];
-    final text = Theme.of(context).textTheme;
-    final notifier = ref.read(exclusionsProvider.notifier);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(child: Text('Exclusions', style: text.titleLarge)),
-        TextButton.icon(
-          onPressed: () async {
-            final dir = await getDirectoryPath();
-            if (dir != null) await notifier.add(dir);
-          },
-          icon: const Icon(Icons.add),
-          label: const Text('Add folder'),
-        ),
-      ]),
-      Text(
-        'Pruno never cleans, moves or offers to delete these folders or anything inside them. '
-        'Changes apply immediately.',
-        style: text.bodySmall,
+  Widget _getLowSpaceAlert(BuildContext context, AutomationSettings s) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.titleLowSpaceAlert, style: TextStyles.titleLarge(context)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.labelNotifyLowSpace),
+            subtitle: Text(l.messageLowSpaceCheck),
+            value: s.lowSpaceAlert,
+            onChanged: (v) => _edit(s.copyWith(lowSpaceAlert: v)),
+          ),
+          if (s.lowSpaceAlert) _getThreshold(context, s),
+        ],
       ),
-      if (list.isEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text('No exclusions.', style: text.bodySmall),
-        ),
-      for (final path in list)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.block),
-          title: Text(path, overflow: TextOverflow.ellipsis),
-          trailing: IconButton(
-            tooltip: 'Remove',
-            icon: const Icon(Icons.close),
-            onPressed: () => notifier.remove(path),
+    );
+  }
+
+  Widget _getThreshold(BuildContext context, AutomationSettings s) {
+    final l = S.of(context);
+    return Row(
+      children: [
+        Text(l.labelBelow),
+        Expanded(
+          child: Slider(
+            value: s.thresholdGb.toDouble(),
+            min: 5,
+            max: 100,
+            divisions: 19,
+            label: l.labelGb(s.thresholdGb),
+            onChanged: (v) => _edit(s.copyWith(thresholdGb: v.round())),
           ),
         ),
-    ]);
+        SizedBox(
+          width: Units.kThresholdLabelWidth,
+          child: Text(l.labelGb(s.thresholdGb)),
+        ),
+      ],
+    );
+  }
+
+  Widget _getColdFolders(BuildContext context, AutomationSettings s) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.titleColdFolders, style: TextStyles.titleLarge(context)),
+          Row(
+            children: [
+              Expanded(child: Text(l.labelColdAfter)),
+              DropdownButton<int>(
+                value: s.coldDays,
+                items: [
+                  for (final d in _kColdDayChoices)
+                    DropdownMenuItem(value: d, child: Text(l.labelDays(d))),
+                ],
+                onChanged: (v) => _edit(s.copyWith(coldDays: v)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getExclusions(BuildContext context, List<String> exclusions) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.titleExclusions,
+                  style: TextStyles.titleLarge(context),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addExclusion,
+                icon: const Icon(Icons.add),
+                label: Text(l.btnAddFolder),
+              ),
+            ],
+          ),
+          Text(l.messageExclusions, style: TextStyles.bodySmall(context)),
+          if (exclusions.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Units.kSPadding),
+              child: Text(
+                l.messageNoExclusions,
+                style: TextStyles.bodySmall(context),
+              ),
+            ),
+          for (final path in exclusions) _getExclusionTile(context, path),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addExclusion() async {
+    final dir = await getDirectoryPath();
+    if (dir != null) _bloc.add(AddExclusion(dir));
+  }
+
+  Widget _getExclusionTile(BuildContext context, String path) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.block),
+      title: Text(path, overflow: TextOverflow.ellipsis),
+      trailing: IconButton(
+        tooltip: S.of(context).btnRemove,
+        icon: const Icon(Icons.close),
+        onPressed: () => _bloc.add(RemoveExclusion(path)),
+      ),
+    );
+  }
+
+  Widget _getActions(BuildContext context, SettingsState state) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Row(
+        children: [
+          FilledButton(
+            onPressed: !state.isDirty || state.saving
+                ? null
+                : () => _bloc.add(SaveAutomation()),
+            child: Text(state.saving ? l.labelSaving : l.btnSave),
+          ),
+          if (state.isDirty)
+            Padding(
+              padding: const EdgeInsets.only(left: Units.kMPadding),
+              child: TextButton(
+                onPressed: () => _bloc.add(DiscardAutomation()),
+                child: Text(l.btnDiscard),
+              ),
+            ),
+          const Spacer(),
+          OutlinedButton.icon(
+            onPressed: state.runningNow
+                ? null
+                : () => _bloc.add(RunScheduledCleanupNow()),
+            icon: const Icon(Icons.play_arrow),
+            label: Text(
+              state.runningNow ? l.labelRunning : l.btnRunScheduledNow,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
