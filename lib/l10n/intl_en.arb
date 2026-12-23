@@ -22,6 +22,7 @@
   "labelNavCleanUp": "Clean up",
   "labelNavExplore": "Explore",
   "labelNavRelocate": "Relocate",
+  "labelNavLinks": "Links",
   "labelNavActivity": "Activity",
   "labelNavSettings": "Settings",
   "labelStarting": "Starting…",
@@ -680,6 +681,137 @@
   "@messageKeepsCopy": {
     "placeholders": {
       "path": {}
+    }
+  },
+  "titleLinks": "Links",
+  "messageLinksIntro": "Make a folder or file open from another place. Pick what the link opens and where the link goes. Removing a link never touches what it opens.",
+  "titleNewLink": "New link",
+  "labelLinkOpens": "The link opens",
+  "labelLinkGoesIn": "The link goes in",
+  "labelLinkName": "Link name",
+  "hintChooseTarget": "Choose the folder or file the link should open",
+  "hintChooseLinkFolder": "Choose the folder to put the link in, or a folder or file to replace",
+  "btnPickFolder": "Folder…",
+  "btnPickFile": "File…",
+  "btnReplaceFolder": "Replace a folder…",
+  "btnReplaceFile": "Replace a file…",
+  "btnReplaceExisting": "Replace existing…",
+  "btnCreateLink": "Create link",
+  "labelHardLink": "Hard link",
+  "hintHardLink": "A second name for the same file. Needs no special rights, but only works on the same drive, and deleting the original leaves the hard link as the only copy.",
+  "messageLinkPreview": "Opening {link} will open {target}.",
+  "@messageLinkPreview": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "messageLinkReplaces": "{link} is already there. It will be moved to the Recycle Bin and replaced by the link.",
+  "@messageLinkReplaces": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "messageLinkReplacesLink": "{link} is already a link. It will be pointed at the new target instead.",
+  "@messageLinkReplacesLink": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "errLinkTargetMissing": "The folder or file to open does not exist.",
+  "errLinkSamePath": "The link and what it opens are the same place.",
+  "errLinkInsideTarget": "The link can't go inside the folder it opens.",
+  "errLinkTargetInside": "What the link opens is inside what the link would replace.",
+  "errLinkProtected": "Links can't be put in this protected location.",
+  "errLinkAlreadyLinked": "This link already opens that folder or file.",
+  "titleReplaceWithLink": "Replace {name} with a link?",
+  "@titleReplaceWithLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageReplaceWithLink": "{link} will be moved to the Recycle Bin, and a link to {target} will be put in its place.",
+  "@messageReplaceWithLink": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "btnReplaceWithLink": "Replace",
+  "messageLinkCreated": "Link created: {link}",
+  "@messageLinkCreated": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "errLinkFailed": "Could not make the link: {error}",
+  "@errLinkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "titleFileLinksNeedRights": "Windows needs permission for file links",
+  "messageFileLinksNeedRights": "Windows only lets programs make file links with Developer Mode on (Settings → System → For developers) or when running as administrator.",
+  "messageFileLinksOfferHard": "A hard link works without that, because the file is on the same drive. Make a hard link instead?",
+  "btnMakeHardLink": "Make a hard link",
+  "titleYourLinks": "Your links",
+  "messageNoLinks": "Links you make show here.",
+  "labelLinkWorks": "Works",
+  "labelLinkTargetMissing": "Target missing",
+  "labelLinkMissing": "Link missing",
+  "labelLinkKindFolder": "Folder link",
+  "labelLinkKindFile": "File link",
+  "labelLinkKindHard": "Hard link",
+  "btnShowLink": "Show the link in file manager",
+  "btnShowTarget": "Show what it opens in file manager",
+  "btnRemoveLink": "Remove link",
+  "titleRemoveLink": "Remove this link?",
+  "messageRemoveLink": "Only the link {link} is removed. {target} stays as it is.",
+  "@messageRemoveLink": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "messageRemoveHardLink": "The hard link {link} is removed. {target} stays as it is.",
+  "@messageRemoveHardLink": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "messageLinkRemoved": "Link removed: {link}",
+  "@messageLinkRemoved": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
     }
   }
 }

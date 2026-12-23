@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pruno/src/data/activity/activity_log_repository.dart';
 import 'package:pruno/src/data/cleanup/cleanup_repository.dart';
 import 'package:pruno/src/data/drives/drive_repository.dart';
+import 'package:pruno/src/data/links/link_repository.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
@@ -20,6 +21,7 @@ CleanupRepository? _cleanupRepository;
 SpaceRepository? _spaceRepository;
 RelocationRepository? _relocationRepository;
 SettingsRepository? _settingsRepository;
+LinkRepository? _linkRepository;
 
 PlatformService providePlatformService() {
   return _platformService ??= createPlatformService();
@@ -72,6 +74,14 @@ SettingsRepository provideSettingsRepository() {
   );
 }
 
+LinkRepository provideLinkRepository() {
+  return _linkRepository ??= LinkRepository(
+    platformService: providePlatformService(),
+    settingsStore: provideSettingsStore(),
+    activityLog: provideActivityLogRepository(),
+  );
+}
+
 ///Should Only Be Used for writing Test Cases.
 ///Replaces the data sources and forgets every repository built from them.
 @visibleForTesting
@@ -91,4 +101,5 @@ void overrideDataSources({
   _spaceRepository = null;
   _relocationRepository = null;
   _settingsRepository = null;
+  _linkRepository = null;
 }

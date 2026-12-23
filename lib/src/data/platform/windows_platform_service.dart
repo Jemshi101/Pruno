@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
+import 'package:pruno/src/data/links/link_models.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
@@ -415,6 +416,36 @@ foreach (\$p in \$m.PSObject.Properties) {
       target,
     ]);
     return r.exitCode == 0 ? null : '${r.stdout}${r.stderr}'.trim();
+  }
+
+  @override
+  Future<String?> createFileLink(
+    String link,
+    String target, {
+    required bool hard,
+  }) async {
+    if (hard) {
+      final r = await Process.run('cmd.exe', [
+        '/c',
+        'mklink',
+        '/H',
+        link,
+        target,
+      ]);
+      return r.exitCode == 0 ? null : '${r.stdout}${r.stderr}'.trim();
+    }
+    final result = using(
+      (arena) => CreateSymbolicLink(
+        arena.pcwstr(link),
+        arena.pcwstr(target),
+        SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE,
+      ),
+    );
+    if (result.value) return null;
+    if (result.error == ERROR_PRIVILEGE_NOT_HELD) {
+      throw FileLinkNotAllowedException();
+    }
+    return 'Windows error ${result.error}';
   }
 
   @override

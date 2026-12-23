@@ -12,6 +12,8 @@ import 'package:pruno/src/application/bloc/explore/explore_event.dart';
 import 'package:pruno/src/application/bloc/home/home_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_event.dart';
 import 'package:pruno/src/application/bloc/home/home_state.dart';
+import 'package:pruno/src/application/bloc/links/links_bloc.dart';
+import 'package:pruno/src/application/bloc/links/links_event.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_bloc.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_event.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_state.dart';
@@ -26,6 +28,7 @@ import 'package:pruno/src/presentation/core/theme/colors.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/drives/drives_page.dart';
 import 'package:pruno/src/presentation/explore/explore_page.dart';
+import 'package:pruno/src/presentation/links/links_page.dart';
 import 'package:pruno/src/presentation/relocate/relocate_page.dart';
 import 'package:pruno/src/presentation/settings/settings_page.dart';
 
@@ -50,6 +53,7 @@ class _HomeState extends BaseState<HomePage> {
     final cleanUpBloc = context.read<CleanUpBloc>();
     final exploreBloc = context.read<ExploreBloc>()..add(InitExplore());
     final relocateBloc = context.read<RelocateBloc>()..add(LoadRelocation());
+    final linksBloc = context.read<LinksBloc>()..add(LoadLinks());
     final activityBloc = context.read<ActivityBloc>()..add(LoadActivity());
     final settingsBloc = context.read<SettingsBloc>()..add(LoadSettings());
 
@@ -61,6 +65,7 @@ class _HomeState extends BaseState<HomePage> {
       cleanUpBloc,
       exploreBloc,
       relocateBloc,
+      linksBloc,
       activityBloc,
       settingsBloc,
     ]) {
@@ -167,6 +172,7 @@ class _HomeState extends BaseState<HomePage> {
               Icons.drive_file_move,
               s.labelNavRelocate,
             ),
+            _getDestination(Icons.link, Icons.link, s.labelNavLinks),
             _getDestination(
               Icons.receipt_long_outlined,
               Icons.receipt_long,
@@ -212,6 +218,7 @@ class _HomeState extends BaseState<HomePage> {
       HomeTab.cleanUp => const CleanUpPage(),
       HomeTab.explore => const ExplorePage(),
       HomeTab.relocate => const RelocatePage(),
+      HomeTab.links => const LinksPage(),
       HomeTab.activity => const ActivityPage(),
       HomeTab.settings => const SettingsPage(),
     };

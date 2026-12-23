@@ -85,6 +85,14 @@ On macOS/Linux, variables are written to a managed block in `~/.profile` (and `~
 
 Caches that were moved with environment variables (`PUB_CACHE`, `GRADLE_USER_HOME`, …) are found where they actually are.
 
+## Links
+
+The Links page makes a folder or file open from another place, for example so several repositories share one SDK, models or assets folder.
+
+- Pick what the link opens (a folder or file) and where the link goes. You can also pick an existing folder or file to replace: after you confirm, it goes to the Recycle Bin and the link takes its place.
+- Folder links are directory junctions on Windows (no special rights needed) and symlinks on macOS/Linux. File links are symbolic links; Windows allows them only with Developer Mode or as administrator, so Pruno offers a hard link instead when both files are on the same drive.
+- Your links shows each link Pruno made and whether it still works. Removing a link removes only the link, never what it opens.
+
 ## Automation (Settings)
 
 - **Scheduled cleanup:** daily or weekly at a set hour, through Task Scheduler (`\Pruno\Auto clean`; crontab on macOS/Linux). It runs `pruno.exe --auto-clean` with no window.

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:pruno/src/data/links/link_models.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/posix_platform_service.dart';
 import 'package:pruno/src/data/platform/windows_platform_service.dart';
@@ -110,6 +111,16 @@ abstract class PlatformService {
   /// Creates a directory junction (Windows) or symlink at [link] pointing
   /// to [target]. Returns an error message, or null on success.
   Future<String?> createDirectoryLink(String link, String target);
+
+  /// Creates a link at [link] to the file [target]: a symbolic link, or a
+  /// hard link when [hard] (same drive only). Returns an error message, or
+  /// null on success. Throws [FileLinkNotAllowedException] when Windows
+  /// refuses a symbolic link for lack of rights.
+  Future<String?> createFileLink(
+    String link,
+    String target, {
+    required bool hard,
+  });
 
   /// Lower-case names of running programs (e.g. `studio64.exe`).
   Future<Set<String>> runningProcessNames();

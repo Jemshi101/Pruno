@@ -13,6 +13,7 @@ final Map<String, Widget Function(BuildContext context)> routes = {
       BlocProvider(create: (_) => provideCleanUpBloc()),
       BlocProvider(create: (_) => provideExploreBloc()),
       BlocProvider(create: (_) => provideRelocateBloc()),
+      BlocProvider(create: (_) => provideLinksBloc()),
       BlocProvider(create: (_) => provideActivityBloc()),
       BlocProvider(create: (_) => provideSettingsBloc()),
     ],

@@ -200,6 +200,11 @@ class S {
     );
   }
 
+  /// `Links`
+  String get labelNavLinks {
+    return Intl.message('Links', name: 'labelNavLinks', desc: '', args: []);
+  }
+
   /// `Activity`
   String get labelNavActivity {
     return Intl.message(
@@ -2226,6 +2231,461 @@ class S {
       name: 'messageKeepsCopy',
       desc: '',
       args: [path],
+    );
+  }
+
+  /// `Links`
+  String get titleLinks {
+    return Intl.message('Links', name: 'titleLinks', desc: '', args: []);
+  }
+
+  /// `Make a folder or file open from another place. Pick what the link opens and where the link goes. Removing a link never touches what it opens.`
+  String get messageLinksIntro {
+    return Intl.message(
+      'Make a folder or file open from another place. Pick what the link opens and where the link goes. Removing a link never touches what it opens.',
+      name: 'messageLinksIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New link`
+  String get titleNewLink {
+    return Intl.message('New link', name: 'titleNewLink', desc: '', args: []);
+  }
+
+  /// `The link opens`
+  String get labelLinkOpens {
+    return Intl.message(
+      'The link opens',
+      name: 'labelLinkOpens',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The link goes in`
+  String get labelLinkGoesIn {
+    return Intl.message(
+      'The link goes in',
+      name: 'labelLinkGoesIn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link name`
+  String get labelLinkName {
+    return Intl.message('Link name', name: 'labelLinkName', desc: '', args: []);
+  }
+
+  /// `Choose the folder or file the link should open`
+  String get hintChooseTarget {
+    return Intl.message(
+      'Choose the folder or file the link should open',
+      name: 'hintChooseTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose the folder to put the link in, or a folder or file to replace`
+  String get hintChooseLinkFolder {
+    return Intl.message(
+      'Choose the folder to put the link in, or a folder or file to replace',
+      name: 'hintChooseLinkFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Folder…`
+  String get btnPickFolder {
+    return Intl.message('Folder…', name: 'btnPickFolder', desc: '', args: []);
+  }
+
+  /// `File…`
+  String get btnPickFile {
+    return Intl.message('File…', name: 'btnPickFile', desc: '', args: []);
+  }
+
+  /// `Replace a folder…`
+  String get btnReplaceFolder {
+    return Intl.message(
+      'Replace a folder…',
+      name: 'btnReplaceFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace a file…`
+  String get btnReplaceFile {
+    return Intl.message(
+      'Replace a file…',
+      name: 'btnReplaceFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace existing…`
+  String get btnReplaceExisting {
+    return Intl.message(
+      'Replace existing…',
+      name: 'btnReplaceExisting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create link`
+  String get btnCreateLink {
+    return Intl.message(
+      'Create link',
+      name: 'btnCreateLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hard link`
+  String get labelHardLink {
+    return Intl.message('Hard link', name: 'labelHardLink', desc: '', args: []);
+  }
+
+  /// `A second name for the same file. Needs no special rights, but only works on the same drive, and deleting the original leaves the hard link as the only copy.`
+  String get hintHardLink {
+    return Intl.message(
+      'A second name for the same file. Needs no special rights, but only works on the same drive, and deleting the original leaves the hard link as the only copy.',
+      name: 'hintHardLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Opening {link} will open {target}.`
+  String messageLinkPreview(String link, String target) {
+    return Intl.message(
+      'Opening $link will open $target.',
+      name: 'messageLinkPreview',
+      desc: '',
+      args: [link, target],
+    );
+  }
+
+  /// `{link} is already there. It will be moved to the Recycle Bin and replaced by the link.`
+  String messageLinkReplaces(String link) {
+    return Intl.message(
+      '$link is already there. It will be moved to the Recycle Bin and replaced by the link.',
+      name: 'messageLinkReplaces',
+      desc: '',
+      args: [link],
+    );
+  }
+
+  /// `{link} is already a link. It will be pointed at the new target instead.`
+  String messageLinkReplacesLink(String link) {
+    return Intl.message(
+      '$link is already a link. It will be pointed at the new target instead.',
+      name: 'messageLinkReplacesLink',
+      desc: '',
+      args: [link],
+    );
+  }
+
+  /// `The folder or file to open does not exist.`
+  String get errLinkTargetMissing {
+    return Intl.message(
+      'The folder or file to open does not exist.',
+      name: 'errLinkTargetMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The link and what it opens are the same place.`
+  String get errLinkSamePath {
+    return Intl.message(
+      'The link and what it opens are the same place.',
+      name: 'errLinkSamePath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The link can't go inside the folder it opens.`
+  String get errLinkInsideTarget {
+    return Intl.message(
+      'The link can\'t go inside the folder it opens.',
+      name: 'errLinkInsideTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What the link opens is inside what the link would replace.`
+  String get errLinkTargetInside {
+    return Intl.message(
+      'What the link opens is inside what the link would replace.',
+      name: 'errLinkTargetInside',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Links can't be put in this protected location.`
+  String get errLinkProtected {
+    return Intl.message(
+      'Links can\'t be put in this protected location.',
+      name: 'errLinkProtected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This link already opens that folder or file.`
+  String get errLinkAlreadyLinked {
+    return Intl.message(
+      'This link already opens that folder or file.',
+      name: 'errLinkAlreadyLinked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace {name} with a link?`
+  String titleReplaceWithLink(String name) {
+    return Intl.message(
+      'Replace $name with a link?',
+      name: 'titleReplaceWithLink',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{link} will be moved to the Recycle Bin, and a link to {target} will be put in its place.`
+  String messageReplaceWithLink(String link, String target) {
+    return Intl.message(
+      '$link will be moved to the Recycle Bin, and a link to $target will be put in its place.',
+      name: 'messageReplaceWithLink',
+      desc: '',
+      args: [link, target],
+    );
+  }
+
+  /// `Replace`
+  String get btnReplaceWithLink {
+    return Intl.message(
+      'Replace',
+      name: 'btnReplaceWithLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link created: {link}`
+  String messageLinkCreated(String link) {
+    return Intl.message(
+      'Link created: $link',
+      name: 'messageLinkCreated',
+      desc: '',
+      args: [link],
+    );
+  }
+
+  /// `Could not make the link: {error}`
+  String errLinkFailed(String error) {
+    return Intl.message(
+      'Could not make the link: $error',
+      name: 'errLinkFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Windows needs permission for file links`
+  String get titleFileLinksNeedRights {
+    return Intl.message(
+      'Windows needs permission for file links',
+      name: 'titleFileLinksNeedRights',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Windows only lets programs make file links with Developer Mode on (Settings → System → For developers) or when running as administrator.`
+  String get messageFileLinksNeedRights {
+    return Intl.message(
+      'Windows only lets programs make file links with Developer Mode on (Settings → System → For developers) or when running as administrator.',
+      name: 'messageFileLinksNeedRights',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A hard link works without that, because the file is on the same drive. Make a hard link instead?`
+  String get messageFileLinksOfferHard {
+    return Intl.message(
+      'A hard link works without that, because the file is on the same drive. Make a hard link instead?',
+      name: 'messageFileLinksOfferHard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Make a hard link`
+  String get btnMakeHardLink {
+    return Intl.message(
+      'Make a hard link',
+      name: 'btnMakeHardLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your links`
+  String get titleYourLinks {
+    return Intl.message(
+      'Your links',
+      name: 'titleYourLinks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Links you make show here.`
+  String get messageNoLinks {
+    return Intl.message(
+      'Links you make show here.',
+      name: 'messageNoLinks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Works`
+  String get labelLinkWorks {
+    return Intl.message('Works', name: 'labelLinkWorks', desc: '', args: []);
+  }
+
+  /// `Target missing`
+  String get labelLinkTargetMissing {
+    return Intl.message(
+      'Target missing',
+      name: 'labelLinkTargetMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Link missing`
+  String get labelLinkMissing {
+    return Intl.message(
+      'Link missing',
+      name: 'labelLinkMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Folder link`
+  String get labelLinkKindFolder {
+    return Intl.message(
+      'Folder link',
+      name: 'labelLinkKindFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File link`
+  String get labelLinkKindFile {
+    return Intl.message(
+      'File link',
+      name: 'labelLinkKindFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hard link`
+  String get labelLinkKindHard {
+    return Intl.message(
+      'Hard link',
+      name: 'labelLinkKindHard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show the link in file manager`
+  String get btnShowLink {
+    return Intl.message(
+      'Show the link in file manager',
+      name: 'btnShowLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show what it opens in file manager`
+  String get btnShowTarget {
+    return Intl.message(
+      'Show what it opens in file manager',
+      name: 'btnShowTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove link`
+  String get btnRemoveLink {
+    return Intl.message(
+      'Remove link',
+      name: 'btnRemoveLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove this link?`
+  String get titleRemoveLink {
+    return Intl.message(
+      'Remove this link?',
+      name: 'titleRemoveLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the link {link} is removed. {target} stays as it is.`
+  String messageRemoveLink(String link, String target) {
+    return Intl.message(
+      'Only the link $link is removed. $target stays as it is.',
+      name: 'messageRemoveLink',
+      desc: '',
+      args: [link, target],
+    );
+  }
+
+  /// `The hard link {link} is removed. {target} stays as it is.`
+  String messageRemoveHardLink(String link, String target) {
+    return Intl.message(
+      'The hard link $link is removed. $target stays as it is.',
+      name: 'messageRemoveHardLink',
+      desc: '',
+      args: [link, target],
+    );
+  }
+
+  /// `Link removed: {link}`
+  String messageLinkRemoved(String link) {
+    return Intl.message(
+      'Link removed: $link',
+      name: 'messageLinkRemoved',
+      desc: '',
+      args: [link],
     );
   }
 }

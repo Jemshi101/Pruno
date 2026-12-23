@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Links: open a folder or file from another place.** A new Links page makes a link you choose: pick what the link opens (a folder or a file) and where the link goes. Several repositories can share one folder this way, for example a common SDK, models or assets folder.
+- **Replace an existing folder or file with a link.** Pruno shows what will happen first; what was there goes to the Recycle Bin after you confirm, so it can be restored. An existing link is simply pointed at the new target.
+- **Folder links** are directory junctions on Windows, which need no special rights; **file links** are symbolic links. Windows only allows file links with Developer Mode on or as administrator; when it refuses and both files are on the same drive, Pruno offers a hard link instead.
+- **Your links** lists every link Pruno made, shows whether it still works (or whether its target or the link itself is missing), and opens either end in the file manager.
+- **Removing a link only removes the link.** What it opens is never touched, and a hard link is kept if its original is gone, because it is then the only copy.
+- Impossible links are refused with a reason: a missing target, a link inside the folder it opens, or a protected system location.
+
 ## [1.0.4] - 2026-12-23
 
 ### Added

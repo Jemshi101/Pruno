@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:pruno/src/data/links/link_models.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
 
 /// Settings and the relocation manifest, stored as JSON in the app's
@@ -111,6 +112,21 @@ class SettingsStore {
         RelocationRecord.fromJson(r as Map<String, dynamic>),
     ];
   }
+
+  /// Links Pruno created, oldest first.
+  Future<List<LinkRecord>> links() async {
+    final data = await _read('links.json');
+    return [
+      for (final r in (data['links'] as List? ?? const []))
+        LinkRecord.fromJson(r as Map<String, dynamic>),
+    ];
+  }
+
+  Future<void> saveLinks(List<LinkRecord> links) => _serialized(
+    () => _write('links.json', {
+      'links': [for (final l in links) l.toJson()],
+    }),
+  );
 
   Future<void> saveRelocations(List<RelocationRecord> records) => _serialized(
     () => _write('relocations.json', {

@@ -238,6 +238,19 @@ class PosixPlatformService extends PlatformService {
   }
 
   @override
+  Future<String?> createFileLink(
+    String link,
+    String target, {
+    required bool hard,
+  }) async {
+    if (hard) {
+      final r = await Process.run('ln', [target, link]);
+      return r.exitCode == 0 ? null : '${r.stderr}'.trim();
+    }
+    return await createDirectoryLink(link, target); // a symlink either way
+  }
+
+  @override
   Future<Set<String>> runningProcessNames() async {
     final r = await Process.run('ps', ['-axco', 'comm']);
     return {
