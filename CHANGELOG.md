@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-23
+
 ### Added
 
 - **Explore → Duplicates: the same detailed list.** Each group of identical files is a row showing its copies, size each and the space the extra copies take. Open or close a group with the arrow. Every copy shows its full path, when it last changed and which one is the oldest copy.
@@ -70,7 +72,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/Jemshi101/Pruno/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Jemshi101/Pruno/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Jemshi101/Pruno/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/Jemshi101/Pruno/compare/v1.0.0...v1.0.1
