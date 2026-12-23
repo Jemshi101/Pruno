@@ -238,6 +238,7 @@ class _ExploreState extends BaseState<ExplorePage> {
 
   Widget _getSpaceMapHeader(BuildContext context, ExploreState state) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: _getBreadcrumbs(context, state)),
         if (state.removed.isNotEmpty)
@@ -253,30 +254,58 @@ class _ExploreState extends BaseState<ExplorePage> {
     );
   }
 
+  /// The path from the analyzed root to the open folder. It wraps onto more
+  /// lines when deep, so the whole path stays visible.
   Widget _getBreadcrumbs(BuildContext context, ExploreState state) {
     final crumbs = [state.report!.root, ...state.path];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (var i = 0; i < crumbs.length; i++) _getCrumb(context, crumbs, i),
+          for (var i = 0; i < crumbs.length; i++)
+            _getCrumb(context, crumbs, i, constraints.maxWidth),
         ],
       ),
     );
   }
 
-  Widget _getCrumb(BuildContext context, List<FolderNode> crumbs, int i) {
+  /// One step of the path; a step longer than the whole row (a deep folder
+  /// chosen as the root) is shortened, with the full path on hover.
+  Widget _getCrumb(
+    BuildContext context,
+    List<FolderNode> crumbs,
+    int i,
+    double maxWidth,
+  ) {
     final crumb = crumbs[i];
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (i > 0)
           const Icon(Icons.chevron_right, size: Units.kAppIconSizeSmall),
-        TextButton(
-          onPressed: i == crumbs.length - 1
-              ? null
-              : () => _bloc.add(GoToCrumb(i - 1)),
-          child: Text(
-            '${i == 0 ? crumb.path : crumb.name}  ${formatBytes(crumb.size)}',
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: maxWidth - Units.kAppIconSizeSmall,
+          ),
+          child: Tooltip(
+            message: crumb.path,
+            waitDuration: const Duration(milliseconds: 600),
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Units.kSPadding,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: i == crumbs.length - 1
+                  ? null
+                  : () => _bloc.add(GoToCrumb(i - 1)),
+              child: Text(
+                '${i == 0 ? crumb.path : crumb.name}  ${formatBytes(crumb.size)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
       ],
