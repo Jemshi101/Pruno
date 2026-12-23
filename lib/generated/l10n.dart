@@ -2688,6 +2688,46 @@ class S {
       args: [link],
     );
   }
+
+  /// `Make a link to this…`
+  String get btnMakeLinkToThis {
+    return Intl.message(
+      'Make a link to this…',
+      name: 'btnMakeLinkToThis',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replace with a link…`
+  String get btnReplaceWithLinkMenu {
+    return Intl.message(
+      'Replace with a link…',
+      name: 'btnReplaceWithLinkMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Now choose where the link to {name} goes.`
+  String messageNowPickLinkLocation(String name) {
+    return Intl.message(
+      'Now choose where the link to $name goes.',
+      name: 'messageNowPickLinkLocation',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Now choose what the link replacing {name} opens.`
+  String messageNowPickLinkTarget(String name) {
+    return Intl.message(
+      'Now choose what the link replacing $name opens.',
+      name: 'messageNowPickLinkTarget',
+      desc: '',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Explore: links from the right-click menu.** Right-click (or long-press) a folder or file in the space map and choose **Make a link to this…** to start a link that opens it, or **Replace with a link…** to put a link in its place. Pruno opens the Links page with that part filled in and tells you what to choose next. Protected locations can't be replaced.
+
 ## [1.0.5] - 2026-12-23
 
 ### Added

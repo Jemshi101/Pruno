@@ -813,5 +813,23 @@
         "type": "String"
       }
     }
+  },
+  "btnMakeLinkToThis": "Make a link to this…",
+  "btnReplaceWithLinkMenu": "Replace with a link…",
+  "messageNowPickLinkLocation": "Now choose where the link to {name} goes.",
+  "@messageNowPickLinkLocation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageNowPickLinkTarget": "Now choose what the link replacing {name} opens.",
+  "@messageNowPickLinkTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

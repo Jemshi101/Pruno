@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:pruno/src/application/bloc/explore/explore_bloc.dart';
 import 'package:pruno/src/application/bloc/links/links_bloc.dart';
 import 'package:pruno/src/application/bloc/links/links_event.dart';
 import 'package:pruno/src/data/activity/activity_log_repository.dart';
@@ -385,4 +386,63 @@ void main() {
       expect(bloc.state.name, 'shared');
     },
   );
+
+  testWidgets('Explore menu: make a link to a folder, and replace another '
+      'folder with that link', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    // Big enough that the space map lists them on their own.
+    file('shared/sdk/bin.dat', 'sdk' * 2000000);
+    file('app/sdk/old.dat', 'old' * 1000000);
+    await pumpPruno(tester, platform: platform, settingsStore: store);
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Analyze'));
+    await settleUntil(tester, () => !blocOf<ExploreBloc>(tester).state.busy);
+
+    Future<void> openMenu(String folder) async {
+      await tester.tap(find.widgetWithText(ListTile, folder));
+      await settleUntil(
+        tester,
+        () => blocOf<ExploreBloc>(tester).state.current?.name == folder,
+      );
+      await tester.longPress(find.widgetWithText(ListTile, 'sdk'));
+      await tester.pumpAndSettle();
+    }
+
+    await openMenu('shared');
+    await tester.tap(find.text('Make a link to this…'));
+    await tester.pumpAndSettle();
+    expect(find.text('New link'), findsOneWidget);
+    expect(find.text(path('shared/sdk')), findsOneWidget);
+    expect(find.text('Now choose where the link to sdk goes.'), findsOneWidget);
+
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextButton).first); // the root crumb
+    await tester.pumpAndSettle();
+    await openMenu('app');
+    await tester.tap(find.text('Replace with a link…'));
+    await settleUntil(
+      tester,
+      () => blocOf<LinksBloc>(tester).state.check != null,
+    );
+    expect(blocOf<LinksBloc>(tester).state.linkPath, path('app/sdk'));
+    expect(
+      find.textContaining('${path('app/sdk')} is already there'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create link'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Replace'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settleUntil(
+      tester,
+      () => blocOf<LinksBloc>(tester).state.records.isNotEmpty,
+    );
+    expect(File(path('app/sdk/bin.dat')).existsSync(), isTrue);
+    expect(platform.trashed, [path('app/sdk')]);
+  });
 }

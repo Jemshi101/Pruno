@@ -10,6 +10,9 @@ import 'package:pruno/src/application/bloc/explore/explore_event.dart';
 import 'package:pruno/src/application/bloc/explore/explore_state.dart';
 import 'package:pruno/src/application/bloc/home/home_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/application/bloc/home/home_state.dart';
+import 'package:pruno/src/application/bloc/links/links_bloc.dart';
+import 'package:pruno/src/application/bloc/links/links_event.dart';
 import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/core/app_constants.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
@@ -392,6 +395,12 @@ class _ExploreState extends BaseState<ExplorePage> {
             enabled: deletable,
             child: Text(s.btnMoveToAnotherDrive),
           ),
+        PopupMenuItem(value: 'linkTo', child: Text(s.btnMakeLinkToThis)),
+        PopupMenuItem(
+          value: 'replaceWithLink',
+          enabled: deletable,
+          child: Text(s.btnReplaceWithLinkMenu),
+        ),
         PopupMenuItem(
           value: 'trash',
           enabled: deletable,
@@ -407,9 +416,27 @@ class _ExploreState extends BaseState<ExplorePage> {
         context.read<HomeBloc>().add(RevealInFileManager(node.path));
       case 'move':
         await openMoveFolderDialog(context, node.path);
+      case 'linkTo':
+        _openLinks(
+          SetLinkTarget(node.path),
+          s.messageNowPickLinkLocation(node.name),
+        );
+      case 'replaceWithLink':
+        _openLinks(
+          SetLinkReplacing(node.path),
+          s.messageNowPickLinkTarget(node.name),
+        );
       case 'trash':
         await _confirmAndTrash([node.path], node.size);
     }
+  }
+
+  /// Fills in one end of a new link and opens the Links page for the other.
+  void _openLinks(LinksEvent event, String hint) {
+    context.read<LinksBloc>()
+      ..add(event)
+      ..showMessage(hint);
+    context.read<HomeBloc>().add(NavigateTo(HomeTab.links));
   }
 
   /// Confirms, then moves [paths] to the Recycle Bin. [extra] is added to

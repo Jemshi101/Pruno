@@ -177,58 +177,63 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m67(name) => "Moved ${name}";
 
-  static String m68(link, target) =>
-      "The hard link ${link} is removed. ${target} stays as it is.";
+  static String m68(name) => "Now choose where the link to ${name} goes.";
 
-  static String m69(link, target) =>
-      "Only the link ${link} is removed. ${target} stays as it is.";
+  static String m69(name) =>
+      "Now choose what the link replacing ${name} opens.";
 
   static String m70(link, target) =>
+      "The hard link ${link} is removed. ${target} stays as it is.";
+
+  static String m71(link, target) =>
+      "Only the link ${link} is removed. ${target} stays as it is.";
+
+  static String m72(link, target) =>
       "${link} will be moved to the Recycle Bin, and a link to ${target} will be put in its place.";
 
-  static String m71(error) => "Saved, but scheduling failed: ${error}";
+  static String m73(error) => "Saved, but scheduling failed: ${error}";
 
-  static String m72(size) => "Scheduled cleanup freed ${size}";
+  static String m74(size) => "Scheduled cleanup freed ${size}";
 
-  static String m73(path) => "To ${path}";
+  static String m75(path) => "To ${path}";
 
-  static String m74(folder) =>
+  static String m76(folder) =>
       "Only the large files listed under ${folder} are moved. The folder and its other files stay.";
 
-  static String m75(size) =>
+  static String m77(size) =>
       "${size} will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.";
 
-  static String m76(count) => "Moved ${count} items to the Recycle Bin";
+  static String m78(count) => "Moved ${count} items to the Recycle Bin";
 
-  static String m77(moved, failed) =>
+  static String m79(moved, failed) =>
       "Moved ${moved} items; ${failed} could not be moved (protected or in use, see Activity)";
 
-  static String m78(envVar) =>
+  static String m80(envVar) =>
       "The files are copied back and checked, ${envVar} is restored, then the moved copy is removed.";
 
-  static String m79(name) => "${name} moved.";
+  static String m81(name) => "${name} moved.";
 
-  static String m80(name) => "${name} moved back.";
+  static String m82(name) => "${name} moved back.";
 
-  static String m81(size) => "Up to ${size} can be freed";
+  static String m83(size) => "Up to ${size} can be freed";
 
-  static String m82(name) => "Delete ${name}?";
+  static String m84(name) => "Delete ${name}?";
 
-  static String m83(size) => "Delete ${size}?";
+  static String m85(size) => "Delete ${size}?";
 
-  static String m84(size) => "Dry run: ${size} would be freed";
+  static String m86(size) => "Dry run: ${size} would be freed";
 
-  static String m85(size) => "${size} freed";
+  static String m87(size) => "${size} freed";
 
-  static String m86(name) => "Move ${name} back?";
+  static String m88(name) => "Move ${name} back?";
 
-  static String m87(name) => "Move ${name}?";
+  static String m89(name) => "Move ${name}?";
 
-  static String m88(name) => "Replace ${name} with a link?";
+  static String m90(name) => "Replace ${name} with a link?";
 
-  static String m89(name) => "Move ${name} to the Recycle Bin?";
+  static String m91(name) => "Move ${name} to the Recycle Bin?";
 
-  static String m90(count) => "Move ${count} items to the Recycle Bin?";
+  static String m92(count) => "Move ${count} items to the Recycle Bin?";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -256,6 +261,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keep the oldest copy, move the others to the Recycle Bin",
     ),
     "btnMakeHardLink": MessageLookupByLibrary.simpleMessage("Make a hard link"),
+    "btnMakeLinkToThis": MessageLookupByLibrary.simpleMessage(
+      "Make a link to this…",
+    ),
     "btnMove": MessageLookupByLibrary.simpleMessage("Move"),
     "btnMoveAFolder": MessageLookupByLibrary.simpleMessage("Move a folder…"),
     "btnMoveBack": MessageLookupByLibrary.simpleMessage("Move back"),
@@ -282,6 +290,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Replace a folder…",
     ),
     "btnReplaceWithLink": MessageLookupByLibrary.simpleMessage("Replace"),
+    "btnReplaceWithLinkMenu": MessageLookupByLibrary.simpleMessage(
+      "Replace with a link…",
+    ),
     "btnRestartAsAdmin": MessageLookupByLibrary.simpleMessage(
       "Restart as administrator",
     ),
@@ -618,6 +629,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageNothingToClean": MessageLookupByLibrary.simpleMessage(
       "Nothing to clean.",
     ),
+    "messageNowPickLinkLocation": m68,
+    "messageNowPickLinkTarget": m69,
     "messagePackageCaches": MessageLookupByLibrary.simpleMessage(
       "npm, Yarn and pip caches, and Gradle/Maven files unused for months. They download again when needed.",
     ),
@@ -627,9 +640,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageRelocateIntro": MessageLookupByLibrary.simpleMessage(
       "Free the system drive by moving developer caches and rarely used folders to another drive. Every move is copied, checked, and can be moved back.",
     ),
-    "messageRemoveHardLink": m68,
-    "messageRemoveLink": m69,
-    "messageReplaceWithLink": m70,
+    "messageRemoveHardLink": m70,
+    "messageRemoveLink": m71,
+    "messageReplaceWithLink": m72,
     "messageRestartTools": MessageLookupByLibrary.simpleMessage(
       "Restart terminals and IDEs afterwards so they see the new location.",
     ),
@@ -640,34 +653,34 @@ class MessageLookup extends MessageLookupByLibrary {
       "Run Analyze on the Space map tab to list the largest files.",
     ),
     "messageSaved": MessageLookupByLibrary.simpleMessage("Saved"),
-    "messageSavedScheduleFailed": m71,
+    "messageSavedScheduleFailed": m73,
     "messageScanToSeeResults": MessageLookupByLibrary.simpleMessage(
       "Scan your drives to see what can be cleaned.",
     ),
     "messageScheduledCleanup": MessageLookupByLibrary.simpleMessage(
       "Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the Recycle Bin or system commands.",
     ),
-    "messageScheduledFreed": m72,
+    "messageScheduledFreed": m74,
     "messageSearchingCold": MessageLookupByLibrary.simpleMessage(
       "Searching… this reads every folder on the drive.",
     ),
     "messageTargetDrive": MessageLookupByLibrary.simpleMessage(
       "Where moved data goes. A folder named Pruno is used on that drive.",
     ),
-    "messageToPath": m73,
-    "messageTrashFolderFiles": m74,
-    "messageTrashInfo": m75,
-    "messageTrashed": m76,
-    "messageTrashedPartly": m77,
-    "messageUndoCache": m78,
+    "messageToPath": m75,
+    "messageTrashFolderFiles": m76,
+    "messageTrashInfo": m77,
+    "messageTrashed": m78,
+    "messageTrashedPartly": m79,
+    "messageUndoCache": m80,
     "messageWsl": MessageLookupByLibrary.simpleMessage(
       "Moves the Linux disk with \"wsl --manage --move\" (WSL 2.3 or newer). The distro keeps working as before.",
     ),
     "messageWslMoveWarning": MessageLookupByLibrary.simpleMessage(
       "All WSL distros and Docker Desktop are shut down while it moves. Save your work first.",
     ),
-    "messageWslMoved": m79,
-    "messageWslMovedBack": m80,
+    "messageWslMoved": m81,
+    "messageWslMovedBack": m82,
     "messageWslShutdown": MessageLookupByLibrary.simpleMessage(
       "WSL will be shut down.",
     ),
@@ -675,34 +688,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleAdminNeeded": MessageLookupByLibrary.simpleMessage(
       "Some cleanups need administrator rights",
     ),
-    "titleCanBeFreed": m81,
+    "titleCanBeFreed": m83,
     "titleClosePrograms": MessageLookupByLibrary.simpleMessage(
       "Close these programs first",
     ),
     "titleColdFolders": MessageLookupByLibrary.simpleMessage(
       "Rarely used folders",
     ),
-    "titleDeleteName": m82,
-    "titleDeleteSize": m83,
+    "titleDeleteName": m84,
+    "titleDeleteSize": m85,
     "titleDevCaches": MessageLookupByLibrary.simpleMessage("Developer caches"),
     "titleDrives": MessageLookupByLibrary.simpleMessage("Your drives"),
-    "titleDryRunFreed": m84,
+    "titleDryRunFreed": m86,
     "titleExclusions": MessageLookupByLibrary.simpleMessage("Exclusions"),
     "titleExplore": MessageLookupByLibrary.simpleMessage("Explore"),
     "titleFileLinksNeedRights": MessageLookupByLibrary.simpleMessage(
       "Windows needs permission for file links",
     ),
-    "titleFreed": m85,
+    "titleFreed": m87,
     "titleLinks": MessageLookupByLibrary.simpleMessage("Links"),
     "titleLowDiskSpace": MessageLookupByLibrary.simpleMessage("Low disk space"),
     "titleLowSpaceAlert": MessageLookupByLibrary.simpleMessage(
       "Low disk space alert",
     ),
-    "titleMoveBackName": m86,
+    "titleMoveBackName": m88,
     "titleMoveFolderBack": MessageLookupByLibrary.simpleMessage(
       "Move this folder back?",
     ),
-    "titleMoveName": m87,
+    "titleMoveName": m89,
     "titleMovedFolders": MessageLookupByLibrary.simpleMessage("Moved folders"),
     "titleNewLink": MessageLookupByLibrary.simpleMessage("New link"),
     "titleRelocate": MessageLookupByLibrary.simpleMessage(
@@ -711,14 +724,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleRemoveLink": MessageLookupByLibrary.simpleMessage(
       "Remove this link?",
     ),
-    "titleReplaceWithLink": m88,
+    "titleReplaceWithLink": m90,
     "titleScheduledCleanup": MessageLookupByLibrary.simpleMessage(
       "Scheduled cleanup",
     ),
     "titleSettings": MessageLookupByLibrary.simpleMessage("Settings"),
     "titleTargetDrive": MessageLookupByLibrary.simpleMessage("Target drive"),
-    "titleTrashItem": m89,
-    "titleTrashItems": m90,
+    "titleTrashItem": m91,
+    "titleTrashItems": m92,
     "titleWsl": MessageLookupByLibrary.simpleMessage("WSL distributions"),
     "titleYourLinks": MessageLookupByLibrary.simpleMessage("Your links"),
   };
