@@ -204,7 +204,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await settleUntil(tester, () => !oldClip.existsSync());
-    expect(platform.trashed, [oldClip.path]);
+    expect(platform.trashed, [p.normalize(oldClip.path)]);
     expect(build.existsSync(), isTrue);
 
     // A whole folder's files from the folder row.
