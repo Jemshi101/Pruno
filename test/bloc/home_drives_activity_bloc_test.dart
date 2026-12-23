@@ -151,7 +151,7 @@ void main() {
         activityLogRepository: log,
         driveRepository: drives,
       )..add(OpenLogFile());
-      await settle();
+      await waitFor(() => platform.revealed.isNotEmpty);
 
       expect(log.file.existsSync(), isTrue);
       expect(platform.revealed, [log.file.path]);

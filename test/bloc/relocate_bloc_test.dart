@@ -174,7 +174,7 @@ void main() {
     await store.setAutomation(const AutomationSettings(coldDays: 180));
     space.coldFolders = [ColdFolder('/sys/Old', 1 << 30, DateTime(2024))];
     bloc.add(FindColdFolders());
-    await settle();
+    await waitFor(() => bloc.state.coldFolders != null);
 
     expect(space.coldDays, 180);
     expect(bloc.state.coldSearching, isFalse);

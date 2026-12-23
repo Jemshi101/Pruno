@@ -389,3 +389,13 @@ String bytesText(int bytes) => formatBytes(bytes);
 
 /// Lets queued bloc work and stream callbacks run.
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+
+/// Waits until [done] holds (real file IO can be slow on CI), failing
+/// after 10 seconds.
+Future<void> waitFor(bool Function() done) async {
+  final stop = DateTime.now().add(const Duration(seconds: 10));
+  while (!done()) {
+    if (DateTime.now().isAfter(stop)) fail('Timed out waiting');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}

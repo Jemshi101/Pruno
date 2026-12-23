@@ -34,7 +34,7 @@ void main() {
     await store.setAutomation(const AutomationSettings(thresholdGb: 30));
     await store.setExclusions(['/sys/Keep']);
     bloc.add(LoadSettings());
-    await settle();
+    await waitFor(() => bloc.state.saved != null);
 
     expect(bloc.state.current!.thresholdGb, 30);
     expect(bloc.state.exclusions, ['/sys/Keep']);
@@ -44,7 +44,7 @@ void main() {
 
   test('edits stay a draft until saved or discarded', () async {
     bloc.add(LoadSettings());
-    await settle();
+    await waitFor(() => bloc.state.saved != null);
 
     bloc.add(EditAutomation(bloc.state.current!.copyWith(autoClean: true)));
     await settle();
@@ -62,13 +62,13 @@ void main() {
       'confirms', () async {
     final messages = messagesOf(bloc);
     bloc.add(LoadSettings());
-    await settle();
+    await waitFor(() => bloc.state.saved != null);
     final edited = bloc.state.current!.copyWith(autoClean: true, hour: 3);
 
     bloc
       ..add(EditAutomation(edited))
       ..add(SaveAutomation());
-    await settle();
+    await waitFor(() => messages.isNotEmpty);
 
     expect(platform.schedules.single.hour, 3);
     expect((await store.automation()).autoClean, isTrue);
@@ -82,12 +82,12 @@ void main() {
     platform.scheduleError = 'schtasks failed';
     final messages = messagesOf(bloc);
     bloc.add(LoadSettings());
-    await settle();
+    await waitFor(() => bloc.state.saved != null);
 
     bloc
       ..add(EditAutomation(bloc.state.current!.copyWith(autoClean: true)))
       ..add(SaveAutomation());
-    await settle();
+    await waitFor(() => messages.isNotEmpty);
 
     expect((await store.automation()).autoClean, isTrue);
     expect(messages, [S.current.messageSavedScheduleFailed('schtasks failed')]);
@@ -96,7 +96,7 @@ void main() {
   test('RunScheduledCleanupNow reports what it freed', () async {
     final messages = messagesOf(bloc);
     bloc.add(RunScheduledCleanupNow());
-    await settle();
+    await waitFor(() => messages.isNotEmpty);
 
     expect(bloc.state.runningNow, isFalse);
     expect(messages, [S.current.messageScheduledFreed(bytesText(2048))]);
@@ -107,12 +107,12 @@ void main() {
       ..add(AddExclusion('/sys/Keep'))
       ..add(AddExclusion('/sys/Keep'))
       ..add(AddExclusion('/sys/Also'));
-    await settle();
+    await waitFor(() => bloc.state.exclusions.length == 2);
     expect(bloc.state.exclusions, ['/sys/Keep', '/sys/Also']);
     expect(platform.userExclusions, hasLength(2));
 
     bloc.add(RemoveExclusion('/sys/Keep'));
-    await settle();
+    await waitFor(() => bloc.state.exclusions.length == 1);
     expect(bloc.state.exclusions, ['/sys/Also']);
     expect(await store.exclusions(), ['/sys/Also']);
   });
