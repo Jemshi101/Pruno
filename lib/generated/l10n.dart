@@ -2158,6 +2158,36 @@ class S {
       args: [],
     );
   }
+
+  /// `By folder`
+  String get labelByFolder {
+    return Intl.message('By folder', name: 'labelByFolder', desc: '', args: []);
+  }
+
+  /// `All files`
+  String get labelAllFiles {
+    return Intl.message('All files', name: 'labelAllFiles', desc: '', args: []);
+  }
+
+  /// `protected`
+  String get labelProtected {
+    return Intl.message(
+      'protected',
+      name: 'labelProtected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the large files listed under {folder} are moved. The folder and its other files stay.`
+  String messageTrashFolderFiles(Object folder) {
+    return Intl.message(
+      'Only the large files listed under $folder are moved. The folder and its other files stay.',
+      name: 'messageTrashFolderFiles',
+      desc: '',
+      args: [folder],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

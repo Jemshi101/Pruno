@@ -10,6 +10,7 @@ import 'package:pruno/src/application/bloc/explore/explore_event.dart';
 import 'package:pruno/src/application/bloc/explore/explore_state.dart';
 import 'package:pruno/src/application/bloc/home/home_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/core/app_constants.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
@@ -18,6 +19,7 @@ import 'package:pruno/src/presentation/core/base_state.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/relocate/move_folder_dialog.dart';
 import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
+import 'package:pruno/src/presentation/widgets/sort_picker.dart';
 import 'package:pruno/src/presentation/widgets/treemap.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
@@ -410,15 +412,23 @@ class _ExploreState extends BaseState<ExplorePage> {
     }
   }
 
-  /// Confirms, then moves [paths] to the Recycle Bin.
-  Future<void> _confirmAndTrash(List<String> paths, int bytes) async {
+  /// Confirms, then moves [paths] to the Recycle Bin. [extra] is added to
+  /// the dialog text.
+  Future<void> _confirmAndTrash(
+    List<String> paths,
+    int bytes, {
+    String? extra,
+  }) async {
     final s = S.of(context);
     final ok = await openAppDialog(
       context,
       title: paths.length == 1
           ? s.titleTrashItem(p.basename(paths.single))
           : s.titleTrashItems(paths.length),
-      content: s.messageTrashInfo(formatBytes(bytes)),
+      content: [
+        ?extra,
+        s.messageTrashInfo(formatBytes(bytes)),
+      ].join('\n\n'),
       negativeButtonText: s.btnCancel,
       positiveButtonText: s.btnMoveToRecycleBin,
     );
@@ -434,9 +444,10 @@ class _ExploreState extends BaseState<ExplorePage> {
         message: s.messageRunAnalyzeFirst,
       );
     }
-    final files = state.report!.largestFiles
-        .where((f) => !state.removed.contains(f.path))
-        .toList();
+    final files = _sortedFiles(
+      state,
+      state.report!.largestFiles.where((f) => !state.removed.contains(f.path)),
+    );
     if (files.isEmpty) {
       return _getEmptyHint(
         context,
@@ -448,13 +459,26 @@ class _ExploreState extends BaseState<ExplorePage> {
         .where((f) => state.selected.contains(f.path))
         .toList();
     final selectedBytes = selected.fold(0, (sum, f) => sum + f.size);
+    final rows = state.largestByFolder
+        ? [
+            for (final group in _groupByFolder(state, files)) ...[
+              _getFolderRow(context, state, group),
+              if (state.openFolders.contains(group.folder))
+                for (final f in group.files)
+                  _getLargeFileRow(context, state, f, grouped: true),
+            ],
+          ]
+        : [
+            for (final f in files)
+              _getLargeFileRow(context, state, f, grouped: false),
+          ];
     return Column(
       children: [
+        _getLargestFilesHeader(context, state),
         Expanded(
           child: ListView.builder(
-            itemCount: files.length,
-            itemBuilder: (context, i) =>
-                _getLargeFileTile(context, state, files[i]),
+            itemCount: rows.length,
+            itemBuilder: (context, i) => rows[i],
           ),
         ),
         _getTrashBar(
@@ -469,40 +493,207 @@ class _ExploreState extends BaseState<ExplorePage> {
     );
   }
 
-  Widget _getLargeFileTile(
+  Widget _getLargestFilesHeader(BuildContext context, ExploreState state) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Units.kMPadding),
+      child: Row(
+        children: [
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: true,
+                label: Text(s.labelByFolder),
+                icon: const Icon(Icons.folder_outlined),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text(s.labelAllFiles),
+                icon: const Icon(Icons.list),
+              ),
+            ],
+            selected: {state.largestByFolder},
+            onSelectionChanged: (v) => _bloc.add(SetLargestByFolder(v.first)),
+          ),
+          const Spacer(),
+          SortPicker(
+            value: state.largestSort,
+            onChanged: (v) => _bloc.add(SetLargestSort(v)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<FileEntry> _sortedFiles(ExploreState state, Iterable<FileEntry> files) {
+    final list = files.toList();
+    return switch (state.largestSort) {
+      EntrySort.size => list..sort((a, b) => b.size.compareTo(a.size)),
+      EntrySort.changed =>
+        list..sort((a, b) => compareOldestFirst(a.modified, b.modified)),
+    };
+  }
+
+  /// The files grouped by their folder; [files] is already sorted, so
+  /// each group's files are too.
+  List<_FileGroup> _groupByFolder(ExploreState state, List<FileEntry> files) {
+    final byFolder = <String, List<FileEntry>>{};
+    for (final f in files) {
+      byFolder.putIfAbsent(p.dirname(f.path), () => []).add(f);
+    }
+    final groups = [
+      for (final MapEntry(key: folder, value: list) in byFolder.entries)
+        _FileGroup(folder, list),
+    ];
+    return switch (state.largestSort) {
+      EntrySort.size => groups..sort((a, b) => b.bytes.compareTo(a.bytes)),
+      EntrySort.changed =>
+        groups..sort((a, b) => compareOldestFirst(a.newest, b.newest)),
+    };
+  }
+
+  Widget _getFolderRow(
     BuildContext context,
     ExploreState state,
-    FileEntry f,
+    _FileGroup group,
   ) {
     final s = S.of(context);
-    final deletable = _bloc.isDeletable(f.path);
-    final folder = p.dirname(f.path);
-    final date = f.modified.toDateString();
-    return CheckboxListTile(
-      dense: true,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: state.selected.contains(f.path),
-      onChanged: deletable
-          ? (v) => _bloc.add(ToggleFile(f.path, v ?? false))
+    final deletable = [
+      for (final f in group.files)
+        if (_bloc.isDeletable(f.path)) f,
+    ];
+    final ticked = deletable.where((f) => state.selected.contains(f.path));
+    final open = state.openFolders.contains(group.folder);
+    final deletableBytes = deletable.fold(0, (sum, f) => sum + f.size);
+    final tickedBytes = ticked.fold(0, (sum, f) => sum + f.size);
+    return _getFileListRow(
+      context,
+      indent: 0,
+      leading: IconButton(
+        tooltip: open ? s.btnHideContents : s.btnShowContents,
+        icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+        onPressed: () => _bloc.add(ToggleLargestFolder(group.folder)),
+      ),
+      check: ticked.isEmpty
+          ? false
+          : ticked.length == deletable.length
+          ? true
           : null,
-      title: Text(
-        p.basename(f.path),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      onChecked: deletable.isEmpty
+          ? null
+          : (v) => _bloc.add(
+              ToggleFiles([for (final f in deletable) f.path], v),
+            ),
+      title: group.folder,
+      subtitle: [
+        s.labelFiles(group.files.length),
+        changedAgo(context, group.newest),
+        if (deletable.isEmpty) s.labelProtected,
+      ].join(' · '),
+      sizeText: tickedBytes == 0 || tickedBytes == group.bytes
+          ? formatBytes(group.bytes)
+          : s.labelSizeOf(formatBytes(tickedBytes), formatBytes(group.bytes)),
+      path: group.folder,
+      onTrash: deletable.isEmpty
+          ? null
+          : () => _confirmAndTrash(
+              [for (final f in deletable) f.path],
+              deletableBytes,
+              extra: s.messageTrashFolderFiles(group.folder),
+            ),
+    );
+  }
+
+  Widget _getLargeFileRow(
+    BuildContext context,
+    ExploreState state,
+    FileEntry f, {
+    required bool grouped,
+  }) {
+    final s = S.of(context);
+    final deletable = _bloc.isDeletable(f.path);
+    return _getFileListRow(
+      context,
+      indent: grouped ? 1 : 0,
+      leading: const SizedBox(width: Units.kEntryIconSlot),
+      check: state.selected.contains(f.path),
+      onChecked: deletable ? (v) => _bloc.add(ToggleFile(f.path, v)) : null,
+      title: p.basename(f.path),
+      subtitle: [
+        if (!grouped) p.dirname(f.path),
+        changedAgo(context, f.modified),
+        if (!deletable) s.labelProtected,
+      ].join(' · '),
+      tooltip: '${f.path}\n${s.hintLastChanged(f.modified.toDateTimeString())}',
+      sizeText: formatBytes(f.size),
+      path: f.path,
+      onTrash: deletable ? () => _confirmAndTrash([f.path], f.size) : null,
+    );
+  }
+
+  /// One row of the largest files: open arrow (or space), tick box, name
+  /// and details, size, and the show and Recycle Bin buttons.
+  Widget _getFileListRow(
+    BuildContext context, {
+    required int indent,
+    required Widget leading,
+    required bool? check,
+    required ValueChanged<bool>? onChecked,
+    required String title,
+    required String subtitle,
+    String? tooltip,
+    required String sizeText,
+    required String path,
+    required VoidCallback? onTrash,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: indent * Units.kEntryIndent,
+        right: Units.kSPadding,
       ),
-      subtitle: Text(
-        deletable
-            ? s.labelFileDetails(folder, date)
-            : s.labelFileDetailsProtected(folder, date),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyles.labelSmall(context),
-      ),
-      secondary: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Text(formatBytes(f.size)),
-          _getRevealButton(context, f.path),
+          leading,
+          Checkbox(
+            tristate: true,
+            value: check,
+            onChanged: onChecked == null ? null : (v) => onChecked(v ?? false),
+          ),
+          Expanded(
+            child: Tooltip(
+              message: tooltip ?? title,
+              waitDuration: const Duration(milliseconds: 600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.labelSmall(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kSPadding),
+            child: Text(sizeText),
+          ),
+          _getRevealButton(context, path),
+          IconButton(
+            tooltip: S.of(context).btnMoveToRecycleBin,
+            icon: Icon(
+              Icons.delete_outline,
+              size: Units.kAppIconSizeSmall,
+              color: onTrash == null
+                  ? null
+                  : Theme.of(context).colorScheme.error,
+            ),
+            onPressed: onTrash,
+          ),
         ],
       ),
     );
@@ -728,4 +919,18 @@ class _ExploreState extends BaseState<ExplorePage> {
     }
     await _confirmAndTrash(state.selected.toList(), selectedBytes);
   }
+}
+
+/// Large files that share a folder.
+class _FileGroup {
+  _FileGroup(this.folder, this.files)
+    : bytes = files.fold(0, (sum, f) => sum + f.size),
+      newest = files
+          .map((f) => f.modified)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+
+  final String folder;
+  final List<FileEntry> files;
+  final int bytes;
+  final DateTime newest;
 }

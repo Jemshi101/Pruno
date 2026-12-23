@@ -165,38 +165,41 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m62(path) => "To ${path}";
 
-  static String m63(size) =>
+  static String m63(folder) =>
+      "Only the large files listed under ${folder} are moved. The folder and its other files stay.";
+
+  static String m64(size) =>
       "${size} will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.";
 
-  static String m64(count) => "Moved ${count} items to the Recycle Bin";
+  static String m65(count) => "Moved ${count} items to the Recycle Bin";
 
-  static String m65(moved, failed) =>
+  static String m66(moved, failed) =>
       "Moved ${moved} items; ${failed} could not be moved (protected or in use, see Activity)";
 
-  static String m66(envVar) =>
+  static String m67(envVar) =>
       "The files are copied back and checked, ${envVar} is restored, then the moved copy is removed.";
 
-  static String m67(name) => "${name} moved.";
+  static String m68(name) => "${name} moved.";
 
-  static String m68(name) => "${name} moved back.";
+  static String m69(name) => "${name} moved back.";
 
-  static String m69(size) => "Up to ${size} can be freed";
+  static String m70(size) => "Up to ${size} can be freed";
 
-  static String m70(name) => "Delete ${name}?";
+  static String m71(name) => "Delete ${name}?";
 
-  static String m71(size) => "Delete ${size}?";
+  static String m72(size) => "Delete ${size}?";
 
-  static String m72(size) => "Dry run: ${size} would be freed";
+  static String m73(size) => "Dry run: ${size} would be freed";
 
-  static String m73(size) => "${size} freed";
+  static String m74(size) => "${size} freed";
 
-  static String m74(name) => "Move ${name} back?";
+  static String m75(name) => "Move ${name} back?";
 
-  static String m75(name) => "Move ${name}?";
+  static String m76(name) => "Move ${name}?";
 
-  static String m76(name) => "Move ${name} to the Recycle Bin?";
+  static String m77(name) => "Move ${name} to the Recycle Bin?";
 
-  static String m77(count) => "Move ${count} items to the Recycle Bin?";
+  static String m78(count) => "Move ${count} items to the Recycle Bin?";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -282,6 +285,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "hintLastChanged": m15,
     "labelADrive": MessageLookupByLibrary.simpleMessage("a drive"),
+    "labelAllFiles": MessageLookupByLibrary.simpleMessage("All files"),
     "labelAlsoCleanPackageCaches": MessageLookupByLibrary.simpleMessage(
       "Also clean package caches",
     ),
@@ -292,6 +296,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "labelBelow": MessageLookupByLibrary.simpleMessage("Below"),
     "labelBulletWarning": m16,
+    "labelByFolder": MessageLookupByLibrary.simpleMessage("By folder"),
     "labelChangedDaysAgo": m17,
     "labelChangedMonthsAgo": m18,
     "labelChangedToday": MessageLookupByLibrary.simpleMessage("Changed today"),
@@ -355,6 +360,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Notify me when the system drive is low on space",
     ),
     "labelOldestModified": m38,
+    "labelProtected": MessageLookupByLibrary.simpleMessage("protected"),
     "labelProtectedLocation": MessageLookupByLibrary.simpleMessage(
       "Protected system location",
     ),
@@ -534,18 +540,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "Where moved data goes. A folder named Pruno is used on that drive.",
     ),
     "messageToPath": m62,
-    "messageTrashInfo": m63,
-    "messageTrashed": m64,
-    "messageTrashedPartly": m65,
-    "messageUndoCache": m66,
+    "messageTrashFolderFiles": m63,
+    "messageTrashInfo": m64,
+    "messageTrashed": m65,
+    "messageTrashedPartly": m66,
+    "messageUndoCache": m67,
     "messageWsl": MessageLookupByLibrary.simpleMessage(
       "Moves the Linux disk with \"wsl --manage --move\" (WSL 2.3 or newer). The distro keeps working as before.",
     ),
     "messageWslMoveWarning": MessageLookupByLibrary.simpleMessage(
       "All WSL distros and Docker Desktop are shut down while it moves. Save your work first.",
     ),
-    "messageWslMoved": m67,
-    "messageWslMovedBack": m68,
+    "messageWslMoved": m68,
+    "messageWslMovedBack": m69,
     "messageWslShutdown": MessageLookupByLibrary.simpleMessage(
       "WSL will be shut down.",
     ),
@@ -553,30 +560,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleAdminNeeded": MessageLookupByLibrary.simpleMessage(
       "Some cleanups need administrator rights",
     ),
-    "titleCanBeFreed": m69,
+    "titleCanBeFreed": m70,
     "titleClosePrograms": MessageLookupByLibrary.simpleMessage(
       "Close these programs first",
     ),
     "titleColdFolders": MessageLookupByLibrary.simpleMessage(
       "Rarely used folders",
     ),
-    "titleDeleteName": m70,
-    "titleDeleteSize": m71,
+    "titleDeleteName": m71,
+    "titleDeleteSize": m72,
     "titleDevCaches": MessageLookupByLibrary.simpleMessage("Developer caches"),
     "titleDrives": MessageLookupByLibrary.simpleMessage("Your drives"),
-    "titleDryRunFreed": m72,
+    "titleDryRunFreed": m73,
     "titleExclusions": MessageLookupByLibrary.simpleMessage("Exclusions"),
     "titleExplore": MessageLookupByLibrary.simpleMessage("Explore"),
-    "titleFreed": m73,
+    "titleFreed": m74,
     "titleLowDiskSpace": MessageLookupByLibrary.simpleMessage("Low disk space"),
     "titleLowSpaceAlert": MessageLookupByLibrary.simpleMessage(
       "Low disk space alert",
     ),
-    "titleMoveBackName": m74,
+    "titleMoveBackName": m75,
     "titleMoveFolderBack": MessageLookupByLibrary.simpleMessage(
       "Move this folder back?",
     ),
-    "titleMoveName": m75,
+    "titleMoveName": m76,
     "titleMovedFolders": MessageLookupByLibrary.simpleMessage("Moved folders"),
     "titleRelocate": MessageLookupByLibrary.simpleMessage(
       "Move to another drive",
@@ -586,8 +593,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "titleSettings": MessageLookupByLibrary.simpleMessage("Settings"),
     "titleTargetDrive": MessageLookupByLibrary.simpleMessage("Target drive"),
-    "titleTrashItem": m76,
-    "titleTrashItems": m77,
+    "titleTrashItem": m77,
+    "titleTrashItems": m78,
     "titleWsl": MessageLookupByLibrary.simpleMessage("WSL distributions"),
   };
 }

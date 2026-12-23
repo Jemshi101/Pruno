@@ -1,4 +1,5 @@
 import 'package:pruno/src/application/core/base_bloc_event.dart';
+import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 
 class ExploreEvent extends BaseBlocEvent {}
@@ -45,4 +46,31 @@ class TrashPaths extends ExploreEvent {
   TrashPaths(this.paths);
 
   final List<String> paths;
+}
+
+/// Ticks or unticks several files at once (a folder in the largest files).
+class ToggleFiles extends ExploreEvent {
+  ToggleFiles(this.paths, this.value);
+
+  final List<String> paths;
+  final bool value;
+}
+
+class SetLargestSort extends ExploreEvent {
+  SetLargestSort(this.sort);
+
+  final EntrySort sort;
+}
+
+class SetLargestByFolder extends ExploreEvent {
+  SetLargestByFolder(this.value);
+
+  final bool value;
+}
+
+/// Opens or closes a folder in the grouped largest-files list.
+class ToggleLargestFolder extends ExploreEvent {
+  ToggleLargestFolder(this.folder);
+
+  final String folder;
 }

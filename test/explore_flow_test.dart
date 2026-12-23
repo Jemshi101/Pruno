@@ -110,4 +110,129 @@ void main() {
     expect(original.existsSync(), isTrue);
     expect(copy.existsSync(), isFalse);
   });
+
+  testWidgets('largest files: grouped by folder, tick a folder, sort, and '
+      "move single files or a folder's files to the Recycle Bin", (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    final tmp = Directory.systemTemp
+        .createTempSync('pruno_largest')
+        .resolveSymbolicLinksSync();
+    addTearDown(() => Directory(tmp).deleteSync(recursive: true));
+    File write(String rel, int mb, DateTime modified) => File(p.join(tmp, rel))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(mb << 20, 1))
+      ..setLastModifiedSync(modified);
+    final oldClip = write('Projects/old-clip.mp4', 12, DateTime(2023, 4, 2));
+    final build = write('Projects/build.zip', 11, DateTime(2026, 12, 2));
+    final iso = write('Downloads/setup.iso', 15, DateTime(2025, 6, 3));
+    final sys = write('system/pagefile.sys', 20, DateTime(2026, 12, 4));
+
+    final platform = FakePlatform(tmp);
+    await pumpPruno(
+      tester,
+      platform: platform,
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+    );
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Analyze'));
+    await settleExplore(tester);
+    await tester.tap(find.text('Largest files'));
+    await tester.pumpAndSettle();
+
+    // Grouped by folder, biggest folder first; the files are hidden.
+    final projects = p.join(tmp, 'Projects');
+    expect(find.text(projects), findsOneWidget);
+    expect(find.textContaining('2 files'), findsOneWidget);
+    expect(find.text('old-clip.mp4'), findsNothing);
+
+    Finder rowOf(String text) =>
+        find.ancestor(of: find.text(text), matching: find.byType(Row)).first;
+
+    // Ticking the folder ticks both of its files.
+    await tester.tap(
+      find.descendant(of: rowOf(projects), matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected · 23.0 MB'), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    // Open it; sort by oldest change puts the 2023 clip first.
+    await tester.tap(
+      find.descendant(
+        of: rowOf(projects),
+        matching: find.byTooltip('Show what is inside'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('build.zip'), findsOneWidget);
+    await tester.tap(find.text('Oldest change first'));
+    await tester.pumpAndSettle();
+    final clipY = tester.getCenter(find.text('old-clip.mp4')).dy;
+    final buildY = tester.getCenter(find.text('build.zip')).dy;
+    expect(clipY, lessThan(buildY));
+    expect(find.textContaining('years ago'), findsWidgets);
+
+    // The protected folder can't be ticked or moved.
+    final system = p.join(tmp, 'system');
+    final sysTrash = tester.widget<IconButton>(
+      find.descendant(
+        of: rowOf(system),
+        matching: find.widgetWithIcon(IconButton, Icons.delete_outline),
+      ),
+    );
+    expect(sysTrash.onPressed, isNull);
+
+    // One file from its own row, after confirming.
+    await tester.tap(
+      find.descendant(
+        of: rowOf('old-clip.mp4'),
+        matching: find.byTooltip('Move to Recycle Bin'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Move old-clip.mp4 to the Recycle Bin?'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settleUntil(tester, () => !oldClip.existsSync());
+    expect(platform.trashed, [oldClip.path]);
+    expect(build.existsSync(), isTrue);
+
+    // A whole folder's files from the folder row.
+    final downloads = p.join(tmp, 'Downloads');
+    await tester.tap(
+      find.descendant(
+        of: rowOf(downloads),
+        matching: find.byTooltip('Move to Recycle Bin'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Only the large files listed'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settleUntil(tester, () => !iso.existsSync());
+    expect(iso.existsSync(), isFalse);
+    expect(Directory(downloads).existsSync(), isTrue);
+    expect(sys.existsSync(), isTrue);
+
+    // The flat list shows every remaining file with its folder.
+    await tester.tap(find.text('All files'));
+    await tester.pumpAndSettle();
+    expect(find.text('pagefile.sys'), findsOneWidget);
+    expect(find.text('build.zip'), findsOneWidget);
+    expect(find.text('setup.iso'), findsNothing);
+  });
 }

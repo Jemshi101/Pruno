@@ -1,11 +1,11 @@
 import 'package:pruno/src/application/core/base_bloc_state.dart';
+import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 
-enum ScanStatus { idle, scanning, scanned, cleaning, cleaned }
+export 'package:pruno/src/application/core/entry_sort.dart';
 
-/// How items and the files and folders inside them are ordered.
-enum EntrySort { size, changed }
+enum ScanStatus { idle, scanning, scanned, cleaning, cleaned }
 
 class CleanUpState extends BaseBlocState {
   CleanUpState({

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Explore → Largest files: grouped by folder.** Large files are grouped under their folder, with each folder's total size, file count and when it last changed. Open a folder with the arrow to see its files, or tick the folder to select all of them. "All files" switches back to one flat list.
+- **Last changed dates** on every large file, such as "Changed 3 years ago". Hover a row for the full path and exact date.
+- **Sort by size or by oldest change** in Largest files, as in Clean up. Your choice is kept when you analyze again or switch drives.
+- **A Recycle Bin button on every row.** A file row moves that file; a folder row moves only the large files listed under it, never the folder itself. Each asks first. Protected locations are greyed out.
+
 ## [1.0.2] - 2026-12-23
 
 ### Added

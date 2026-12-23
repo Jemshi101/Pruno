@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pruno/generated/l10n.dart';
 import 'package:pruno/src/application/bloc/explore/explore_bloc.dart';
 import 'package:pruno/src/application/bloc/explore/explore_event.dart';
+import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 
@@ -121,5 +122,44 @@ void main() {
     space.protected = {'/sys/Windows'};
     expect(bloc.isDeletable('/sys/Windows'), isFalse);
     expect(bloc.isDeletable('/sys/Temp'), isTrue);
+  });
+
+  test('ToggleFiles ticks and unticks several files at once', () async {
+    bloc.add(ToggleFiles(['/sys/a', '/sys/b'], true));
+    await settle();
+    expect(bloc.state.selected, {'/sys/a', '/sys/b'});
+
+    bloc.add(ToggleFiles(['/sys/a'], false));
+    await settle();
+    expect(bloc.state.selected, {'/sys/b'});
+  });
+
+  test('ToggleLargestFolder opens and closes a folder', () async {
+    bloc.add(ToggleLargestFolder('/sys/Projects'));
+    await settle();
+    expect(bloc.state.openFolders, {'/sys/Projects'});
+
+    bloc.add(ToggleLargestFolder('/sys/Projects'));
+    await settle();
+    expect(bloc.state.openFolders, isEmpty);
+  });
+
+  test('sort and grouping choices survive a new analysis and a new '
+      'root', () async {
+    bloc
+      ..add(SetExploreRoot('/sys'))
+      ..add(SetLargestSort(EntrySort.changed))
+      ..add(SetLargestByFolder(false))
+      ..add(ToggleLargestFolder('/sys/Projects'))
+      ..add(AnalyzeSpace());
+    await settle();
+    expect(bloc.state.largestSort, EntrySort.changed);
+    expect(bloc.state.largestByFolder, isFalse);
+    expect(bloc.state.openFolders, isEmpty); // folders reset with the data
+
+    bloc.add(SetExploreRoot('/data'));
+    await settle();
+    expect(bloc.state.largestSort, EntrySort.changed);
+    expect(bloc.state.largestByFolder, isFalse);
   });
 }

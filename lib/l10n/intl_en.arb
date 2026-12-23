@@ -655,5 +655,14 @@
       "date": {}
     }
   },
-  "messageNothingInside": "Nothing to clean inside."
+  "messageNothingInside": "Nothing to clean inside.",
+  "labelByFolder": "By folder",
+  "labelAllFiles": "All files",
+  "labelProtected": "protected",
+  "messageTrashFolderFiles": "Only the large files listed under {folder} are moved. The folder and its other files stay.",
+  "@messageTrashFolderFiles": {
+    "placeholders": {
+      "folder": {}
+    }
+  }
 }

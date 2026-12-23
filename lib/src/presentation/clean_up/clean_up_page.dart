@@ -17,6 +17,7 @@ import 'package:pruno/src/presentation/core/base_state.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/widgets/chips.dart';
 import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
+import 'package:pruno/src/presentation/widgets/sort_picker.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
 class CleanUpPage extends StatefulWidget {
@@ -143,24 +144,9 @@ class _CleanUpState extends BaseState<CleanUpPage> {
   }
 
   Widget _getSortPicker(BuildContext context, CleanUpState state) {
-    final s = S.of(context);
-    return SegmentedButton<EntrySort>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: EntrySort.size,
-          label: Text(s.labelSortSize),
-          icon: const Icon(Icons.sort),
-        ),
-        ButtonSegment(
-          value: EntrySort.changed,
-          label: Text(s.labelSortChanged),
-          icon: const Icon(Icons.history),
-        ),
-      ],
-      selected: {state.sort},
-      onSelectionChanged: (v) =>
-          context.read<CleanUpBloc>().add(SetEntrySort(v.first)),
+    return SortPicker(
+      value: state.sort,
+      onChanged: (v) => context.read<CleanUpBloc>().add(SetEntrySort(v)),
     );
   }
 
@@ -369,7 +355,7 @@ class _CleanUpState extends BaseState<CleanUpPage> {
         ]..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes)),
         EntrySort.changed => [
           ...items,
-        ]..sort((a, b) => _compareOldestFirst(a.lastModified, b.lastModified)),
+        ]..sort((a, b) => compareOldestFirst(a.lastModified, b.lastModified)),
       };
 
   List<FolderEntry> _sortedEntries(
@@ -379,14 +365,8 @@ class _CleanUpState extends BaseState<CleanUpPage> {
     EntrySort.size => entries,
     EntrySort.changed => [
       ...entries,
-    ]..sort((a, b) => _compareOldestFirst(a.newest, b.newest)),
+    ]..sort((a, b) => compareOldestFirst(a.newest, b.newest)),
   };
-
-  int _compareOldestFirst(DateTime? a, DateTime? b) {
-    if (a == null) return b == null ? 0 : 1;
-    if (b == null) return -1;
-    return a.compareTo(b);
-  }
 
   Widget _getItemTile(
     BuildContext context,
@@ -428,18 +408,9 @@ class _CleanUpState extends BaseState<CleanUpPage> {
   String? _itemSubtitle(BuildContext context, ScanItem item) {
     final parts = [
       ?item.note,
-      if (item.lastModified != null) _changedAgo(context, item.lastModified!),
+      if (item.lastModified != null) changedAgo(context, item.lastModified!),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
-  }
-
-  String _changedAgo(BuildContext context, DateTime time) {
-    final s = S.of(context);
-    final days = DateTime.now().difference(time).inDays;
-    if (days < 1) return s.labelChangedToday;
-    if (days < 60) return s.labelChangedDaysAgo(days);
-    if (days < 730) return s.labelChangedMonthsAgo(days ~/ 30);
-    return s.labelChangedYearsAgo(days ~/ 365);
   }
 
   Widget _getEntryChildren(
@@ -519,7 +490,7 @@ class _CleanUpState extends BaseState<CleanUpPage> {
           canToggle: !state.busy && result.canClean,
           subtitle: [
             if (entry.isDir) S.of(context).labelFiles(entry.files),
-            if (entry.newest != null) _changedAgo(context, entry.newest!),
+            if (entry.newest != null) changedAgo(context, entry.newest!),
           ].join(' · '),
           lastModified: entry.newest,
           isFolder: entry.isDir,

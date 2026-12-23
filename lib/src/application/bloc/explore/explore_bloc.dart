@@ -17,21 +17,17 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
       final drives = await driveRepository.currentDrives();
       final system = drives.where((d) => d.isSystem).firstOrNull;
       if (system != null && state.root == null) {
-        emit(ExploreState(root: system.root));
+        emit(state.restartedAt(system.root));
       }
     });
     on<SetExploreRoot>((event, emit) {
-      if (!state.busy) emit(ExploreState(root: event.root));
+      if (!state.busy) emit(state.restartedAt(event.root));
     });
     on<AnalyzeSpace>((event, emit) async {
       final root = state.root;
       if (root == null || state.busy) return;
       emit(
-        ExploreState(
-          root: root,
-          analyzing: true,
-          duplicates: state.duplicates,
-        ),
+        state.restartedAt(root, analyzing: true, duplicates: state.duplicates),
       );
       try {
         final report = await spaceRepository.analyze(
@@ -88,6 +84,22 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
       final next = {...state.selected};
       event.value ? next.add(event.path) : next.remove(event.path);
       emit(state.copyWith(selected: next));
+    });
+    on<ToggleFiles>((event, emit) {
+      final next = {...state.selected};
+      event.value ? next.addAll(event.paths) : next.removeAll(event.paths);
+      emit(state.copyWith(selected: next));
+    });
+    on<SetLargestSort>(
+      (event, emit) => emit(state.copyWith(largestSort: event.sort)),
+    );
+    on<SetLargestByFolder>(
+      (event, emit) => emit(state.copyWith(largestByFolder: event.value)),
+    );
+    on<ToggleLargestFolder>((event, emit) {
+      final open = {...state.openFolders};
+      if (!open.remove(event.folder)) open.add(event.folder);
+      emit(state.copyWith(openFolders: open));
     });
     on<ClearFileSelection>(
       (event, emit) => emit(state.copyWith(selected: const {})),

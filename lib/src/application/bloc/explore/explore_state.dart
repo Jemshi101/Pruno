@@ -1,4 +1,5 @@
 import 'package:pruno/src/application/core/base_bloc_state.dart';
+import 'package:pruno/src/application/core/entry_sort.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 
@@ -14,6 +15,9 @@ class ExploreState extends BaseBlocState {
     this.selected = const {},
     this.removed = const {},
     this.error,
+    this.largestSort = EntrySort.size,
+    this.largestByFolder = true,
+    this.openFolders = const {},
   });
 
   final String? root;
@@ -32,6 +36,28 @@ class ExploreState extends BaseBlocState {
   /// Paths moved to the trash since the last analysis (hidden from views).
   final Set<String> removed;
   final String? error;
+
+  /// Order of the largest files (and their folders).
+  final EntrySort largestSort;
+
+  /// Largest files grouped by folder, or one flat list.
+  final bool largestByFolder;
+
+  /// Folders opened in the grouped largest-files list.
+  final Set<String> openFolders;
+
+  /// A fresh state for [root] that keeps how the user likes lists shown.
+  ExploreState restartedAt(
+    String? root, {
+    bool analyzing = false,
+    List<DuplicateGroup>? duplicates,
+  }) => ExploreState(
+    root: root,
+    analyzing: analyzing,
+    duplicates: duplicates,
+    largestSort: largestSort,
+    largestByFolder: largestByFolder,
+  );
 
   bool get busy => analyzing || findingDuplicates;
 
@@ -60,6 +86,9 @@ class ExploreState extends BaseBlocState {
     Set<String>? removed,
     String? error,
     bool clearError = false,
+    EntrySort? largestSort,
+    bool? largestByFolder,
+    Set<String>? openFolders,
   }) {
     return ExploreState(
       root: root ?? this.root,
@@ -72,6 +101,9 @@ class ExploreState extends BaseBlocState {
       selected: selected ?? this.selected,
       removed: removed ?? this.removed,
       error: clearError ? null : (error ?? this.error),
+      largestSort: largestSort ?? this.largestSort,
+      largestByFolder: largestByFolder ?? this.largestByFolder,
+      openFolders: openFolders ?? this.openFolders,
     );
   }
 }
