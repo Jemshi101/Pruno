@@ -88,7 +88,7 @@
       "size": {}
     }
   },
-  "messageReviewResults": "Review what is selected, then clean. Expand an item to see its folders.",
+  "messageReviewResults": "Review what is selected, then clean. Open a folder with the arrow to untick what you want to keep, or delete parts of it right away.",
   "btnScanAgain": "Scan again",
   "labelDryRunOn": "Dry run: shows what would be removed, deletes nothing",
   "labelDryRunOff": "Dry run off: files will be deleted",
@@ -552,5 +552,108 @@
       "size": {}
     }
   },
-  "titleLowDiskSpace": "Low disk space"
+  "titleLowDiskSpace": "Low disk space",
+  "errListFolder": "Could not list the folder: {error}",
+  "@errListFolder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "messageDeletedEntry": "Deleted {name}: {size} freed",
+  "@messageDeletedEntry": {
+    "placeholders": {
+      "name": {},
+      "size": {}
+    }
+  },
+  "messageDeletedEntryPartly": "Deleted {name}: {size} freed; {failed} files were in use or locked",
+  "@messageDeletedEntryPartly": {
+    "placeholders": {
+      "name": {},
+      "size": {},
+      "failed": {}
+    }
+  },
+  "errDeleteFailed": "Could not delete: {error}",
+  "@errDeleteFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "titleDeleteName": "Delete {name}?",
+  "@titleDeleteName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "messageDeleteEntry": "{size} at {path} is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.",
+  "@messageDeleteEntry": {
+    "placeholders": {
+      "size": {},
+      "path": {}
+    }
+  },
+  "messageDeleteKeepsKept": "Parts you unticked inside it are kept.",
+  "messageDeleteItemContents": "The folder itself stays; what is inside it is deleted.",
+  "btnDeleteNow": "Delete now",
+  "btnShowContents": "Show what is inside",
+  "btnHideContents": "Hide contents",
+  "btnShowAllEntries": "Show all {count}",
+  "@btnShowAllEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelSort": "Sort by",
+  "labelSortSize": "Size",
+  "labelSortChanged": "Oldest change first",
+  "labelSizeOf": "{selected} of {total}",
+  "@labelSizeOf": {
+    "placeholders": {
+      "selected": {},
+      "total": {}
+    }
+  },
+  "labelFiles": "{count, plural, =1{1 file} other{{count} files}}",
+  "@labelFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelChangedToday": "Changed today",
+  "labelChangedDaysAgo": "Changed {count, plural, =1{1 day} other{{count} days}} ago",
+  "@labelChangedDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelChangedMonthsAgo": "Changed {count, plural, =1{1 month} other{{count} months}} ago",
+  "@labelChangedMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelChangedYearsAgo": "Changed {count, plural, =1{1 year} other{{count} years}} ago",
+  "@labelChangedYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintLastChanged": "Last changed {date}",
+  "@hintLastChanged": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "messageNothingInside": "Nothing to clean inside."
 }

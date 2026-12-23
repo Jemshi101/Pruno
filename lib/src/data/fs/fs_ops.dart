@@ -11,9 +11,12 @@ import 'package:pruno/src/data/fs/file_attributes.dart';
 import 'package:pruno/src/data/fs/safety.dart';
 
 class SizeResult {
-  const SizeResult(this.bytes, this.files);
+  const SizeResult(this.bytes, this.files, [this.newest]);
   final int bytes;
   final int files;
+
+  /// When the most recently changed file was changed.
+  final DateTime? newest;
 }
 
 bool _isOldEnough(FileStat stat, DateTime? cutoff) =>
@@ -38,13 +41,14 @@ SizeResult measure(String path, {DateTime? cutoff}) {
   if (type == FileSystemEntityType.file) {
     final stat = FileStat.statSync(path);
     return _isOldEnough(stat, cutoff)
-        ? SizeResult(stat.size, 1)
+        ? SizeResult(stat.size, 1, stat.modified)
         : const SizeResult(0, 0);
   }
   if (type != FileSystemEntityType.directory) return const SizeResult(0, 0);
 
   var bytes = 0;
   var files = 0;
+  DateTime? newest;
   final stack = [Directory(path)];
   while (stack.isNotEmpty) {
     for (final e in _listQuiet(stack.removeLast())) {
@@ -57,6 +61,9 @@ SizeResult measure(String path, {DateTime? cutoff}) {
           if (_isOldEnough(stat, cutoff)) {
             bytes += stat.size;
             files++;
+            if (newest == null || stat.modified.isAfter(newest)) {
+              newest = stat.modified;
+            }
           }
         } on FileSystemException {
           // Vanished or locked: ignore.
@@ -64,7 +71,56 @@ SizeResult measure(String path, {DateTime? cutoff}) {
       }
     }
   }
-  return SizeResult(bytes, files);
+  return SizeResult(bytes, files, newest);
+}
+
+/// One file or folder directly inside a folder, with what [measure] found.
+class FolderEntry {
+  const FolderEntry({
+    required this.path,
+    required this.isDir,
+    required this.bytes,
+    required this.files,
+    this.newest,
+  });
+  final String path;
+  final bool isDir;
+  final int bytes;
+  final int files;
+
+  /// When the most recently changed file inside was changed.
+  final DateTime? newest;
+
+  /// The same entry after [freed] bytes inside it were deleted.
+  FolderEntry shrunkBy(int freed) => FolderEntry(
+    path: path,
+    isDir: isDir,
+    bytes: (bytes - freed).clamp(0, bytes),
+    files: files,
+    newest: newest,
+  );
+}
+
+/// The files and folders directly inside [dir] that hold something to
+/// clean (older than [cutoff] when given), biggest first. Links are left
+/// out, as the cleaner never follows them.
+List<FolderEntry> listEntries(String dir, {DateTime? cutoff}) {
+  final entries = <FolderEntry>[];
+  for (final e in _listQuiet(Directory(dir))) {
+    if (e is Link) continue;
+    final size = measure(e.path, cutoff: cutoff);
+    if (size.bytes == 0 && size.files == 0) continue;
+    entries.add(
+      FolderEntry(
+        path: e.path,
+        isDir: e is Directory,
+        bytes: size.bytes,
+        files: size.files,
+        newest: size.newest,
+      ),
+    );
+  }
+  return entries..sort((a, b) => b.bytes.compareTo(a.bytes));
 }
 
 class DeleteResult {

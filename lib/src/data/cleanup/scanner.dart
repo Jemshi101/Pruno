@@ -128,6 +128,7 @@ class Scanner {
               sizeBytes: sizes[i].bytes,
               note: '${sizes[i].files} files',
               allowedRoot: dirs[i],
+              lastModified: sizes[i].newest,
             ),
       ];
       if (items.isEmpty) continue;
@@ -255,6 +256,7 @@ class Scanner {
             path: h.path,
             sizeBytes: h.bytes,
             allowedRoot: h.projectDir,
+            lastModified: h.lastActivity,
             selected: h.lastActivity.isBefore(staleCutoff),
             note: h.lastActivity.isBefore(staleCutoff)
                 ? 'Project idle for ${DateTime.now().difference(h.lastActivity).inDays} days'

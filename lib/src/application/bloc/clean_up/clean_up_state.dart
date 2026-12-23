@@ -1,7 +1,11 @@
 import 'package:pruno/src/application/core/base_bloc_state.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 
 enum ScanStatus { idle, scanning, scanned, cleaning, cleaned }
+
+/// How items and the files and folders inside them are ordered.
+enum EntrySort { size, changed }
 
 class CleanUpState extends BaseBlocState {
   CleanUpState({
@@ -12,6 +16,12 @@ class CleanUpState extends BaseBlocState {
     this.report,
     this.dryRun = true,
     this.error,
+    this.entries = const {},
+    this.expanded = const {},
+    this.loading = const {},
+    this.deleting = const {},
+    this.showAll = const {},
+    this.sort = EntrySort.size,
   });
 
   final ScanStatus status;
@@ -23,6 +33,22 @@ class CleanUpState extends BaseBlocState {
   final CleanReport? report;
   final bool dryRun;
   final String? error;
+
+  /// The listed contents of each opened folder, by folder path.
+  final Map<String, List<FolderEntry>> entries;
+
+  /// Items and folders shown opened.
+  final Set<String> expanded;
+
+  /// Folders whose contents are being listed.
+  final Set<String> loading;
+
+  /// Paths being deleted one by one.
+  final Set<String> deleting;
+
+  /// Folders showing all their entries, not just the first ones.
+  final Set<String> showAll;
+  final EntrySort sort;
 
   bool get busy =>
       status == ScanStatus.scanning || status == ScanStatus.cleaning;
@@ -50,6 +76,12 @@ class CleanUpState extends BaseBlocState {
     bool? dryRun,
     String? error,
     bool clearError = false,
+    Map<String, List<FolderEntry>>? entries,
+    Set<String>? expanded,
+    Set<String>? loading,
+    Set<String>? deleting,
+    Set<String>? showAll,
+    EntrySort? sort,
   }) {
     return CleanUpState(
       status: status ?? this.status,
@@ -59,6 +91,12 @@ class CleanUpState extends BaseBlocState {
       report: clearReport ? null : (report ?? this.report),
       dryRun: dryRun ?? this.dryRun,
       error: clearError ? null : (error ?? this.error),
+      entries: entries ?? this.entries,
+      expanded: expanded ?? this.expanded,
+      loading: loading ?? this.loading,
+      deleting: deleting ?? this.deleting,
+      showAll: showAll ?? this.showAll,
+      sort: sort ?? this.sort,
     );
   }
 }

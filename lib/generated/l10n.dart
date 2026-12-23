@@ -452,10 +452,10 @@ class S {
     );
   }
 
-  /// `Review what is selected, then clean. Expand an item to see its folders.`
+  /// `Review what is selected, then clean. Open a folder with the arrow to untick what you want to keep, or delete parts of it right away.`
   String get messageReviewResults {
     return Intl.message(
-      'Review what is selected, then clean. Expand an item to see its folders.',
+      'Review what is selected, then clean. Open a folder with the arrow to untick what you want to keep, or delete parts of it right away.',
       name: 'messageReviewResults',
       desc: '',
       args: [],
@@ -1937,6 +1937,223 @@ class S {
     return Intl.message(
       'Low disk space',
       name: 'titleLowDiskSpace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not list the folder: {error}`
+  String errListFolder(Object error) {
+    return Intl.message(
+      'Could not list the folder: $error',
+      name: 'errListFolder',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Deleted {name}: {size} freed`
+  String messageDeletedEntry(Object name, Object size) {
+    return Intl.message(
+      'Deleted $name: $size freed',
+      name: 'messageDeletedEntry',
+      desc: '',
+      args: [name, size],
+    );
+  }
+
+  /// `Deleted {name}: {size} freed; {failed} files were in use or locked`
+  String messageDeletedEntryPartly(Object name, Object size, Object failed) {
+    return Intl.message(
+      'Deleted $name: $size freed; $failed files were in use or locked',
+      name: 'messageDeletedEntryPartly',
+      desc: '',
+      args: [name, size, failed],
+    );
+  }
+
+  /// `Could not delete: {error}`
+  String errDeleteFailed(Object error) {
+    return Intl.message(
+      'Could not delete: $error',
+      name: 'errDeleteFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Delete {name}?`
+  String titleDeleteName(Object name) {
+    return Intl.message(
+      'Delete $name?',
+      name: 'titleDeleteName',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{size} at {path} is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.`
+  String messageDeleteEntry(Object size, Object path) {
+    return Intl.message(
+      '$size at $path is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.',
+      name: 'messageDeleteEntry',
+      desc: '',
+      args: [size, path],
+    );
+  }
+
+  /// `Parts you unticked inside it are kept.`
+  String get messageDeleteKeepsKept {
+    return Intl.message(
+      'Parts you unticked inside it are kept.',
+      name: 'messageDeleteKeepsKept',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The folder itself stays; what is inside it is deleted.`
+  String get messageDeleteItemContents {
+    return Intl.message(
+      'The folder itself stays; what is inside it is deleted.',
+      name: 'messageDeleteItemContents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete now`
+  String get btnDeleteNow {
+    return Intl.message('Delete now', name: 'btnDeleteNow', desc: '', args: []);
+  }
+
+  /// `Show what is inside`
+  String get btnShowContents {
+    return Intl.message(
+      'Show what is inside',
+      name: 'btnShowContents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide contents`
+  String get btnHideContents {
+    return Intl.message(
+      'Hide contents',
+      name: 'btnHideContents',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show all {count}`
+  String btnShowAllEntries(int count) {
+    return Intl.message(
+      'Show all $count',
+      name: 'btnShowAllEntries',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sort by`
+  String get labelSort {
+    return Intl.message('Sort by', name: 'labelSort', desc: '', args: []);
+  }
+
+  /// `Size`
+  String get labelSortSize {
+    return Intl.message('Size', name: 'labelSortSize', desc: '', args: []);
+  }
+
+  /// `Oldest change first`
+  String get labelSortChanged {
+    return Intl.message(
+      'Oldest change first',
+      name: 'labelSortChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{selected} of {total}`
+  String labelSizeOf(Object selected, Object total) {
+    return Intl.message(
+      '$selected of $total',
+      name: 'labelSizeOf',
+      desc: '',
+      args: [selected, total],
+    );
+  }
+
+  /// `{count, plural, =1{1 file} other{{count} files}}`
+  String labelFiles(int count) {
+    return Intl.plural(
+      count,
+      one: '1 file',
+      other: '$count files',
+      name: 'labelFiles',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Changed today`
+  String get labelChangedToday {
+    return Intl.message(
+      'Changed today',
+      name: 'labelChangedToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changed {count, plural, =1{1 day} other{{count} days}} ago`
+  String labelChangedDaysAgo(int count) {
+    return Intl.message(
+      'Changed ${Intl.plural(count, one: '1 day', other: '$count days')} ago',
+      name: 'labelChangedDaysAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Changed {count, plural, =1{1 month} other{{count} months}} ago`
+  String labelChangedMonthsAgo(int count) {
+    return Intl.message(
+      'Changed ${Intl.plural(count, one: '1 month', other: '$count months')} ago',
+      name: 'labelChangedMonthsAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Changed {count, plural, =1{1 year} other{{count} years}} ago`
+  String labelChangedYearsAgo(int count) {
+    return Intl.message(
+      'Changed ${Intl.plural(count, one: '1 year', other: '$count years')} ago',
+      name: 'labelChangedYearsAgo',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Last changed {date}`
+  String hintLastChanged(Object date) {
+    return Intl.message(
+      'Last changed $date',
+      name: 'hintLastChanged',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Nothing to clean inside.`
+  String get messageNothingInside {
+    return Intl.message(
+      'Nothing to clean inside.',
+      name: 'messageNothingInside',
       desc: '',
       args: [],
     );

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path/path.dart' as p;
 import 'package:pruno/generated/l10n.dart';
 import 'package:pruno/src/application/bloc/clean_up/clean_up_bloc.dart';
 import 'package:pruno/src/application/bloc/clean_up/clean_up_event.dart';
 import 'package:pruno/src/application/bloc/clean_up/clean_up_state.dart';
+import 'package:pruno/src/application/bloc/clean_up/keep_selection.dart';
 import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_event.dart';
 import 'package:pruno/src/application/bloc/home/home_state.dart';
 import 'package:pruno/src/core/app_constants.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/presentation/core/base_state.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
@@ -115,17 +118,49 @@ class _CleanUpState extends BaseState<CleanUpPage> {
         Units.kSPadding,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: _getSummary(context, state)),
-          OutlinedButton.icon(
-            onPressed: state.busy
-                ? null
-                : () => context.read<CleanUpBloc>().add(ScanAgain()),
-            icon: const Icon(Icons.refresh),
-            label: Text(s.btnScanAgain),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              OutlinedButton.icon(
+                onPressed: state.busy
+                    ? null
+                    : () => context.read<CleanUpBloc>().add(ScanAgain()),
+                icon: const Icon(Icons.refresh),
+                label: Text(s.btnScanAgain),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: Units.kSPadding),
+                child: _getSortPicker(context, state),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _getSortPicker(BuildContext context, CleanUpState state) {
+    final s = S.of(context);
+    return SegmentedButton<EntrySort>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: EntrySort.size,
+          label: Text(s.labelSortSize),
+          icon: const Icon(Icons.sort),
+        ),
+        ButtonSegment(
+          value: EntrySort.changed,
+          label: Text(s.labelSortChanged),
+          icon: const Icon(Icons.history),
+        ),
+      ],
+      selected: {state.sort},
+      onSelectionChanged: (v) =>
+          context.read<CleanUpBloc>().add(SetEntrySort(v.first)),
     );
   }
 
@@ -233,17 +268,17 @@ class _CleanUpState extends BaseState<CleanUpPage> {
         ),
         child: Text(category, style: TextStyles.labelLarge(context)),
       ),
-      for (final r in results) _getRuleTile(context, r, enabled: !state.busy),
+      for (final r in results) _getRuleTile(context, state, r),
     ];
   }
 
   Widget _getRuleTile(
     BuildContext context,
-    RuleResult result, {
-    required bool enabled,
-  }) {
+    CleanUpState state,
+    RuleResult result,
+  ) {
     final rule = result.rule;
-    final canToggle = enabled && result.canClean;
+    final canToggle = !state.busy && result.canClean;
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: Units.kXSPadding),
@@ -255,7 +290,8 @@ class _CleanUpState extends BaseState<CleanUpPage> {
       child: ExpansionTile(
         shape: const Border(),
         leading: Checkbox(
-          value: result.canClean && result.selected,
+          tristate: true,
+          value: _ruleCheck(result),
           onChanged: canToggle
               ? (v) => context.read<CleanUpBloc>().add(
                   ToggleResult(result, v ?? false),
@@ -271,13 +307,13 @@ class _CleanUpState extends BaseState<CleanUpPage> {
         trailing: Text(
           result.sizeUnknown
               ? S.of(context).labelSizeUnknown
-              : formatBytes(result.totalBytes),
+              : _sizeText(context, result.selectedBytes, result.totalBytes),
           style: TextStyles.titleMedium(context),
         ),
         children: [
           if (rule.warning != null) _getRuleWarning(context, rule.warning!),
-          for (final item in result.items)
-            _getItemTile(context, result, item, canToggle: canToggle),
+          for (final item in _sortedItems(state, result.items))
+            _getItemTile(context, state, result, item, canToggle: canToggle),
         ],
       ),
     );
@@ -314,59 +350,365 @@ class _CleanUpState extends BaseState<CleanUpPage> {
     );
   }
 
+  bool? _ruleCheck(RuleResult result) {
+    if (!result.canClean || !result.selected) return false;
+    final full = result.items.every((i) => i.selected && i.kept.isEmpty);
+    return full ? true : null;
+  }
+
+  /// "2 GB" or, when only part is selected, "1.5 GB of 2 GB".
+  String _sizeText(BuildContext context, int selected, int total) =>
+      selected == total || selected == 0
+      ? formatBytes(total)
+      : S.of(context).labelSizeOf(formatBytes(selected), formatBytes(total));
+
+  List<ScanItem> _sortedItems(CleanUpState state, List<ScanItem> items) =>
+      switch (state.sort) {
+        EntrySort.size => [
+          ...items,
+        ]..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes)),
+        EntrySort.changed => [
+          ...items,
+        ]..sort((a, b) => _compareOldestFirst(a.lastModified, b.lastModified)),
+      };
+
+  List<FolderEntry> _sortedEntries(
+    CleanUpState state,
+    List<FolderEntry> entries,
+  ) => switch (state.sort) {
+    EntrySort.size => entries,
+    EntrySort.changed => [
+      ...entries,
+    ]..sort((a, b) => _compareOldestFirst(a.newest, b.newest)),
+  };
+
+  int _compareOldestFirst(DateTime? a, DateTime? b) {
+    if (a == null) return b == null ? 0 : 1;
+    if (b == null) return -1;
+    return a.compareTo(b);
+  }
+
   Widget _getItemTile(
     BuildContext context,
+    CleanUpState state,
     RuleResult result,
     ScanItem item, {
     required bool canToggle,
   }) {
-    return CheckboxListTile(
-      dense: true,
-      controlAffinity: ListTileControlAffinity.leading,
-      contentPadding: const EdgeInsets.only(
-        left: Units.kResultIndent,
-        right: Units.kStandardPadding,
-      ),
-      value: item.selected,
-      onChanged: canToggle && result.items.length > 1
-          ? (v) => context.read<CleanUpBloc>().add(ToggleItem(item, v ?? false))
-          : null,
-      title: Text(
-        item.path,
-        style: TextStyles.bodySmall(context),
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: item.note == null
-          ? null
-          : Text(item.note!, style: TextStyles.labelSmall(context)),
-      secondary: _getItemTrailing(context, result, item),
+    final type = result.rule.type;
+    final isFolder =
+        type == RuleType.folderContents || type == RuleType.projectArtifacts;
+    final keep = KeepSelection(item, state.entries);
+    return Column(
+      children: [
+        _getEntryRow(
+          context,
+          state,
+          result,
+          item,
+          path: item.path,
+          title: item.path,
+          bytes: item.sizeBytes,
+          depth: 0,
+          check: keep.stateOf(item.path),
+          canToggle: canToggle,
+          subtitle: _itemSubtitle(context, item),
+          lastModified: item.lastModified,
+          isFolder: isFolder,
+          sizeKnown: !result.sizeUnknown,
+          onChanged: (v) =>
+              context.read<CleanUpBloc>().add(ToggleItem(item, v)),
+        ),
+        if (isFolder && state.expanded.contains(item.path))
+          _getEntryChildren(context, state, result, item, item.path, 1),
+      ],
     );
   }
 
-  Widget _getItemTrailing(
+  String? _itemSubtitle(BuildContext context, ScanItem item) {
+    final parts = [
+      ?item.note,
+      if (item.lastModified != null) _changedAgo(context, item.lastModified!),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  String _changedAgo(BuildContext context, DateTime time) {
+    final s = S.of(context);
+    final days = DateTime.now().difference(time).inDays;
+    if (days < 1) return s.labelChangedToday;
+    if (days < 60) return s.labelChangedDaysAgo(days);
+    if (days < 730) return s.labelChangedMonthsAgo(days ~/ 30);
+    return s.labelChangedYearsAgo(days ~/ 365);
+  }
+
+  Widget _getEntryChildren(
     BuildContext context,
+    CleanUpState state,
     RuleResult result,
     ScanItem item,
+    String folder,
+    int depth,
   ) {
-    final type = result.rule.type;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!result.sizeUnknown)
-          Text(
-            formatBytes(item.sizeBytes),
-            style: TextStyles.bodySmall(context),
+    final indent = EdgeInsets.only(
+      left: Units.kResultIndent + depth * Units.kEntryIndent,
+      right: Units.kStandardPadding,
+      bottom: Units.kSPadding,
+    );
+    final entries = state.entries[folder];
+    if (entries == null) {
+      return Padding(padding: indent, child: const LinearProgressIndicator());
+    }
+    if (entries.isEmpty) {
+      return Padding(
+        padding: indent,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            S.of(context).messageNothingInside,
+            style: TextStyles.labelSmall(context),
           ),
-        if (type == RuleType.folderContents ||
-            type == RuleType.projectArtifacts)
-          IconButton(
-            tooltip: S.of(context).btnOpenFolder,
-            icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
-            onPressed: () =>
-                context.read<HomeBloc>().add(RevealInFileManager(item.path)),
+        ),
+      );
+    }
+    final sorted = _sortedEntries(state, entries);
+    final showAll =
+        state.showAll.contains(folder) || sorted.length <= Units.kEntriesShown;
+    final shown = showAll ? sorted : sorted.take(Units.kEntriesShown);
+    return Column(
+      children: [
+        for (final e in shown)
+          _getEntryTile(context, state, result, item, e, depth),
+        if (!showAll)
+          Padding(
+            padding: indent,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () =>
+                    context.read<CleanUpBloc>().add(ShowAllEntries(folder)),
+                child: Text(S.of(context).btnShowAllEntries(sorted.length)),
+              ),
+            ),
           ),
       ],
     );
+  }
+
+  Widget _getEntryTile(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result,
+    ScanItem item,
+    FolderEntry entry,
+    int depth,
+  ) {
+    final keep = KeepSelection(item, state.entries);
+    return Column(
+      children: [
+        _getEntryRow(
+          context,
+          state,
+          result,
+          item,
+          path: entry.path,
+          title: p.basename(entry.path),
+          bytes: entry.bytes,
+          depth: depth,
+          check: keep.stateOf(entry.path),
+          canToggle: !state.busy && result.canClean,
+          subtitle: [
+            if (entry.isDir) S.of(context).labelFiles(entry.files),
+            if (entry.newest != null) _changedAgo(context, entry.newest!),
+          ].join(' · '),
+          lastModified: entry.newest,
+          isFolder: entry.isDir,
+          sizeKnown: true,
+          onChanged: (v) => context.read<CleanUpBloc>().add(
+            ToggleEntry(item, entry.path, entry.bytes, v),
+          ),
+        ),
+        if (entry.isDir && state.expanded.contains(entry.path))
+          _getEntryChildren(
+            context,
+            state,
+            result,
+            item,
+            entry.path,
+            depth + 1,
+          ),
+      ],
+    );
+  }
+
+  /// One row: open arrow, tick box, name with size details, size, and the
+  /// open-folder and delete buttons.
+  Widget _getEntryRow(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result,
+    ScanItem item, {
+    required String path,
+    required String title,
+    required int bytes,
+    required int depth,
+    required bool? check,
+    required bool canToggle,
+    required String? subtitle,
+    required DateTime? lastModified,
+    required bool isFolder,
+    required bool sizeKnown,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final selected = KeepSelection(
+      item,
+      state.entries,
+    ).selectedBytesOf(path, bytes);
+    return Padding(
+      padding: EdgeInsets.only(
+        left:
+            Units.kResultIndent -
+            Units.kEntryIconSlot +
+            depth * Units.kEntryIndent,
+        right: Units.kSPadding,
+      ),
+      child: Row(
+        children: [
+          _getExpandButton(context, state, result, path, isFolder: isFolder),
+          Checkbox(
+            tristate: true,
+            value: check,
+            onChanged: canToggle ? (v) => onChanged(v ?? false) : null,
+          ),
+          Expanded(
+            child: _getEntryText(context, title, subtitle, lastModified),
+          ),
+          if (sizeKnown)
+            Text(
+              _sizeText(context, selected, bytes),
+              style: TextStyles.bodySmall(context),
+            ),
+          if (isFolder)
+            IconButton(
+              tooltip: S.of(context).btnOpenFolder,
+              icon: const Icon(
+                Icons.folder_open,
+                size: Units.kAppIconSizeSmall,
+              ),
+              onPressed: () =>
+                  context.read<HomeBloc>().add(RevealInFileManager(path)),
+            ),
+          if (isFolder || depth > 0)
+            _getDeleteButton(context, state, result, item, path, bytes),
+        ],
+      ),
+    );
+  }
+
+  Widget _getExpandButton(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result,
+    String path, {
+    required bool isFolder,
+  }) {
+    if (!isFolder) return const SizedBox(width: Units.kEntryIconSlot);
+    final expanded = state.expanded.contains(path);
+    final s = S.of(context);
+    return IconButton(
+      tooltip: expanded ? s.btnHideContents : s.btnShowContents,
+      icon: Icon(expanded ? Icons.expand_more : Icons.chevron_right),
+      onPressed: () =>
+          context.read<CleanUpBloc>().add(ToggleExpanded(result, path)),
+    );
+  }
+
+  Widget _getEntryText(
+    BuildContext context,
+    String title,
+    String? subtitle,
+    DateTime? lastModified,
+  ) {
+    return Tooltip(
+      message: lastModified == null
+          ? title
+          : '$title\n${S.of(context).hintLastChanged(lastModified.toDateTimeString())}',
+      waitDuration: const Duration(milliseconds: 600),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyles.bodySmall(context),
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (subtitle != null && subtitle.isNotEmpty)
+            Text(subtitle, style: TextStyles.labelSmall(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _getDeleteButton(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result,
+    ScanItem item,
+    String path,
+    int bytes,
+  ) {
+    if (state.deleting.contains(path)) {
+      return const SizedBox.square(
+        dimension: Units.kEntryIconSlot,
+        child: Padding(
+          padding: EdgeInsets.all(Units.kMPadding),
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: S.of(context).btnDelete,
+      icon: Icon(
+        Icons.delete_outline,
+        size: Units.kAppIconSizeSmall,
+        color: Theme.of(context).colorScheme.error,
+      ),
+      onPressed: state.busy || !result.canClean
+          ? null
+          : () => _confirmDelete(context, result, item, path, bytes),
+    );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    RuleResult result,
+    ScanItem item,
+    String path,
+    int bytes,
+  ) async {
+    final s = S.of(context);
+    final bloc = context.read<CleanUpBloc>();
+    final isItem = path == item.path;
+    final keptInside = item.kept.keys.any(
+      (k) => p.isWithin(path, k) || (isItem && k != path),
+    );
+    final lines = [
+      s.messageDeleteEntry(formatBytes(bytes), path),
+      if (isItem && result.rule.type == RuleType.folderContents)
+        s.messageDeleteItemContents,
+      if (keptInside) s.messageDeleteKeepsKept,
+      ?result.rule.warning,
+    ];
+    final ok = await openAppDialog(
+      context,
+      icon: Icons.delete_outline,
+      title: s.titleDeleteName(p.basename(path)),
+      content: lines.join('\n\n'),
+      positiveButtonText: s.btnDeleteNow,
+      negativeButtonText: s.btnCancel,
+      isDestructive: true,
+    );
+    if (ok ?? false) bloc.add(DeleteEntry(result, item, path));
   }
 
   Widget _getActionBar(BuildContext context, CleanUpState state) {

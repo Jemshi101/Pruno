@@ -1,12 +1,16 @@
+import 'dart:isolate';
+
 import 'package:flutter/services.dart';
 import 'package:pruno/src/data/activity/activity_log_repository.dart';
 import 'package:pruno/src/data/automation/auto_tasks.dart';
 import 'package:pruno/src/data/cleanup/cleaner.dart';
 import 'package:pruno/src/data/cleanup/rule_loader.dart';
 import 'package:pruno/src/data/cleanup/scanner.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
+import 'package:pruno/src/utils/extensions.dart';
 
 class CleanupRepository {
   CleanupRepository({
@@ -70,6 +74,37 @@ class CleanupRepository {
       );
     } catch (e) {
       activityLog.add('Cleaning failed: $e');
+      rethrow;
+    }
+  }
+
+  /// What is directly inside [path], counting only what [rule] would clean.
+  Future<List<FolderEntry>> entriesOf(String path, CleanupRule rule) {
+    final cutoff = cutoffFor(rule.olderThanDays);
+    return Isolate.run(() => listEntries(path, cutoff: cutoff));
+  }
+
+  /// Deletes one [path] of [item] now (see [Cleaner.deleteOne]).
+  Future<DeleteResult> deleteOne({
+    required RuleResult result,
+    required ScanItem item,
+    required String path,
+    required List<DriveInfo> drives,
+  }) async {
+    try {
+      final r = await Cleaner(platformService).deleteOne(
+        result: result,
+        item: item,
+        path: path,
+        drives: drives,
+      );
+      activityLog.add(
+        'Deleted $path (${result.rule.name}): ${formatBytes(r.freedBytes)} freed'
+        '${r.failed > 0 ? ', ${r.failed} in use or locked' : ''}',
+      );
+      return r;
+    } catch (e) {
+      activityLog.add('Deleting $path failed: $e');
       rethrow;
     }
   }

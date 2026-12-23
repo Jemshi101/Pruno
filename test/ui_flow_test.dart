@@ -97,4 +97,98 @@ void main() {
     expect(junk.existsSync(), isFalse);
     expect(cache.existsSync(), isTrue);
   });
+
+  testWidgets('open a cache, keep one folder, delete another, then clean', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    final tmp = Directory.systemTemp
+        .createTempSync('dr_ui_tree')
+        .resolveSymbolicLinksSync();
+    addTearDown(() => Directory(tmp).deleteSync(recursive: true));
+    final cache = p.join(tmp, 'cache');
+    File write(String rel, int bytes) => File(p.join(cache, rel))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(bytes, 1));
+    final keepMe = write('keep-me/data.bin', 3072);
+    final dropMe = write('drop-me/data.bin', 2048);
+    final other = write('other/data.bin', 1024);
+
+    await pumpPruno(
+      tester,
+      platform: FakePlatform(tmp),
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+      rules: [
+        CleanupRule(
+          id: 'test-cache',
+          name: 'Test cache',
+          category: 'Developer caches',
+          description: 'A cache for testing',
+          scope: RuleScope.system,
+          type: RuleType.folderContents,
+          paths: [cache],
+        ),
+      ],
+    );
+    await tester.tap(find.text('Scan 1 drive'));
+    await settleWork(tester);
+
+    // Open the rule card, then the cache folder itself.
+    await tester.tap(find.text('Test cache'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show what is inside'));
+    await settleUntil(
+      tester,
+      () => find.text('keep-me').evaluate().isNotEmpty,
+    );
+    expect(find.text('drop-me'), findsOneWidget);
+    expect(find.textContaining('Changed today'), findsWidgets);
+
+    // Keep one folder: the selection drops by its size.
+    final keepRow = find
+        .ancestor(
+          of: find.text('keep-me'),
+          matching: find.byType(Row),
+        )
+        .first;
+    await tester.tap(
+      find.descendant(of: keepRow, matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Preview 3.0 KB'), findsOneWidget);
+
+    // Delete another one now, after confirming.
+    final dropRow = find
+        .ancestor(
+          of: find.text('drop-me'),
+          matching: find.byType(Row),
+        )
+        .first;
+    await tester.tap(
+      find.descendant(of: dropRow, matching: find.byTooltip('Delete')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Delete drop-me?'), findsOneWidget);
+    await tester.tap(find.text('Delete now'));
+    await settleUntil(tester, () => !dropMe.existsSync());
+    expect(dropMe.existsSync(), isFalse);
+    expect(find.text('drop-me'), findsNothing);
+    expect(find.text('Preview 1.0 KB'), findsOneWidget);
+
+    // A real clean removes the rest but leaves the kept folder. First let
+    // the "Deleted" message close; it covers the action bar.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clean 1.0 KB'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await settleWork(tester);
+
+    expect(other.existsSync(), isFalse);
+    expect(keepMe.existsSync(), isTrue);
+  });
 }

@@ -10,6 +10,7 @@ import 'package:pruno/src/data/cleanup/cleanup_repository.dart';
 import 'package:pruno/src/data/drives/drive_repository.dart';
 import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
@@ -199,6 +200,31 @@ class FakeCleanupRepository extends CleanupRepository {
         dryRun: dryRun,
       ),
     ], dryRun: dryRun);
+  }
+
+  Map<String, List<FolderEntry>> folders = {};
+  final listed = <String>[];
+  final deletedPaths = <String>[];
+  int deleteFreed = 0;
+  int deleteFailed = 0;
+
+  @override
+  Future<List<FolderEntry>> entriesOf(String path, CleanupRule rule) async {
+    listed.add(path);
+    return folders[path] ?? const [];
+  }
+
+  @override
+  Future<DeleteResult> deleteOne({
+    required RuleResult result,
+    required ScanItem item,
+    required String path,
+    required List<DriveInfo> drives,
+  }) async {
+    deletedPaths.add(path);
+    return DeleteResult()
+      ..freedBytes = deleteFreed
+      ..failed = deleteFailed;
   }
 
   @override

@@ -40,11 +40,12 @@ class Cleaner {
           final days = rule.olderThanDays;
           final contentsOnly = rule.type == RuleType.folderContents;
           final jobs = [
-            for (final i in items) (i.path, i.allowedRoot ?? i.path),
+            for (final i in items)
+              (i.path, i.allowedRoot ?? i.path, [...excluded, ...i.kept.keys]),
           ];
           final deleteResults = await Isolate.run(
             () => [
-              for (final (path, root) in jobs)
+              for (final (path, root, skip) in jobs)
                 if (contentsOnly)
                   deleteContents(
                     path,
@@ -52,7 +53,7 @@ class Cleaner {
                     protectedPaths: protected,
                     caseInsensitive: ci,
                     dryRun: dryRun,
-                    excludedPaths: excluded,
+                    excludedPaths: skip,
                   )
                 else
                   deleteTree(
@@ -61,7 +62,7 @@ class Cleaner {
                     protectedPaths: protected,
                     caseInsensitive: ci,
                     dryRun: dryRun,
-                    excludedPaths: excluded,
+                    excludedPaths: skip,
                   ),
             ],
           );
@@ -148,5 +149,40 @@ class Cleaner {
         ? ', ${o.failedCount} skipped (in use or no access)'
         : '';
     return '${o.ruleName} [${o.driveRoot}]: $verb $mb MB$failed';
+  }
+
+  /// Deletes one [path] of [item] right away: the item itself (its
+  /// contents, for a folder-contents rule) or anything inside it. Parts the
+  /// user kept, exclusions and protected folders are left alone.
+  Future<DeleteResult> deleteOne({
+    required RuleResult result,
+    required ScanItem item,
+    required String path,
+    required List<DriveInfo> drives,
+  }) {
+    final protected = platform.protectedPaths(drives);
+    final ci = platform.caseInsensitivePaths;
+    final skip = [...platform.userExclusions, ...item.kept.keys];
+    final root = item.allowedRoot ?? item.path;
+    final cutoff = cutoffFor(result.rule.olderThanDays);
+    final contentsOnly =
+        path == item.path && result.rule.type == RuleType.folderContents;
+    return Isolate.run(
+      () => contentsOnly
+          ? deleteContents(
+              path,
+              cutoff: cutoff,
+              protectedPaths: protected,
+              caseInsensitive: ci,
+              excludedPaths: skip,
+            )
+          : deleteTree(
+              path,
+              allowedRoot: root,
+              protectedPaths: protected,
+              caseInsensitive: ci,
+              excludedPaths: skip,
+            ),
+    );
   }
 }

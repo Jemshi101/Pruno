@@ -40,6 +40,9 @@ class Units {
   static const double kActionColumnWidth = 110;
   static const double kThresholdLabelWidth = 60;
   static const double kResultIndent = 56;
+  static const double kEntryIndent = 24;
+  static const double kEntryIconSlot = 40;
+  static const int kEntriesShown = 100;
 }
 
 class AppIcons {

@@ -165,12 +165,31 @@ class ScanItem {
     this.note,
     this.selected = true,
     this.allowedRoot,
+    this.lastModified,
   });
 
   final String path;
-  final int sizeBytes;
+
+  /// Shrinks when parts are deleted one by one.
+  int sizeBytes;
   final String? note;
   bool selected;
+
+  /// When the most recently changed file inside was changed.
+  final DateTime? lastModified;
+
+  /// Files and folders inside [path] the user chose to keep, with their
+  /// sizes. The cleaner leaves them, and everything in them, alone.
+  final Map<String, int> kept = {};
+
+  int get selectedBytes {
+    if (!selected) return 0;
+    final keptBytes = kept.values.fold(0, (s, b) => s + b);
+    return keptBytes >= sizeBytes ? 0 : sizeBytes - keptBytes;
+  }
+
+  /// Selected, but with some parts kept.
+  bool get isPartlySelected => selected && kept.isNotEmpty;
 
   /// Deletion of [path] is only allowed inside this root (safety guard).
   final String? allowedRoot;
@@ -199,9 +218,8 @@ class RuleResult {
   bool selected;
 
   int get totalBytes => items.fold(0, (s, i) => s + i.sizeBytes);
-  int get selectedBytes => selected
-      ? items.where((i) => i.selected).fold(0, (s, i) => s + i.sizeBytes)
-      : 0;
+  int get selectedBytes =>
+      selected ? items.fold(0, (s, i) => s + i.selectedBytes) : 0;
   bool get canClean => blockedReason == null;
 }
 
