@@ -44,24 +44,24 @@ class SettingsRepository {
   }
 
   Future<List<String>> addExclusion(String path) async {
-    final list = await settingsStore.exclusions();
-    if (list.contains(path)) return list;
-    final next = [...list, path];
-    await _save(next);
-    activityLog.add('Excluded from cleaning and moving: $path');
+    var added = false;
+    final next = await settingsStore.updateExclusions((list) {
+      if (list.contains(path)) return list;
+      added = true;
+      return [...list, path];
+    });
+    _apply(next);
+    if (added) activityLog.add('Excluded from cleaning and moving: $path');
     return next;
   }
 
   Future<List<String>> removeExclusion(String path) async {
-    final next = [...await settingsStore.exclusions()]..remove(path);
-    await _save(next);
+    final next = await settingsStore.updateExclusions(
+      (list) => list..remove(path),
+    );
+    _apply(next);
     activityLog.add('No longer excluded: $path');
     return next;
-  }
-
-  Future<void> _save(List<String> list) async {
-    await settingsStore.setExclusions(list);
-    _apply(list);
   }
 
   void _apply(List<String> list) => platformService.userExclusions

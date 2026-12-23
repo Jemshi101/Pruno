@@ -13,6 +13,26 @@ class SettingsStore {
   SettingsStore({Directory? directory}) : _dir = directory;
   Directory? _dir;
 
+  /// Changes run one at a time, so two changes made together can't
+  /// overwrite each other or race on the temp file.
+  Future<void> _lock = Future.value();
+
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final result = _lock.then((_) => action());
+    _lock = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  /// Reads [name], lets [change] edit it, and writes it back, all in one
+  /// step that no other change can interleave with.
+  Future<T> _update<T>(String name, T Function(Map<String, dynamic>) change) =>
+      _serialized(() async {
+        final data = await _read(name);
+        final result = change(data);
+        await _write(name, data);
+        return result;
+      });
+
   Future<Directory> _directory() async =>
       _dir ??= await getApplicationSupportDirectory();
 
@@ -43,44 +63,46 @@ class SettingsStore {
   Future<String?> targetRoot() async =>
       (await _read('settings.json'))['targetRoot'] as String?;
 
-  Future<void> setTargetRoot(String? root) async {
-    final data = await _read('settings.json');
-    data['targetRoot'] = root;
-    await _write('settings.json', data);
-  }
+  Future<void> setTargetRoot(String? root) =>
+      _update('settings.json', (data) => data['targetRoot'] = root);
 
   Future<AutomationSettings> automation() async => AutomationSettings.fromJson(
     (await _read('settings.json'))['automation'] as Map<String, dynamic>? ??
         const {},
   );
 
-  Future<void> setAutomation(AutomationSettings value) async {
-    final data = await _read('settings.json');
-    data['automation'] = value.toJson();
-    await _write('settings.json', data);
-  }
+  Future<void> setAutomation(AutomationSettings value) =>
+      _update('settings.json', (data) => data['automation'] = value.toJson());
 
   /// Folders the user never wants cleaned or moved.
   Future<List<String>> exclusions() async =>
       ((await _read('settings.json'))['exclusions'] as List? ?? const [])
           .cast<String>();
 
-  Future<void> setExclusions(List<String> paths) async {
-    final data = await _read('settings.json');
-    data['exclusions'] = paths;
-    await _write('settings.json', data);
-  }
+  Future<void> setExclusions(List<String> paths) =>
+      updateExclusions((_) => paths);
+
+  /// Replaces the exclusions with what [change] makes of the stored list,
+  /// in one step, and returns the new list.
+  Future<List<String>> updateExclusions(
+    List<String> Function(List<String> current) change,
+  ) => _update('settings.json', (data) {
+    final next = change(
+      (data['exclusions'] as List? ?? const []).cast<String>().toList(),
+    );
+    data['exclusions'] = next;
+    return next;
+  });
 
   Future<DateTime?> lastLowSpaceAlert() async {
     final v = (await _read('settings.json'))['lastLowSpaceAlert'] as String?;
     return v == null ? null : DateTime.tryParse(v);
   }
 
-  Future<void> setLastLowSpaceAlert(DateTime time) async {
-    final data = await _read('settings.json');
-    data['lastLowSpaceAlert'] = time.toIso8601String();
-    await _write('settings.json', data);
-  }
+  Future<void> setLastLowSpaceAlert(DateTime time) => _update(
+    'settings.json',
+    (data) => data['lastLowSpaceAlert'] = time.toIso8601String(),
+  );
 
   Future<List<RelocationRecord>> relocations() async {
     final data = await _read('relocations.json');
@@ -90,10 +112,11 @@ class SettingsStore {
     ];
   }
 
-  Future<void> saveRelocations(List<RelocationRecord> records) =>
-      _write('relocations.json', {
-        'records': [for (final r in records) r.toJson()],
-      });
+  Future<void> saveRelocations(List<RelocationRecord> records) => _serialized(
+    () => _write('relocations.json', {
+      'records': [for (final r in records) r.toJson()],
+    }),
+  );
 }
 
 enum CleanFrequency { daily, weekly }
