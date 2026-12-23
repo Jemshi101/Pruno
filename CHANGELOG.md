@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-23
+
 ### Added
 
 - **Links: open a folder or file from another place.** A new Links page makes a link you choose: pick what the link opens (a folder or a file) and where the link goes. Several repositories can share one folder this way, for example a common SDK, models or assets folder.
@@ -81,7 +83,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Jemshi101/Pruno/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Jemshi101/Pruno/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Jemshi101/Pruno/compare/v1.0.1...v1.0.2
