@@ -18,6 +18,8 @@ class ExploreState extends BaseBlocState {
     this.largestSort = EntrySort.size,
     this.largestByFolder = true,
     this.openFolders = const {},
+    this.duplicatesSort = EntrySort.size,
+    this.closedGroups = const {},
   });
 
   final String? root;
@@ -46,6 +48,12 @@ class ExploreState extends BaseBlocState {
   /// Folders opened in the grouped largest-files list.
   final Set<String> openFolders;
 
+  /// Order of the duplicate groups.
+  final EntrySort duplicatesSort;
+
+  /// Duplicate groups shown closed, by [DuplicateGroup.key].
+  final Set<String> closedGroups;
+
   /// A fresh state for [root] that keeps how the user likes lists shown.
   ExploreState restartedAt(
     String? root, {
@@ -57,6 +65,7 @@ class ExploreState extends BaseBlocState {
     duplicates: duplicates,
     largestSort: largestSort,
     largestByFolder: largestByFolder,
+    duplicatesSort: duplicatesSort,
   );
 
   bool get busy => analyzing || findingDuplicates;
@@ -89,6 +98,8 @@ class ExploreState extends BaseBlocState {
     EntrySort? largestSort,
     bool? largestByFolder,
     Set<String>? openFolders,
+    EntrySort? duplicatesSort,
+    Set<String>? closedGroups,
   }) {
     return ExploreState(
       root: root ?? this.root,
@@ -104,6 +115,8 @@ class ExploreState extends BaseBlocState {
       largestSort: largestSort ?? this.largestSort,
       largestByFolder: largestByFolder ?? this.largestByFolder,
       openFolders: openFolders ?? this.openFolders,
+      duplicatesSort: duplicatesSort ?? this.duplicatesSort,
+      closedGroups: closedGroups ?? this.closedGroups,
     );
   }
 }

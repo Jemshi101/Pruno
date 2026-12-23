@@ -235,4 +235,146 @@ void main() {
     expect(find.text('build.zip'), findsOneWidget);
     expect(find.text('setup.iso'), findsNothing);
   });
+
+  testWidgets('duplicates: tick a group, move one copy, keep the oldest of '
+      'a group, and never move files ticked in another tab', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    final tmp = Directory.systemTemp
+        .createTempSync('pruno_dupes')
+        .resolveSymbolicLinksSync();
+    addTearDown(() => Directory(tmp).deleteSync(recursive: true));
+    File write(String rel, int bytes, int fill, DateTime modified) =>
+        File(p.normalize(p.join(tmp, rel)))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(List.filled(bytes, fill))
+          ..setLastModifiedSync(modified);
+    // Three copies of a photo, oldest in Photos. (Not 'Pictures': on macOS
+    // the duplicate search skips the Photos library folders.)
+    final photo = write('Photos/photo.jpg', 2 << 20, 1, DateTime(2022, 5, 2));
+    final copyA = write(
+      'Downloads/photo.jpg',
+      2 << 20,
+      1,
+      DateTime(2025, 1, 2),
+    );
+    final copyB = write('Desktop/photo.jpg', 2 << 20, 1, DateTime(2026, 2, 2));
+    // Two copies of a driver; the oldest sits in a protected folder.
+    final sysDriver = write(
+      'system/driver.cab',
+      3 << 20,
+      2,
+      DateTime(2021, 3, 3),
+    );
+    final driverCopy = write(
+      'Downloads/driver.cab',
+      3 << 20,
+      2,
+      DateTime(2026, 3, 3),
+    );
+    // A big unique file to tick in Largest files.
+    final big = write('Videos/big.mkv', 11 << 20, 3, DateTime(2024, 4, 4));
+
+    final platform = FakePlatform(tmp);
+    await pumpPruno(
+      tester,
+      platform: platform,
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+    );
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Analyze'));
+    await settleExplore(tester);
+
+    Finder rowOf(String text) =>
+        find.ancestor(of: find.text(text), matching: find.byType(Row)).first;
+    Future<void> confirmTrash() async {
+      await tester.runAsync(() async {
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+    }
+
+    // Tick a big file in Largest files (flat list).
+    await tester.tap(find.text('Largest files'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All files'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: rowOf('big.mkv'), matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Duplicates'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Find duplicates'));
+    await settleExplore(tester);
+    expect(find.text('photo.jpg'), findsOneWidget); // the group row
+    expect(find.text(photo.path), findsOneWidget);
+    expect(find.textContaining('oldest copy ·'), findsNWidgets(2));
+    expect(find.text('Tick files to remove them'), findsOneWidget);
+
+    // Ticking the group selects every copy but the oldest.
+    await tester.tap(
+      find.descendant(of: rowOf('photo.jpg'), matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected · 4.0 MB'), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    // One copy from its own row.
+    await tester.tap(
+      find.descendant(
+        of: rowOf(copyB.path),
+        matching: find.byTooltip('Move to Recycle Bin'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await confirmTrash();
+    await settleUntil(tester, () => !copyB.existsSync());
+    expect(platform.trashed, [copyB.path]);
+
+    // The driver group keeps the protected copy, though it is the oldest.
+    await tester.tap(
+      find.descendant(
+        of: rowOf('driver.cab'),
+        matching: find.byTooltip(
+          'Keep the oldest copy, move the others to the Recycle Bin',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('This copy stays: ${sysDriver.path}'),
+      findsOneWidget,
+    );
+    await confirmTrash();
+    await settleUntil(tester, () => !driverCopy.existsSync());
+    expect(sysDriver.existsSync(), isTrue);
+    expect(find.text('driver.cab'), findsNothing); // no duplicates left
+
+    // The bar moves only ticked copies, not the file ticked in Largest.
+    await tester.tap(
+      find.descendant(of: rowOf(copyA.path), matching: find.byType(Checkbox)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected · 2.0 MB'), findsOneWidget);
+    // Let the queued "Moved" messages close; they cover the bar.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(FilledButton, 'Move to Recycle Bin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move photo.jpg to the Recycle Bin?'), findsOneWidget);
+    await confirmTrash();
+    await settleUntil(tester, () => !copyA.existsSync());
+    expect(big.existsSync(), isTrue);
+    expect(photo.existsSync(), isTrue);
+    expect(platform.trashed, [copyB.path, driverCopy.path, copyA.path]);
+  });
 }

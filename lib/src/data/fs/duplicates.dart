@@ -20,6 +20,9 @@ class DuplicateGroup {
 
   /// Space freed by keeping one copy.
   int get wastedBytes => size * (files.length - 1);
+
+  /// Identifies the group in lists: its oldest copy's path.
+  String get key => files.first.path;
 }
 
 class FileEntryLite {

@@ -53,6 +53,7 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
           clearDuplicates: true,
           clearError: true,
           selected: const {},
+          closedGroups: const {},
         ),
       );
       try {
@@ -100,6 +101,14 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
       final open = {...state.openFolders};
       if (!open.remove(event.folder)) open.add(event.folder);
       emit(state.copyWith(openFolders: open));
+    });
+    on<SetDuplicatesSort>(
+      (event, emit) => emit(state.copyWith(duplicatesSort: event.sort)),
+    );
+    on<ToggleDuplicateGroup>((event, emit) {
+      final closed = {...state.closedGroups};
+      if (!closed.remove(event.key)) closed.add(event.key);
+      emit(state.copyWith(closedGroups: closed));
     });
     on<ClearFileSelection>(
       (event, emit) => emit(state.copyWith(selected: const {})),

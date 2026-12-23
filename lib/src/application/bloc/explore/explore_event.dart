@@ -74,3 +74,16 @@ class ToggleLargestFolder extends ExploreEvent {
 
   final String folder;
 }
+
+class SetDuplicatesSort extends ExploreEvent {
+  SetDuplicatesSort(this.sort);
+
+  final EntrySort sort;
+}
+
+/// Opens or closes a duplicate group, by its key.
+class ToggleDuplicateGroup extends ExploreEvent {
+  ToggleDuplicateGroup(this.key);
+
+  final String key;
+}

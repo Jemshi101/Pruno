@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Explore → Duplicates: the same detailed list.** Each group of identical files is a row showing its copies, size each and the space the extra copies take. Open or close a group with the arrow. Every copy shows its full path, when it last changed and which one is the oldest copy.
+- **Tick a group** to select every copy except the one that stays (the oldest, or a copy in a protected location if there is one). A partly ticked group shows a dash.
+- **A Recycle Bin button on every row.** A copy's row moves that copy; a group's row keeps one copy and moves the others, and the confirmation names the copy that stays. Each asks first.
+- **Sort duplicates by size or by oldest change.**
+
+### Fixed
+
+- **Explore:** files ticked in Largest files are no longer moved to the Recycle Bin when you press Move to Recycle Bin on the Duplicates tab. Each tab now moves only what is ticked in its own list.
+- **Explore → Duplicates:** the header no longer runs off the edge in smaller windows; it now uses two rows.
+
 ## [1.0.3] - 2026-12-23
 
 ### Added

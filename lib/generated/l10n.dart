@@ -2188,6 +2188,46 @@ class S {
       args: [folder],
     );
   }
+
+  /// `{copies} copies · {size} each`
+  String labelCopiesEach(int copies, Object size) {
+    return Intl.message(
+      '$copies copies · $size each',
+      name: 'labelCopiesEach',
+      desc: '',
+      args: [copies, size],
+    );
+  }
+
+  /// `oldest copy`
+  String get labelOldestCopy {
+    return Intl.message(
+      'oldest copy',
+      name: 'labelOldestCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep the oldest copy, move the others to the Recycle Bin`
+  String get btnKeepOldestMoveRest {
+    return Intl.message(
+      'Keep the oldest copy, move the others to the Recycle Bin',
+      name: 'btnKeepOldestMoveRest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This copy stays: {path}`
+  String messageKeepsCopy(Object path) {
+    return Intl.message(
+      'This copy stays: $path',
+      name: 'messageKeepsCopy',
+      desc: '',
+      args: [path],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

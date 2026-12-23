@@ -645,6 +645,7 @@ class _ExploreState extends BaseState<ExplorePage> {
     String? tooltip,
     required String sizeText,
     required String path,
+    String? trashTooltip,
     required VoidCallback? onTrash,
   }) {
     return Padding(
@@ -684,7 +685,7 @@ class _ExploreState extends BaseState<ExplorePage> {
           ),
           _getRevealButton(context, path),
           IconButton(
-            tooltip: S.of(context).btnMoveToRecycleBin,
+            tooltip: trashTooltip ?? S.of(context).btnMoveToRecycleBin,
             icon: Icon(
               Icons.delete_outline,
               size: Units.kAppIconSizeSmall,
@@ -758,16 +759,12 @@ class _ExploreState extends BaseState<ExplorePage> {
             : _getFindDuplicatesButton(context, state),
       );
     }
-    final visible = [
+    final visible = _sortedGroups(state, [
       for (final g in groups)
-        if (g.files.where((f) => !state.removed.contains(f.path)).length > 1) g,
-    ];
-    final selectedFiles = [
-      for (final g in visible)
-        for (final f in g.files)
-          if (state.selected.contains(f.path)) g.size,
-    ];
-    final selectedBytes = selectedFiles.fold(0, (sum, x) => sum + x);
+        if (_remaining(state, g).length > 1) g,
+    ]);
+    final selected = _selectedCopies(state, visible);
+    final selectedBytes = selected.fold(0, (sum, x) => sum + x.size);
     return Column(
       children: [
         _getDuplicatesHeader(context, state, visible),
@@ -781,19 +778,49 @@ class _ExploreState extends BaseState<ExplorePage> {
               : ListView(
                   children: [
                     for (final g in visible)
-                      _getDuplicateGroup(context, state, g),
+                      ..._getDuplicateGroup(context, state, g),
                   ],
                 ),
         ),
         _getTrashBar(
           context,
-          count: selectedFiles.length,
+          count: selected.length,
           bytes: selectedBytes,
-          onTrash: () => _trashDuplicates(state, selectedBytes),
+          onTrash: () => _trashDuplicates(state, selected, selectedBytes),
         ),
       ],
     );
   }
+
+  /// Copies of [g] not yet moved to the Recycle Bin, oldest first.
+  List<FileEntryLite> _remaining(ExploreState state, DuplicateGroup g) => [
+    for (final f in g.files)
+      if (!state.removed.contains(f.path)) f,
+  ];
+
+  /// Ticked copies in the duplicate groups (not files ticked in another
+  /// tab), with their group's file size.
+  List<({String path, int size})> _selectedCopies(
+    ExploreState state,
+    List<DuplicateGroup> groups,
+  ) => [
+    for (final g in groups)
+      for (final f in _remaining(state, g))
+        if (state.selected.contains(f.path)) (path: f.path, size: g.size),
+  ];
+
+  List<DuplicateGroup> _sortedGroups(
+    ExploreState state,
+    List<DuplicateGroup> groups,
+  ) => switch (state.duplicatesSort) {
+    EntrySort.size =>
+      groups..sort((a, b) => b.wastedBytes.compareTo(a.wastedBytes)),
+    EntrySort.changed =>
+      groups..sort(
+        (a, b) =>
+            compareOldestFirst(a.files.first.modified, b.files.first.modified),
+      ),
+  };
 
   Widget _getFindDuplicatesButton(BuildContext context, ExploreState state) {
     final s = S.of(context);
@@ -814,110 +841,167 @@ class _ExploreState extends BaseState<ExplorePage> {
     List<DuplicateGroup> visible,
   ) {
     final s = S.of(context);
-    final wasted = visible.fold(0, (sum, g) => sum + g.wastedBytes);
+    final wasted = visible.fold(
+      0,
+      (sum, g) => sum + g.size * (_remaining(state, g).length - 1),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Units.kMPadding),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: Text(
-              s.labelDuplicateSummary(visible.length, formatBytes(wasted)),
-              style: TextStyles.titleMedium(context),
-            ),
-          ),
-          OutlinedButton(
-            onPressed: visible.isEmpty
-                ? null
-                : () => _bloc.add(SelectAllButOldest()),
-            child: Text(s.btnSelectAllButOldest),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.labelDuplicateSummary(visible.length, formatBytes(wasted)),
+                  style: TextStyles.titleMedium(context),
+                ),
+              ),
+              _getFindDuplicatesButton(context, state),
+            ],
           ),
           Padding(
-            padding: const EdgeInsets.only(left: Units.kSPadding),
-            child: _getFindDuplicatesButton(context, state),
+            padding: const EdgeInsets.only(top: Units.kSPadding),
+            child: Row(
+              children: [
+                OutlinedButton(
+                  onPressed: visible.isEmpty
+                      ? null
+                      : () => _bloc.add(SelectAllButOldest()),
+                  child: Text(s.btnSelectAllButOldest),
+                ),
+                const Spacer(),
+                SortPicker(
+                  value: state.duplicatesSort,
+                  onChanged: (v) => _bloc.add(SetDuplicatesSort(v)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _getDuplicateGroup(
+  List<Widget> _getDuplicateGroup(
     BuildContext context,
     ExploreState state,
     DuplicateGroup g,
   ) {
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: Units.kXSPadding),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Units.kTileBorderRadius),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    final remaining = _remaining(state, g);
+    return [
+      _getDuplicateGroupRow(context, state, g, remaining),
+      if (!state.closedGroups.contains(g.key))
+        for (final (i, f) in remaining.indexed)
+          _getDuplicateFileRow(context, state, g, f, isOldest: i == 0),
+    ];
+  }
+
+  /// The group: ticking it selects every copy but the one kept; its button
+  /// keeps that copy and moves the others.
+  Widget _getDuplicateGroupRow(
+    BuildContext context,
+    ExploreState state,
+    DuplicateGroup g,
+    List<FileEntryLite> remaining,
+  ) {
+    final s = S.of(context);
+    final keep = _copyToKeep(remaining);
+    final others = [
+      for (final f in remaining)
+        if (f != keep && _bloc.isDeletable(f.path)) f.path,
+    ];
+    final ticked = remaining
+        .where((f) => state.selected.contains(f.path))
+        .length;
+    final wasted = g.size * (remaining.length - 1);
+    final open = !state.closedGroups.contains(g.key);
+    return _getFileListRow(
+      context,
+      indent: 0,
+      leading: IconButton(
+        tooltip: open ? s.btnHideContents : s.btnShowContents,
+        icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+        onPressed: () => _bloc.add(ToggleDuplicateGroup(g.key)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Units.kStandardPadding,
-              Units.kMPadding,
-              Units.kStandardPadding,
-              Units.kXSPadding,
+      check: ticked == 0
+          ? false
+          : ticked >= remaining.length - 1
+          ? true
+          : null,
+      onChecked: others.isEmpty
+          ? null
+          : (v) => _bloc.add(
+              v
+                  ? ToggleFiles(others, true)
+                  : ToggleFiles([for (final f in remaining) f.path], false),
             ),
-            child: Text(
-              S
-                  .of(context)
-                  .labelDuplicateGroup(
-                    p.basename(g.files.first.path),
-                    g.files.length,
-                    formatBytes(g.size),
-                  ),
-              style: TextStyles.titleSmall(context),
+      title: p.basename(g.files.first.path),
+      subtitle: [
+        s.labelCopiesEach(remaining.length, formatBytes(g.size)),
+        changedAgo(context, remaining.first.modified),
+      ].join(' · '),
+      sizeText: ticked == 0 || ticked * g.size == wasted
+          ? formatBytes(wasted)
+          : s.labelSizeOf(formatBytes(ticked * g.size), formatBytes(wasted)),
+      path: keep.path,
+      trashTooltip: s.btnKeepOldestMoveRest,
+      onTrash: others.isEmpty
+          ? null
+          : () => _confirmAndTrash(
+              others,
+              g.size * others.length,
+              extra: s.messageKeepsCopy(keep.path),
             ),
-          ),
-          for (final (i, f) in g.files.indexed)
-            if (!state.removed.contains(f.path))
-              _getDuplicateTile(context, state, f, isOldest: i == 0),
-        ],
-      ),
     );
   }
 
-  Widget _getDuplicateTile(
+  /// The copy a group keeps: the oldest one that can't be moved, else the
+  /// oldest.
+  FileEntryLite _copyToKeep(List<FileEntryLite> remaining) =>
+      remaining.where((f) => !_bloc.isDeletable(f.path)).firstOrNull ??
+      remaining.first;
+
+  Widget _getDuplicateFileRow(
     BuildContext context,
     ExploreState state,
+    DuplicateGroup g,
     FileEntryLite f, {
     required bool isOldest,
   }) {
     final s = S.of(context);
-    final date = f.modified.toDateTimeString();
-    return CheckboxListTile(
-      dense: true,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: state.selected.contains(f.path),
-      onChanged: _bloc.isDeletable(f.path)
-          ? (v) => _bloc.add(ToggleFile(f.path, v ?? false))
-          : null,
-      title: Text(
-        f.path,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyles.bodySmall(context),
-      ),
-      subtitle: Text(
-        isOldest ? s.labelOldestModified(date) : s.labelModified(date),
-        style: TextStyles.labelSmall(context),
-      ),
-      secondary: _getRevealButton(context, f.path),
+    final deletable = _bloc.isDeletable(f.path);
+    return _getFileListRow(
+      context,
+      indent: 1,
+      leading: const SizedBox(width: Units.kEntryIconSlot),
+      check: state.selected.contains(f.path),
+      onChecked: deletable ? (v) => _bloc.add(ToggleFile(f.path, v)) : null,
+      title: f.path,
+      subtitle: [
+        if (isOldest) s.labelOldestCopy,
+        changedAgo(context, f.modified),
+        if (!deletable) s.labelProtected,
+      ].join(' · '),
+      tooltip: '${f.path}\n${s.hintLastChanged(f.modified.toDateTimeString())}',
+      sizeText: formatBytes(g.size),
+      path: f.path,
+      onTrash: deletable ? () => _confirmAndTrash([f.path], g.size) : null,
     );
   }
 
-  Future<void> _trashDuplicates(ExploreState state, int selectedBytes) async {
+  Future<void> _trashDuplicates(
+    ExploreState state,
+    List<({String path, int size})> selected,
+    int selectedBytes,
+  ) async {
     final noneLeft = state.groupsWithNoCopyLeft;
     if (noneLeft.isNotEmpty) {
       final name = p.basename(noneLeft.first.files.first.path);
       showShortMessage(S.of(context).errKeepOneCopy(name));
       return;
     }
-    await _confirmAndTrash(state.selected.toList(), selectedBytes);
+    await _confirmAndTrash([for (final x in selected) x.path], selectedBytes);
   }
 }
 

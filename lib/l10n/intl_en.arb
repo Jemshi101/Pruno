@@ -664,5 +664,22 @@
     "placeholders": {
       "folder": {}
     }
+  },
+  "labelCopiesEach": "{copies} copies · {size} each",
+  "@labelCopiesEach": {
+    "placeholders": {
+      "copies": {
+        "type": "int"
+      },
+      "size": {}
+    }
+  },
+  "labelOldestCopy": "oldest copy",
+  "btnKeepOldestMoveRest": "Keep the oldest copy, move the others to the Recycle Bin",
+  "messageKeepsCopy": "This copy stays: {path}",
+  "@messageKeepsCopy": {
+    "placeholders": {
+      "path": {}
+    }
   }
 }

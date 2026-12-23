@@ -162,4 +162,26 @@ void main() {
     expect(bloc.state.largestSort, EntrySort.changed);
     expect(bloc.state.largestByFolder, isFalse);
   });
+
+  test('duplicate groups open and close, and a new search opens them '
+      'all again', () async {
+    space.duplicates = [group];
+    bloc
+      ..add(SetExploreRoot('/sys'))
+      ..add(ToggleDuplicateGroup(group.key));
+    await settle();
+    expect(bloc.state.closedGroups, {'/sys/a/photo.jpg'});
+
+    bloc.add(FindDuplicates());
+    await settle();
+    expect(bloc.state.closedGroups, isEmpty);
+  });
+
+  test('the duplicates sort is kept across a new root', () async {
+    bloc
+      ..add(SetDuplicatesSort(EntrySort.changed))
+      ..add(SetExploreRoot('/data'));
+    await settle();
+    expect(bloc.state.duplicatesSort, EntrySort.changed);
+  });
 }
