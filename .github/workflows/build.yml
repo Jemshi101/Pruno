@@ -52,6 +52,31 @@ jobs:
           $v = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           "version=$v" >> $env:GITHUB_OUTPUT
 
+      # A release's notes are its section of CHANGELOG.md. Checked before the
+      # installer is built, so a tag without notes fails early.
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          if ("${{ github.ref_name }}" -ne "v$v") {
+            throw "Tag ${{ github.ref_name }} does not match pubspec version $v"
+          }
+          $notes = @(); $inside = $false
+          foreach ($line in Get-Content CHANGELOG.md) {
+            # A new section, or the link list at the end, ends the notes.
+            if ($line -match '^## \[' -or $line -match '^\[[^\]]+\]: ') {
+              if ($inside) { break }
+              $inside = $line -match ('^## \[' + [regex]::Escape($v) + '\]')
+              continue
+            }
+            if ($inside) { $notes += $line }
+          }
+          $text = ($notes -join "`n").Trim()
+          if (-not $text) { throw "CHANGELOG.md has no notes for $v" }
+          New-Item -ItemType Directory -Force build | Out-Null
+          $text | Set-Content -Encoding utf8 build/release-notes.md
+
       - name: Build installer
         shell: pwsh
         run: |
@@ -72,4 +97,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: build/installer/*.exe
-          generate_release_notes: true
+          body_path: build/release-notes.md
