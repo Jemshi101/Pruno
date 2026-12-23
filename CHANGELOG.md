@@ -1,11 +1,8 @@
 # Changelog
 
-What changed in each Pruno release. The newest release comes first.
-Download the installer for any release from the
-[Releases page](https://github.com/Jemshi101/Pruno/releases).
+What changed in each Pruno release. The newest release comes first. Download the installer for any release from the [Releases page](https://github.com/Jemshi101/Pruno/releases).
 
-The format follows [Keep a Changelog](https://keepachangelog.com/), and
-versions follow [Semantic Versioning](https://semver.org/).
+The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -13,43 +10,26 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Clean up: choose exactly what goes.** Open any cache folder with the
-  arrow and go down level by level, for example into
-  `.gradle\caches\modules-2`. Every file and folder shows its size, its
-  file count and when it last changed.
-- **Keep what you need.** Untick any file or folder inside a cache to keep
-  it. Cleaning leaves kept parts alone. Folders and caches that are partly
-  ticked show a dash and the size that will be freed, such as
-  "5.3 MB of 6.7 MB".
-- **Delete single entries.** Every folder and file row has its own delete
-  button. It asks first, showing the name, size, full path and the cache's
-  warning (such as "Close Android Studio first"). These deletes are
-  permanent: they skip the Recycle Bin and the dry-run switch.
+- **Clean up: choose exactly what goes.** Open any cache folder with the arrow and go down level by level, for example into `.gradle\caches\modules-2`. Every file and folder shows its size, its file count and when it last changed.
+- **Keep what you need.** Untick any file or folder inside a cache to keep it. Cleaning leaves kept parts alone. Folders and caches that are partly ticked show a dash and the size that will be freed, such as "5.3 MB of 6.7 MB".
+- **Delete single entries.** Every folder and file row has its own delete button. It asks first, showing the name, size, full path and the cache's warning (such as "Close Android Studio first"). These deletes are permanent: they skip the Recycle Bin and the dry-run switch.
 - **Sort by size or by oldest change**, to bring stale versions to the top.
-- **Last changed dates** on every cleanup item, such as
-  "Changed 3 months ago". Hover a row for the exact date and time.
+- **Last changed dates** on every cleanup item, such as "Changed 3 months ago". Hover a row for the exact date and time.
 
 ### Fixed
 
-- **Explore:** the folder path above the space map no longer gets cut off
-  when you go deep into folders. It wraps onto more lines; a single very
-  long folder name is shortened, with the full path on hover.
-- **Settings:** two changes saved at the same moment, such as two quick
-  "Add folder" clicks under Exclusions, no longer overwrite each other or
-  fail with a file error.
+- **Explore:** the folder path above the space map no longer gets cut off when you go deep into folders. It wraps onto more lines; a single very long folder name is shortened, with the full path on hover.
+- **Settings:** two changes saved at the same moment, such as two quick "Add folder" clicks under Exclusions, no longer overwrite each other or fail with a file error.
 
 ## [1.0.1] - 2026-12-23
 
 ### Fixed
 
-- **Scheduled cleanup:** a scheduled run now finishes writing its activity
-  log before it exits, so its log entries are no longer lost.
+- **Scheduled cleanup:** a scheduled run now finishes writing its activity log before it exits, so its log entries are no longer lost.
 
 ### Changed
 
-- Pruno's code was reorganised internally (bloc architecture, all
-  on-screen text in one strings file, separate development and production
-  builds). Nothing should look or behave differently.
+- Pruno's code was reorganised internally (bloc architecture, all on-screen text in one strings file, separate development and production builds). Nothing should look or behave differently.
 
 ## [1.0.0] - 2026-12-21
 
@@ -57,35 +37,17 @@ The first release.
 
 ### Added
 
-- **Drives:** see every drive with its free space, whether it is an SSD or
-  a hard disk, and its health. Pick which drives to scan.
-- **Clean up:** find what can be removed on the drives you pick, grouped by
-  drive and category, each with a size and a risk label:
-  - Windows junk: temp files, crash dumps, error reports, Windows Update
-    downloads and the Delivery Optimization cache, plus (advanced, off by
-    default) turning off hibernation and old WinSxS components.
-  - Developer caches: npm, Yarn, pnpm, Flutter/Dart pub, Gradle, Maven,
-    NuGet, pip, Android, VS Code, JetBrains IDEs and more, found even when
-    an environment variable has moved them.
-  - Browser caches, the Recycle Bin, and leftover build folders
-    (`node_modules`, `build`, `.dart_tool`, ...) in old projects.
-  - Compacting WSL and Docker disk files, which grow but never shrink on
-    their own.
-- **Safe by default:** dry run is on until you switch it off, real cleans
-  ask first, protected folders (drive roots, Windows, Program Files, your
-  profile) are never touched, links are never followed, and every action is
-  written to the Activity log.
-- **Explore:** a space map of any drive or folder, the largest files, and
-  duplicate files, with everything removed going to the Recycle Bin.
-- **Relocate:** move developer caches to another drive the proper way, by
-  setting each tool's own environment variable, with a check after every
-  move and a one-click "Move back". Also move whole folders (leaving a link
-  behind) and WSL distributions, and find folders on the system drive that
-  have not changed in months.
-- **Settings:** scheduled cleanup (daily or weekly), a low disk space
-  alert, and exclusions: folders Pruno never cleans or moves.
-- **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs
-  without admin rights.
+- **Drives:** see every drive with its free space, whether it is an SSD or a hard disk, and its health. Pick which drives to scan.
+- **Clean up:** find what can be removed on the drives you pick, grouped by drive and category, each with a size and a risk label:
+  - Windows junk: temp files, crash dumps, error reports, Windows Update downloads and the Delivery Optimization cache, plus (advanced, off by default) turning off hibernation and old WinSxS components.
+  - Developer caches: npm, Yarn, pnpm, Flutter/Dart pub, Gradle, Maven, NuGet, pip, Android, VS Code, JetBrains IDEs and more, found even when an environment variable has moved them.
+  - Browser caches, the Recycle Bin, and leftover build folders (`node_modules`, `build`, `.dart_tool`, ...) in old projects.
+  - Compacting WSL and Docker disk files, which grow but never shrink on their own.
+- **Safe by default:** dry run is on until you switch it off, real cleans ask first, protected folders (drive roots, Windows, Program Files, your profile) are never touched, links are never followed, and every action is written to the Activity log.
+- **Explore:** a space map of any drive or folder, the largest files, and duplicate files, with everything removed going to the Recycle Bin.
+- **Relocate:** move developer caches to another drive the proper way, by setting each tool's own environment variable, with a check after every move and a one-click "Move back". Also move whole folders (leaving a link behind) and WSL distributions, and find folders on the system drive that have not changed in months.
+- **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
+- **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
 [Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.2...HEAD
 [1.0.2]: https://github.com/Jemshi101/Pruno/compare/v1.0.1...v1.0.2
