@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-29
+
 ### Added
 
 - **Explore: links from the right-click menu.** Right-click (or long-press) a folder or file in the space map and choose **Make a link to this…** to start a link that opens it, or **Replace with a link…** to put a link in its place. Pruno opens the Links page with that part filled in and tells you what to choose next. Protected locations can't be replaced.
@@ -87,7 +89,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Jemshi101/Pruno/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Jemshi101/Pruno/compare/v1.0.2...v1.0.3
