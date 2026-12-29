@@ -77,6 +77,13 @@ class _HomeState extends BaseState<HomePage> {
       }),
     );
     addSubscription(
+      linksBloc.eventStream.listen((event) {
+        if (event is LinkCreated && event.record.replaced) {
+          exploreBloc.add(PathsGone({event.record.link}));
+        }
+      }),
+    );
+    addSubscription(
       relocateBloc.eventStream.listen((event) {
         if (event is ProgramsRunning) _onProgramsRunning(event);
       }),

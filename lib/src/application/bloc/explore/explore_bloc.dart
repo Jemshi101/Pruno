@@ -1,9 +1,11 @@
+import 'package:path/path.dart' as p;
 import 'package:pruno/generated/l10n.dart';
 import 'package:pruno/src/application/bloc/explore/explore_event.dart';
 import 'package:pruno/src/application/bloc/explore/explore_state.dart';
 import 'package:pruno/src/application/core/base_bloc.dart';
 import 'package:pruno/src/data/drives/drive_repository.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
+import 'package:pruno/src/data/fs/space_analyzer.dart';
 import 'package:pruno/src/data/space/space_repository.dart';
 
 class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
@@ -124,18 +126,17 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
         ),
       );
     });
+    on<PathsGone>((event, emit) {
+      emit(_withoutPaths(event.paths));
+      driveRepository.refresh().ignore();
+    });
     on<TrashPaths>((event, emit) async {
       final result = await spaceRepository.trash(
         event.paths,
         await driveRepository.currentDrives(),
       );
       final moved = result.item1;
-      emit(
-        state.copyWith(
-          removed: {...state.removed, ...moved},
-          selected: state.selected.difference(moved),
-        ),
-      );
+      emit(_withoutPaths(moved));
       driveRepository.refresh().ignore();
       showMessage(
         result.item2 == 0
@@ -143,6 +144,54 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
             : S.current.messageTrashedPartly(moved.length, result.item2),
       );
     });
+  }
+
+  /// The state with [gone] taken out of the space map, the largest files
+  /// and the duplicates. The open folder stays open, or its nearest
+  /// remaining parent if it went too.
+  ExploreState _withoutPaths(Set<String> gone) {
+    if (gone.isEmpty) return state;
+    final ci = spaceRepository.caseInsensitivePaths;
+    String norm(String s) {
+      final n = p.normalize(s);
+      return ci ? n.toLowerCase() : n;
+    }
+
+    final targets = gone.map(norm).toSet();
+    bool isGone(String path) {
+      final n = norm(path);
+      return targets.any((t) => n == t || p.isWithin(t, n));
+    }
+
+    final goneFiles = {
+      ...gone,
+      for (final g in state.duplicates ?? const <DuplicateGroup>[])
+        for (final f in g.files)
+          if (isGone(f.path)) f.path,
+      for (final f in state.selected)
+        if (isGone(f)) f,
+    };
+    final report = state.report?.without(gone, caseInsensitive: ci);
+    var path = state.path;
+    if (report != null) {
+      final open = <FolderNode>[];
+      var node = report.root;
+      for (final step in state.path) {
+        final next = node.children
+            .where((c) => c.path == step.path)
+            .firstOrNull;
+        if (next == null) break;
+        open.add(next);
+        node = next;
+      }
+      path = open;
+    }
+    return state.copyWith(
+      report: report,
+      path: path,
+      removed: {...state.removed, ...goneFiles},
+      selected: state.selected.difference(goneFiles),
+    );
   }
 
   /// Whether [path] may be moved to the Recycle Bin.

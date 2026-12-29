@@ -478,9 +478,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "labelSelectedSize": m41,
     "labelSizeOf": m42,
     "labelSizeUnknown": MessageLookupByLibrary.simpleMessage("Unknown"),
-    "labelSizesChange": MessageLookupByLibrary.simpleMessage(
-      "Sizes change after Analyze again",
-    ),
     "labelSlowerOnHdd": MessageLookupByLibrary.simpleMessage("Slower on HDD"),
     "labelSort": MessageLookupByLibrary.simpleMessage("Sort by"),
     "labelSortChanged": MessageLookupByLibrary.simpleMessage(

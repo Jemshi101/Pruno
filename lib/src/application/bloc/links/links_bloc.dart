@@ -99,8 +99,14 @@ class LinksBloc extends BaseBloc<LinksEvent, LinksState, LinksUIEvent> {
     emit(state.copyWith(busy: true));
     try {
       final drives = await driveRepository.currentDrives();
-      await linkRepository.create(link, target, drives, hard: hard);
+      final record = await linkRepository.create(
+        link,
+        target,
+        drives,
+        hard: hard,
+      );
       showMessage(S.current.messageLinkCreated(link));
+      publish(LinkCreated(record));
       emit(await _withRecords(state.copyWith(busy: false)));
       await _recheck(emit);
     } on FileLinkNotAllowedException {
@@ -126,6 +132,14 @@ class LinksBloc extends BaseBloc<LinksEvent, LinksState, LinksUIEvent> {
 }
 
 class LinksUIEvent extends BaseUIEvent {}
+
+/// A link was made. If it [LinkRecord.replaced] something, that is gone
+/// from the space map.
+class LinkCreated extends LinksUIEvent {
+  LinkCreated(this.record);
+
+  final LinkRecord record;
+}
 
 /// Windows refused a file symbolic link; the page offers a hard link when
 /// [hardLinkPossible].

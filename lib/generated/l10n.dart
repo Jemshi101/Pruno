@@ -817,16 +817,6 @@ class S {
     return Intl.message('a drive', name: 'labelADrive', desc: '', args: []);
   }
 
-  /// `Sizes change after Analyze again`
-  String get labelSizesChange {
-    return Intl.message(
-      'Sizes change after Analyze again',
-      name: 'labelSizesChange',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Move to another drive…`
   String get btnMoveToAnotherDrive {
     return Intl.message(

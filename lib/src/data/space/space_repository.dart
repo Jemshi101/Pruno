@@ -49,6 +49,9 @@ class SpaceRepository {
     return groups;
   }
 
+  /// Whether paths compare without case (Windows).
+  bool get caseInsensitivePaths => platformService.caseInsensitivePaths;
+
   bool isUserDeletable(String path, List<DriveInfo> drives) =>
       platformService.isUserDeletable(path, drives);
 

@@ -421,6 +421,11 @@ void main() {
     await tester.tap(find.byType(TextButton).first); // the root crumb
     await tester.pumpAndSettle();
     await openMenu('app');
+    final before = blocOf<ExploreBloc>(tester).state;
+    final rootBefore = before.report!.root.size;
+    final sdkBefore = before.current!.children
+        .firstWhere((c) => c.name == 'sdk')
+        .size;
     await tester.tap(find.text('Replace with a link…'));
     await settleUntil(
       tester,
@@ -444,5 +449,15 @@ void main() {
     );
     expect(File(path('app/sdk/bin.dat')).existsSync(), isTrue);
     expect(platform.trashed, [path('app/sdk')]);
+
+    // The space map no longer counts the replaced folder, without
+    // analyzing again; the open folder stays open.
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    final explore = blocOf<ExploreBloc>(tester).state;
+    expect(explore.current?.name, 'app');
+    expect(explore.current?.size, 0);
+    expect(find.widgetWithText(ListTile, 'sdk'), findsNothing);
+    expect(explore.report!.root.size, rootBefore - sdkBefore);
   });
 }

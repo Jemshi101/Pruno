@@ -246,14 +246,6 @@ class _ExploreState extends BaseState<ExplorePage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: _getBreadcrumbs(context, state)),
-        if (state.removed.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(right: Units.kMPadding),
-            child: Text(
-              S.of(context).labelSizesChange,
-              style: TextStyles.labelSmall(context),
-            ),
-          ),
         _getAnalyzeButton(context, state),
       ],
     );

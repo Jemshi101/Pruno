@@ -52,6 +52,56 @@ class SpaceReport {
   final FolderNode root;
   final List<FileEntry> largestFiles;
   final int unreadableFolders;
+
+  /// The report with [gone] (and everything inside them) taken out, and
+  /// the sizes of every folder above them reduced to match. Folders with
+  /// nothing gone inside are kept as they are.
+  SpaceReport without(Set<String> gone, {bool caseInsensitive = false}) {
+    String norm(String s) {
+      final n = p.normalize(s);
+      return caseInsensitive ? n.toLowerCase() : n;
+    }
+
+    final targets = gone.map(norm).toSet();
+    bool isGone(String path) {
+      final n = norm(path);
+      return targets.any((t) => n == t || p.isWithin(t, n));
+    }
+
+    bool hasGoneInside(String path) {
+      final n = norm(path);
+      return targets.any((t) => p.isWithin(n, t));
+    }
+
+    FolderNode prune(FolderNode node) {
+      if (!node.isDir || !hasGoneInside(node.path)) return node;
+      final children = [
+        for (final c in node.children)
+          if (c.isOther || !isGone(c.path)) prune(c),
+      ]..sort((a, b) => b.size.compareTo(a.size));
+      final removed =
+          node.children.fold<int>(0, (sum, c) => sum + c.size) -
+          children.fold<int>(0, (sum, c) => sum + c.size);
+      return FolderNode(
+        path: node.path,
+        name: node.name,
+        size: node.size - removed,
+        isDir: true,
+        children: children,
+        otherCount: node.otherCount,
+        modified: node.modified,
+      );
+    }
+
+    return SpaceReport(
+      isGone(root.path) ? root : prune(root),
+      [
+        for (final f in largestFiles)
+          if (!isGone(f.path)) f,
+      ],
+      unreadableFolders,
+    );
+  }
 }
 
 /// Children smaller than this are grouped into "N smaller items".

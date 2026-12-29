@@ -17,6 +17,15 @@ class AnalyzeSpace extends ExploreEvent {}
 
 class FindDuplicates extends ExploreEvent {}
 
+/// Folders or files that are gone since the analysis (moved to the Recycle
+/// Bin, or replaced by a link): the space map drops them and its folder
+/// sizes shrink to match, without analyzing again.
+class PathsGone extends ExploreEvent {
+  PathsGone(this.paths);
+
+  final Set<String> paths;
+}
+
 class OpenFolder extends ExploreEvent {
   OpenFolder(this.node);
 

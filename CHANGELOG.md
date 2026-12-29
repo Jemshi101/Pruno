@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Fixed
+
+- **Explore: the space map updates after replacing a folder with a link.** The replaced folder disappears from the map, and the sizes of the folders above it shrink to match, without analyzing the drive again. The folder you had open stays open.
+- **Explore: folder sizes are now correct after moving something to the Recycle Bin.** Before, the item disappeared but the folders above it kept their old size, with a note that sizes would change. Large files and duplicates inside a removed folder now go from their lists too.
+
 ## [1.0.6] - 2026-12-29
 
 ### Added

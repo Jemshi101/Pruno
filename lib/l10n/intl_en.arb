@@ -223,7 +223,6 @@
     }
   },
   "labelADrive": "a drive",
-  "labelSizesChange": "Sizes change after Analyze again",
   "btnMoveToAnotherDrive": "Move to another drive…",
   "labelProtectedLocation": "Protected system location",
   "messageRunAnalyzeFirst": "Run Analyze on the Space map tab to list the largest files.",

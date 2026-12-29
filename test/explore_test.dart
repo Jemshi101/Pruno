@@ -145,4 +145,66 @@ void main() {
       );
     },
   );
+
+  test('a report without some paths shrinks every folder above them and '
+      'keeps the rest as it was', () {
+    FolderNode file(String path, int size) => FolderNode(
+      path: path,
+      name: p.basename(path),
+      size: size,
+      isDir: false,
+    );
+    final sdk = FolderNode(
+      path: '/r/app/sdk',
+      name: 'sdk',
+      size: 300,
+      isDir: true,
+      children: [file('/r/app/sdk/a.bin', 300)],
+    );
+    final app = FolderNode(
+      path: '/r/app',
+      name: 'app',
+      size: 350,
+      isDir: true,
+      children: [sdk, file('/r/app/main.dart', 50)],
+    );
+    final other = FolderNode(
+      path: '/r/docs',
+      name: 'docs',
+      size: 200,
+      isDir: true,
+      children: [file('/r/docs/x.pdf', 200)],
+    );
+    final report = SpaceReport(
+      FolderNode(
+        path: '/r',
+        name: 'r',
+        size: 550,
+        isDir: true,
+        children: [app, other],
+      ),
+      [
+        FileEntry('/r/app/sdk/a.bin', 300, DateTime(2020)),
+        FileEntry('/r/docs/x.pdf', 200, DateTime(2020)),
+      ],
+      0,
+    );
+
+    final after = report.without({'/r/app/sdk'});
+    expect(after.root.size, 250);
+    // Re-sorted: docs (200) is now bigger than app (50).
+    expect(after.root.children.map((c) => c.name), ['docs', 'app']);
+    final newApp = after.root.children.last;
+    expect(newApp.size, 50);
+    expect(newApp.children.map((c) => c.name), ['main.dart']);
+    expect(identical(after.root.children.first, other), isTrue);
+    expect(after.largestFiles.map((f) => f.path), ['/r/docs/x.pdf']);
+
+    // Case is ignored when asked (Windows).
+    expect(
+      report.without({'/R/APP/SDK'}, caseInsensitive: true).root.size,
+      250,
+    );
+    expect(report.without({'/R/APP/SDK'}).root.size, 550);
+  });
 }
