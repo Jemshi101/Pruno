@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-30
+
 ### Fixed
 
 - **Explore: the space map updates after replacing a folder with a link.** The replaced folder disappears from the map, and the sizes of the folders above it shrink to match, without analyzing the drive again. The folder you had open stays open.
@@ -94,7 +96,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Jemshi101/Pruno/compare/v1.0.3...v1.0.4
