@@ -620,7 +620,7 @@
   },
   "titleActivity": "Activity",
   "btnOpenLogFile": "Open log file",
-  "messageActivityIntro": "Every scan and cleanup is recorded here and in the log file.",
+  "messageActivityIntro": "Every scan, cleanup, move and link is recorded here and in the log file, including earlier sessions.",
   "messageNoActivity": "No activity yet.",
   "titleSettings": "Settings",
   "titleScheduledCleanup": "Scheduled cleanup",
@@ -1004,6 +1004,37 @@
       },
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "labelActivityAll": "All",
+  "labelActivityCleaning": "Cleaning",
+  "labelActivityRemoved": "Deleted and moved to the bin",
+  "labelActivityMoves": "Moves",
+  "labelActivityLinks": "Links",
+  "labelActivityAnalysis": "Analysis",
+  "labelActivitySettings": "Settings and schedule",
+  "labelActivityErrors": "Problems",
+  "labelActivityOther": "Other",
+  "labelToday": "Today",
+  "labelYesterday": "Yesterday",
+  "labelEntryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@labelEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelNewestFirst": "Newest first",
+  "labelOldestFirst": "Oldest first",
+  "hintSearchActivity": "Search activity",
+  "messageNoMatchingActivity": "No entries match.",
+  "messagePathGone": "{path} is no longer there.",
+  "@messagePathGone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
       }
     }
   }

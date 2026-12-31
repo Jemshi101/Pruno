@@ -14,6 +14,10 @@ class FakePlatform extends PosixPlatformService {
   FakePlatform(this.root);
   final String root;
   final trashed = <String>[];
+  final revealed = <String>[];
+
+  @override
+  Future<void> reveal(String path) async => revealed.add(path);
 
   @override
   Future<List<DriveInfo>> listDrives() async => [

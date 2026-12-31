@@ -147,6 +147,7 @@ Add folders Pruno must never touch. They and everything inside them are skipped 
 - A guard refuses to delete anything outside the rule's own folder, and anything that is (or contains) a drive root, Windows, Program Files, ProgramData, AppData or your profile folders
 - Files that are locked or in use are skipped and counted
 - Every action is logged (Activity tab → Open log file)
+  - The Activity page shows earlier sessions too, grouped by day, with filters by kind (cleaning, deleted and moved to the bin, moves, links, analysis, settings, problems), search, and newest or oldest first. Entries that name a folder or file can show it in the file manager.
 
 ## Architecture
 

@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
   - A folder's date is when the newest file inside it changed. Hovering shows the full path and the exact date.
   - Tick rows and move them to the Recycle Bin (Trash on macOS and Linux) together, or use the button on any row. Ticking a folder covers everything inside it; protected locations can't be ticked.
   - The map and the list now share the width equally, so names and dates fit.
+- **Activity is a detailed list.** Earlier sessions now load from the log file, not just what happened since Pruno opened.
+  - Entries are grouped by day ("Today", "Yesterday", then dates). The newest day starts open, the others closed, and a day with problems shows how many.
+  - Filter by kind: cleaning, deleted and moved to the bin, moves, links, analysis, settings and schedule, problems, each with a count. Search the text, and switch between newest and oldest first.
+  - Each entry has an icon for its kind. Entries that name a folder or file have a "Show in file manager" button, which says so if the item is no longer there.
 
 ## [1.1.2] - 2026-12-31
 

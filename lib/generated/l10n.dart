@@ -1896,10 +1896,10 @@ class S {
     );
   }
 
-  /// `Every scan and cleanup is recorded here and in the log file.`
+  /// `Every scan, cleanup, move and link is recorded here and in the log file, including earlier sessions.`
   String get messageActivityIntro {
     return Intl.message(
-      'Every scan and cleanup is recorded here and in the log file.',
+      'Every scan, cleanup, move and link is recorded here and in the log file, including earlier sessions.',
       name: 'messageActivityIntro',
       desc: '',
       args: [],
@@ -3012,6 +3012,168 @@ class S {
       name: 'messageDeleteGroup',
       desc: '',
       args: [size, count],
+    );
+  }
+
+  /// `All`
+  String get labelActivityAll {
+    return Intl.message('All', name: 'labelActivityAll', desc: '', args: []);
+  }
+
+  /// `Cleaning`
+  String get labelActivityCleaning {
+    return Intl.message(
+      'Cleaning',
+      name: 'labelActivityCleaning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deleted and moved to the bin`
+  String get labelActivityRemoved {
+    return Intl.message(
+      'Deleted and moved to the bin',
+      name: 'labelActivityRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Moves`
+  String get labelActivityMoves {
+    return Intl.message(
+      'Moves',
+      name: 'labelActivityMoves',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Links`
+  String get labelActivityLinks {
+    return Intl.message(
+      'Links',
+      name: 'labelActivityLinks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Analysis`
+  String get labelActivityAnalysis {
+    return Intl.message(
+      'Analysis',
+      name: 'labelActivityAnalysis',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings and schedule`
+  String get labelActivitySettings {
+    return Intl.message(
+      'Settings and schedule',
+      name: 'labelActivitySettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Problems`
+  String get labelActivityErrors {
+    return Intl.message(
+      'Problems',
+      name: 'labelActivityErrors',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other`
+  String get labelActivityOther {
+    return Intl.message(
+      'Other',
+      name: 'labelActivityOther',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Today`
+  String get labelToday {
+    return Intl.message('Today', name: 'labelToday', desc: '', args: []);
+  }
+
+  /// `Yesterday`
+  String get labelYesterday {
+    return Intl.message(
+      'Yesterday',
+      name: 'labelYesterday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 entry} other{{count} entries}}`
+  String labelEntryCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 entry',
+      other: '$count entries',
+      name: 'labelEntryCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Newest first`
+  String get labelNewestFirst {
+    return Intl.message(
+      'Newest first',
+      name: 'labelNewestFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Oldest first`
+  String get labelOldestFirst {
+    return Intl.message(
+      'Oldest first',
+      name: 'labelOldestFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search activity`
+  String get hintSearchActivity {
+    return Intl.message(
+      'Search activity',
+      name: 'hintSearchActivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No entries match.`
+  String get messageNoMatchingActivity {
+    return Intl.message(
+      'No entries match.',
+      name: 'messageNoMatchingActivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{path} is no longer there.`
+  String messagePathGone(String path) {
+    return Intl.message(
+      '$path is no longer there.',
+      name: 'messagePathGone',
+      desc: '',
+      args: [path],
     );
   }
 }

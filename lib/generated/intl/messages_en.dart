@@ -89,190 +89,195 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m29(groups, size) =>
       "${groups} groups · ${size} in extra copies";
 
-  static String m30(folder, date) => "${folder} · modified ${date}";
+  static String m30(count) =>
+      "${Intl.plural(count, one: '1 entry', other: '${count} entries')}";
 
-  static String m31(folder, date) => "${folder} · modified ${date} · protected";
+  static String m31(folder, date) => "${folder} · modified ${date}";
 
-  static String m32(count) =>
-      "${Intl.plural(count, one: '1 file', other: '${count} files')}";
+  static String m32(folder, date) => "${folder} · modified ${date} · protected";
 
   static String m33(count) =>
+      "${Intl.plural(count, one: '1 file', other: '${count} files')}";
+
+  static String m34(count) =>
       "${Intl.plural(count, one: '1 folder', other: '${count} folders')}";
 
-  static String m34(size) => "${size} free";
+  static String m35(size) => "${size} free";
 
-  static String m35(free, total) => "${free} free of ${total}";
+  static String m36(free, total) => "${free} free of ${total}";
 
-  static String m36(gb) => "${gb} GB";
+  static String m37(gb) => "${gb} GB";
 
-  static String m37(size, date) => "${size} · last used ${date}";
+  static String m38(size, date) => "${size} · last used ${date}";
 
-  static String m38(files, size, path) =>
+  static String m39(files, size, path) =>
       "Measuring… ${files} files, ${size} · ${path}";
 
-  static String m39(date) => "modified ${date}";
+  static String m40(date) => "modified ${date}";
 
-  static String m40(count) => "and ${count} more";
+  static String m41(count) => "and ${count} more";
 
-  static String m41(target, size) => "→ ${target} · ${size}";
+  static String m42(target, size) => "→ ${target} · ${size}";
 
-  static String m42(path) => "Moving back ${path}";
+  static String m43(path) => "Moving back ${path}";
 
-  static String m43(count) => "Moving ${count} folders";
+  static String m44(count) => "Moving ${count} folders";
 
-  static String m44(name) => "Moving ${name}";
+  static String m45(name) => "Moving ${name}";
 
-  static String m45(name) => "Moving WSL ${name}";
+  static String m46(name) => "Moving WSL ${name}";
 
-  static String m46(date) => "Oldest · modified ${date}";
+  static String m47(date) => "Oldest · modified ${date}";
 
-  static String m47(count, size) => "${count} selected · ${size}";
+  static String m48(count, size) => "${count} selected · ${size}";
 
-  static String m48(selected, total) => "${selected} of ${total}";
+  static String m49(selected, total) => "${selected} of ${total}";
 
-  static String m49(count) =>
+  static String m50(count) =>
       "${Intl.plural(count, one: '1 unused version', other: '${count} unused versions')}";
 
-  static String m50(count) => "${count} used";
+  static String m51(count) => "${count} used";
 
-  static String m51(count) =>
+  static String m52(count) =>
       "${Intl.plural(count, one: '1 version', other: '${count} versions')}";
 
-  static String m52(path, size) => "${path} · ${size}";
+  static String m53(path, size) => "${path} · ${size}";
 
-  static String m53(root) => "Analyze ${root} to see what takes up space.";
+  static String m54(root) => "Analyze ${root} to see what takes up space.";
 
-  static String m54(name) => "${name} moved. Restart terminals and IDEs.";
-
-  static String m55(envVar) =>
-      "Steps: copy → check every file → set ${envVar} → remove the old copy. Nothing is removed if any step fails.";
+  static String m55(name) => "${name} moved. Restart terminals and IDEs.";
 
   static String m56(envVar) =>
+      "Steps: copy → check every file → set ${envVar} → remove the old copy. Nothing is removed if any step fails.";
+
+  static String m57(envVar) =>
       "Steps: copy → check every file → set ${envVar} and update PATH → remove the old copy. Nothing is removed if any step fails.";
 
-  static String m57(count) =>
+  static String m58(count) =>
       "${count} cleanups will run. This cannot be undone.";
 
-  static String m58(programs) => "Close first: ${programs}.";
+  static String m59(programs) => "Close first: ${programs}.";
 
-  static String m59(programs) => "Close: ${programs}.";
+  static String m60(programs) => "Close: ${programs}.";
 
-  static String m60(programs) =>
+  static String m61(programs) =>
       "${programs}\n\nThey may be using the files. Close them and try again, or continue if you are sure they are idle.";
 
-  static String m61(days) =>
+  static String m62(days) =>
       "Folders over 500 MB on the system drive with nothing used for ${days}+ days (change this in Settings).";
 
-  static String m62(size, path, bin) =>
+  static String m63(size, path, bin) =>
       "${size} at ${path} is deleted permanently, not moved to the ${bin}. Dry run does not apply.";
 
-  static String m63(size, count) =>
+  static String m64(size, count) =>
       "${size} in ${count} folders is deleted for good. A project that needs one of these versions later downloads it again.";
 
-  static String m64(name, size) => "Deleted ${name}: ${size} freed";
+  static String m65(name, size) => "Deleted ${name}: ${size} freed";
 
-  static String m65(name, size, failed) =>
+  static String m66(name, size, failed) =>
       "Deleted ${name}: ${size} freed; ${failed} files were in use or locked";
 
-  static String m66(bin) =>
+  static String m67(bin) =>
       "See what takes up space, find big and duplicate files, and move them to the ${bin}.";
 
-  static String m67(count) =>
+  static String m68(count) =>
       "${count} files were skipped because they are in use or need more rights. See Activity for details.";
 
-  static String m68(root) =>
+  static String m69(root) =>
       "Find files over 1 MB with identical content in ${root}.";
 
-  static String m69(from, to) => "From ${from}\nto ${to}";
+  static String m70(from, to) => "From ${from}\nto ${to}";
 
-  static String m70(from, to) => "From ${from}\nto a folder under ${to}.";
+  static String m71(from, to) => "From ${from}\nto a folder under ${to}.";
 
-  static String m71(path) => "This copy stays: ${path}";
+  static String m72(path) => "This copy stays: ${path}";
 
-  static String m72(link) => "Link created: ${link}";
+  static String m73(link) => "Link created: ${link}";
 
-  static String m73(link, target) => "Opening ${link} will open ${target}.";
+  static String m74(link, target) => "Opening ${link} will open ${target}.";
 
-  static String m74(link) => "Link removed: ${link}";
+  static String m75(link) => "Link removed: ${link}";
 
-  static String m75(link, bin) =>
+  static String m76(link, bin) =>
       "${link} is already there. It will be moved to the ${bin} and replaced by the link.";
 
-  static String m76(link) =>
+  static String m77(link) =>
       "${link} is already a link. It will be pointed at the new target instead.";
 
-  static String m77(folders, to) => "${folders}\nto folders under ${to}.";
+  static String m78(folders, to) => "${folders}\nto folders under ${to}.";
 
-  static String m78(name) => "${name} moved back. Restart terminals and IDEs.";
+  static String m79(name) => "${name} moved back. Restart terminals and IDEs.";
 
-  static String m79(count) => "Moved ${count} folders";
+  static String m80(count) => "Moved ${count} folders";
 
-  static String m80(name) => "Moved ${name}";
+  static String m81(name) => "Moved ${name}";
 
-  static String m81(name) => "Now choose where the link to ${name} goes.";
+  static String m82(name) => "Now choose where the link to ${name} goes.";
 
-  static String m82(name) =>
+  static String m83(name) =>
       "Now choose what the link replacing ${name} opens.";
 
-  static String m83(link, target) =>
+  static String m84(path) => "${path} is no longer there.";
+
+  static String m85(link, target) =>
       "The hard link ${link} is removed. ${target} stays as it is.";
 
-  static String m84(link, target) =>
+  static String m86(link, target) =>
       "Only the link ${link} is removed. ${target} stays as it is.";
 
-  static String m85(link, target, bin) =>
+  static String m87(link, target, bin) =>
       "${link} will be moved to the ${bin}, and a link to ${target} will be put in its place.";
 
-  static String m86(error) => "Saved, but scheduling failed: ${error}";
+  static String m88(error) => "Saved, but scheduling failed: ${error}";
 
-  static String m87(bin) =>
+  static String m89(bin) =>
       "Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the ${bin} or system commands.";
 
-  static String m88(size) => "Scheduled cleanup freed ${size}";
+  static String m90(size) => "Scheduled cleanup freed ${size}";
 
-  static String m89(path) => "To ${path}";
+  static String m91(path) => "To ${path}";
 
-  static String m90(folder) =>
+  static String m92(folder) =>
       "Only the large files listed under ${folder} are moved. The folder and its other files stay.";
 
-  static String m91(size, bin) =>
+  static String m93(size, bin) =>
       "${size} will be freed once the ${bin} is emptied. You can restore items from the ${bin} until then.";
 
-  static String m92(count, bin) => "Moved ${count} items to the ${bin}";
+  static String m94(count, bin) => "Moved ${count} items to the ${bin}";
 
-  static String m93(moved, failed) =>
+  static String m95(moved, failed) =>
       "Moved ${moved} items; ${failed} could not be moved (protected or in use, see Activity)";
 
-  static String m94(envVar) =>
+  static String m96(envVar) =>
       "The files are copied back and checked, ${envVar} is restored, then the moved copy is removed.";
 
-  static String m95(name) => "${name} moved.";
+  static String m97(name) => "${name} moved.";
 
-  static String m96(name) => "${name} moved back.";
+  static String m98(name) => "${name} moved back.";
 
-  static String m97(size) => "Up to ${size} can be freed";
+  static String m99(size) => "Up to ${size} can be freed";
 
-  static String m98(count, name) => "Delete ${count} versions of ${name}?";
+  static String m100(count, name) => "Delete ${count} versions of ${name}?";
 
-  static String m99(name) => "Delete ${name}?";
+  static String m101(name) => "Delete ${name}?";
 
-  static String m100(size) => "Delete ${size}?";
+  static String m102(size) => "Delete ${size}?";
 
-  static String m101(size) => "Dry run: ${size} would be freed";
+  static String m103(size) => "Dry run: ${size} would be freed";
 
-  static String m102(size) => "${size} freed";
+  static String m104(size) => "${size} freed";
 
-  static String m103(name) => "Move ${name} back?";
+  static String m105(name) => "Move ${name} back?";
 
-  static String m104(count) => "Move ${count} folders?";
+  static String m106(count) => "Move ${count} folders?";
 
-  static String m105(name) => "Move ${name}?";
+  static String m107(name) => "Move ${name}?";
 
-  static String m106(name) => "Replace ${name} with a link?";
+  static String m108(name) => "Replace ${name} with a link?";
 
-  static String m107(name, bin) => "Move ${name} to the ${bin}?";
+  static String m109(name, bin) => "Move ${name} to the ${bin}?";
 
-  static String m108(count, bin) => "Move ${count} items to the ${bin}?";
+  static String m110(count, bin) => "Move ${count} items to the ${bin}?";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -420,7 +425,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "A second name for the same file. Needs no special rights, but only works on the same drive, and deleting the original leaves the hard link as the only copy.",
     ),
     "hintLastChanged": m19,
+    "hintSearchActivity": MessageLookupByLibrary.simpleMessage(
+      "Search activity",
+    ),
     "labelADrive": MessageLookupByLibrary.simpleMessage("a drive"),
+    "labelActivityAll": MessageLookupByLibrary.simpleMessage("All"),
+    "labelActivityAnalysis": MessageLookupByLibrary.simpleMessage("Analysis"),
+    "labelActivityCleaning": MessageLookupByLibrary.simpleMessage("Cleaning"),
+    "labelActivityErrors": MessageLookupByLibrary.simpleMessage("Problems"),
+    "labelActivityLinks": MessageLookupByLibrary.simpleMessage("Links"),
+    "labelActivityMoves": MessageLookupByLibrary.simpleMessage("Moves"),
+    "labelActivityOther": MessageLookupByLibrary.simpleMessage("Other"),
+    "labelActivityRemoved": MessageLookupByLibrary.simpleMessage(
+      "Deleted and moved to the bin",
+    ),
+    "labelActivitySettings": MessageLookupByLibrary.simpleMessage(
+      "Settings and schedule",
+    ),
     "labelAllFiles": MessageLookupByLibrary.simpleMessage("All files"),
     "labelAlsoCleanPackageCaches": MessageLookupByLibrary.simpleMessage(
       "Also clean package caches",
@@ -461,20 +482,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "labelDuplicateGroup": m28,
     "labelDuplicateSummary": m29,
     "labelEmptyFolder": MessageLookupByLibrary.simpleMessage("Nothing inside"),
+    "labelEntryCount": m30,
     "labelEvery": MessageLookupByLibrary.simpleMessage("Every"),
-    "labelFileDetails": m30,
-    "labelFileDetailsProtected": m31,
-    "labelFiles": m32,
-    "labelFolderCount": m33,
-    "labelFree": m34,
-    "labelFreeOf": m35,
-    "labelGb": m36,
+    "labelFileDetails": m31,
+    "labelFileDetailsProtected": m32,
+    "labelFiles": m33,
+    "labelFolderCount": m34,
+    "labelFree": m35,
+    "labelFreeOf": m36,
+    "labelGb": m37,
     "labelHardLink": MessageLookupByLibrary.simpleMessage("Hard link"),
     "labelHdd": MessageLookupByLibrary.simpleMessage("HDD"),
     "labelHealthWarning": MessageLookupByLibrary.simpleMessage(
       "Health warning",
     ),
-    "labelLastUsed": m37,
+    "labelLastUsed": m38,
     "labelLeaveLink": MessageLookupByLibrary.simpleMessage(
       "Leave a link at the old location (recommended)",
     ),
@@ -496,15 +518,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Less than 10% free",
     ),
     "labelMeasuring": MessageLookupByLibrary.simpleMessage("Measuring…"),
-    "labelMeasuringProgress": m38,
-    "labelModified": m39,
-    "labelMoreEntries": m40,
+    "labelMeasuringProgress": m39,
+    "labelModified": m40,
+    "labelMoreEntries": m41,
     "labelMovedByPruno": MessageLookupByLibrary.simpleMessage("Moved by Pruno"),
-    "labelMovedTo": m41,
-    "labelMovingBack": m42,
-    "labelMovingFolders": m43,
-    "labelMovingName": m44,
-    "labelMovingWsl": m45,
+    "labelMovedTo": m42,
+    "labelMovingBack": m43,
+    "labelMovingFolders": m44,
+    "labelMovingName": m45,
+    "labelMovingWsl": m46,
     "labelNavActivity": MessageLookupByLibrary.simpleMessage("Activity"),
     "labelNavCleanUp": MessageLookupByLibrary.simpleMessage("Clean up"),
     "labelNavDrives": MessageLookupByLibrary.simpleMessage("Drives"),
@@ -512,6 +534,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "labelNavLinks": MessageLookupByLibrary.simpleMessage("Links"),
     "labelNavRelocate": MessageLookupByLibrary.simpleMessage("Relocate"),
     "labelNavSettings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "labelNewestFirst": MessageLookupByLibrary.simpleMessage("Newest first"),
     "labelNotFound": MessageLookupByLibrary.simpleMessage("Not found"),
     "labelNotUsedByProject": MessageLookupByLibrary.simpleMessage(
       "Not used by any project",
@@ -520,7 +543,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Notify me when the system drive is low on space",
     ),
     "labelOldestCopy": MessageLookupByLibrary.simpleMessage("oldest copy"),
-    "labelOldestModified": m46,
+    "labelOldestFirst": MessageLookupByLibrary.simpleMessage("Oldest first"),
+    "labelOldestModified": m47,
     "labelProtected": MessageLookupByLibrary.simpleMessage("protected"),
     "labelProtectedLocation": MessageLookupByLibrary.simpleMessage(
       "Protected system location",
@@ -532,8 +556,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "labelRiskSafe": MessageLookupByLibrary.simpleMessage("Safe"),
     "labelRunning": MessageLookupByLibrary.simpleMessage("Running…"),
     "labelSaving": MessageLookupByLibrary.simpleMessage("Saving…"),
-    "labelSelectedSize": m47,
-    "labelSizeOf": m48,
+    "labelSelectedSize": m48,
+    "labelSizeOf": m49,
     "labelSizeUnknown": MessageLookupByLibrary.simpleMessage("Unknown"),
     "labelSlowerOnHdd": MessageLookupByLibrary.simpleMessage("Slower on HDD"),
     "labelSort": MessageLookupByLibrary.simpleMessage("Sort by"),
@@ -554,24 +578,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "labelTickToRemove": MessageLookupByLibrary.simpleMessage(
       "Tick files to remove them",
     ),
+    "labelToday": MessageLookupByLibrary.simpleMessage("Today"),
     "labelTrash": MessageLookupByLibrary.simpleMessage("Trash"),
     "labelUnhealthy": MessageLookupByLibrary.simpleMessage("Unhealthy"),
     "labelUnhealthyDisk": MessageLookupByLibrary.simpleMessage(
       "Unhealthy disk",
     ),
     "labelUnknownDrive": MessageLookupByLibrary.simpleMessage("Unknown drive"),
-    "labelUnusedVersions": m49,
+    "labelUnusedVersions": m50,
     "labelUsedByProject": MessageLookupByLibrary.simpleMessage(
       "Used by a project",
     ),
-    "labelUsedCount": m50,
-    "labelVersionCount": m51,
-    "labelWslDetails": m52,
+    "labelUsedCount": m51,
+    "labelVersionCount": m52,
+    "labelWslDetails": m53,
+    "labelYesterday": MessageLookupByLibrary.simpleMessage("Yesterday"),
     "menuApp": MessageLookupByLibrary.simpleMessage("Pruno"),
     "menuGo": MessageLookupByLibrary.simpleMessage("Go"),
     "menuWindow": MessageLookupByLibrary.simpleMessage("Window"),
     "messageActivityIntro": MessageLookupByLibrary.simpleMessage(
-      "Every scan and cleanup is recorded here and in the log file.",
+      "Every scan, cleanup, move and link is recorded here and in the log file, including earlier sessions.",
     ),
     "messageAddProjectFoldersForUsage": MessageLookupByLibrary.simpleMessage(
       "Add your project folders in Settings to see which package versions your projects use.",
@@ -585,25 +611,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageAllCleaned": MessageLookupByLibrary.simpleMessage(
       "All selected items were cleaned.",
     ),
-    "messageAnalyzeRoot": m53,
-    "messageCacheMoved": m54,
-    "messageCacheSteps": m55,
-    "messageCacheStepsPath": m56,
-    "messageCleanupsWillRun": m57,
-    "messageCloseFirst": m58,
-    "messageCloseProcesses": m59,
-    "messageClosePrograms": m60,
-    "messageColdFolders": m61,
-    "messageDeleteEntry": m62,
-    "messageDeleteGroup": m63,
+    "messageAnalyzeRoot": m54,
+    "messageCacheMoved": m55,
+    "messageCacheSteps": m56,
+    "messageCacheStepsPath": m57,
+    "messageCleanupsWillRun": m58,
+    "messageCloseFirst": m59,
+    "messageCloseProcesses": m60,
+    "messageClosePrograms": m61,
+    "messageColdFolders": m62,
+    "messageDeleteEntry": m63,
+    "messageDeleteGroup": m64,
     "messageDeleteItemContents": MessageLookupByLibrary.simpleMessage(
       "The folder itself stays; what is inside it is deleted.",
     ),
     "messageDeleteKeepsKept": MessageLookupByLibrary.simpleMessage(
       "Parts you unticked inside it are kept.",
     ),
-    "messageDeletedEntry": m64,
-    "messageDeletedEntryPartly": m65,
+    "messageDeletedEntry": m65,
+    "messageDeletedEntryPartly": m66,
     "messageDevCaches": MessageLookupByLibrary.simpleMessage(
       "Moved the proper way: the files are copied, then the tool\'s environment variable points to the new folder.",
     ),
@@ -613,23 +639,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageExclusions": MessageLookupByLibrary.simpleMessage(
       "Pruno never cleans, moves or offers to delete these folders or anything inside them. Changes apply immediately.",
     ),
-    "messageExploreIntro": m66,
+    "messageExploreIntro": m67,
     "messageFileLinksNeedRights": MessageLookupByLibrary.simpleMessage(
       "Windows only lets programs make file links with Developer Mode on (Settings → System → For developers) or when running as administrator.",
     ),
     "messageFileLinksOfferHard": MessageLookupByLibrary.simpleMessage(
       "A hard link works without that, because the file is on the same drive. Make a hard link instead?",
     ),
-    "messageFilesSkipped": m67,
-    "messageFindDuplicatesIn": m68,
+    "messageFilesSkipped": m68,
+    "messageFindDuplicatesIn": m69,
     "messageFolderMovedBack": MessageLookupByLibrary.simpleMessage(
       "Folder moved back.",
     ),
     "messageFolderSteps": MessageLookupByLibrary.simpleMessage(
       "Steps: copy → check every file → remove the original. If any file is in use, nothing is removed.",
     ),
-    "messageFromTo": m69,
-    "messageFromToUnder": m70,
+    "messageFromTo": m70,
+    "messageFromToUnder": m71,
     "messageFullDiskAccess": MessageLookupByLibrary.simpleMessage(
       "macOS keeps some folders, like Mail, Safari and other apps’ data, private until you give Pruno Full Disk Access. Until then those folders are skipped and their sizes are missing. Turn on Pruno in System Settings → Privacy & Security → Full Disk Access, then reopen Pruno.",
     ),
@@ -639,18 +665,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageKeepOpen": MessageLookupByLibrary.simpleMessage(
       "Please keep Pruno open until this finishes.",
     ),
-    "messageKeepsCopy": m71,
+    "messageKeepsCopy": m72,
     "messageLeaveLink": MessageLookupByLibrary.simpleMessage(
       "Shortcuts, scripts and apps that use the old path keep working.",
     ),
-    "messageLinkCreated": m72,
-    "messageLinkPreview": m73,
-    "messageLinkRemoved": m74,
+    "messageLinkCreated": m73,
+    "messageLinkPreview": m74,
+    "messageLinkRemoved": m75,
     "messageLinkReplaced": MessageLookupByLibrary.simpleMessage(
       "The link is replaced by the real folder again.",
     ),
-    "messageLinkReplaces": m75,
-    "messageLinkReplacesLink": m76,
+    "messageLinkReplaces": m76,
+    "messageLinkReplacesLink": m77,
     "messageLinksIntro": MessageLookupByLibrary.simpleMessage(
       "Make a folder or file open from another place. Pick what the link opens and where the link goes. Removing a link never touches what it opens.",
     ),
@@ -660,13 +686,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageMeasuringLarge": MessageLookupByLibrary.simpleMessage(
       "Measuring… large drives can take a few minutes.",
     ),
-    "messageMoveFoldersTo": m77,
-    "messageMovedBack": m78,
-    "messageMovedFolderCount": m79,
+    "messageMoveFoldersTo": m78,
+    "messageMovedBack": m79,
+    "messageMovedFolderCount": m80,
     "messageMovedFolders": MessageLookupByLibrary.simpleMessage(
       "Old projects, installers, media… A link is left behind so existing paths keep working.",
     ),
-    "messageMovedName": m80,
+    "messageMovedName": m81,
     "messageNoActivity": MessageLookupByLibrary.simpleMessage(
       "No activity yet.",
     ),
@@ -684,6 +710,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "messageNoLinks": MessageLookupByLibrary.simpleMessage(
       "Links you make show here.",
+    ),
+    "messageNoMatchingActivity": MessageLookupByLibrary.simpleMessage(
+      "No entries match.",
     ),
     "messageNoProjectFolders": MessageLookupByLibrary.simpleMessage(
       "No project folders yet. Without them, Pruno can\'t tell which package versions are unused.",
@@ -703,11 +732,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageNothingToClean": MessageLookupByLibrary.simpleMessage(
       "Nothing to clean.",
     ),
-    "messageNowPickLinkLocation": m81,
-    "messageNowPickLinkTarget": m82,
+    "messageNowPickLinkLocation": m82,
+    "messageNowPickLinkTarget": m83,
     "messagePackageCaches": MessageLookupByLibrary.simpleMessage(
       "npm, Yarn and pip caches, and Gradle/Maven files unused for months. They download again when needed.",
     ),
+    "messagePathGone": m84,
     "messagePickTargetFirst": MessageLookupByLibrary.simpleMessage(
       "Pick a target drive on the Relocate page first.",
     ),
@@ -717,9 +747,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "messageRelocateIntro": MessageLookupByLibrary.simpleMessage(
       "Free the system drive by moving developer caches and rarely used folders to another drive. Every move is copied, checked, and can be moved back.",
     ),
-    "messageRemoveHardLink": m83,
-    "messageRemoveLink": m84,
-    "messageReplaceWithLink": m85,
+    "messageRemoveHardLink": m85,
+    "messageRemoveLink": m86,
+    "messageReplaceWithLink": m87,
     "messageRestartTools": MessageLookupByLibrary.simpleMessage(
       "Restart terminals and IDEs afterwards so they see the new location.",
     ),
@@ -730,32 +760,32 @@ class MessageLookup extends MessageLookupByLibrary {
       "Run Analyze on the Space map tab to list the largest files.",
     ),
     "messageSaved": MessageLookupByLibrary.simpleMessage("Saved"),
-    "messageSavedScheduleFailed": m86,
+    "messageSavedScheduleFailed": m88,
     "messageScanToSeeResults": MessageLookupByLibrary.simpleMessage(
       "Scan your drives to see what can be cleaned.",
     ),
-    "messageScheduledCleanup": m87,
-    "messageScheduledFreed": m88,
+    "messageScheduledCleanup": m89,
+    "messageScheduledFreed": m90,
     "messageSearchingCold": MessageLookupByLibrary.simpleMessage(
       "Searching… this reads every folder on the drive.",
     ),
     "messageTargetDrive": MessageLookupByLibrary.simpleMessage(
       "Where moved data goes. A folder named Pruno is used on that drive.",
     ),
-    "messageToPath": m89,
-    "messageTrashFolderFiles": m90,
-    "messageTrashInfo": m91,
-    "messageTrashed": m92,
-    "messageTrashedPartly": m93,
-    "messageUndoCache": m94,
+    "messageToPath": m91,
+    "messageTrashFolderFiles": m92,
+    "messageTrashInfo": m93,
+    "messageTrashed": m94,
+    "messageTrashedPartly": m95,
+    "messageUndoCache": m96,
     "messageWsl": MessageLookupByLibrary.simpleMessage(
       "Moves the Linux disk with \"wsl --manage --move\" (WSL 2.3 or newer). The distro keeps working as before.",
     ),
     "messageWslMoveWarning": MessageLookupByLibrary.simpleMessage(
       "All WSL distros and Docker Desktop are shut down while it moves. Save your work first.",
     ),
-    "messageWslMoved": m95,
-    "messageWslMovedBack": m96,
+    "messageWslMoved": m97,
+    "messageWslMovedBack": m98,
     "messageWslShutdown": MessageLookupByLibrary.simpleMessage(
       "WSL will be shut down.",
     ),
@@ -763,25 +793,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleAdminNeeded": MessageLookupByLibrary.simpleMessage(
       "Some cleanups need administrator rights",
     ),
-    "titleCanBeFreed": m97,
+    "titleCanBeFreed": m99,
     "titleClosePrograms": MessageLookupByLibrary.simpleMessage(
       "Close these programs first",
     ),
     "titleColdFolders": MessageLookupByLibrary.simpleMessage(
       "Rarely used folders",
     ),
-    "titleDeleteGroup": m98,
-    "titleDeleteName": m99,
-    "titleDeleteSize": m100,
+    "titleDeleteGroup": m100,
+    "titleDeleteName": m101,
+    "titleDeleteSize": m102,
     "titleDevCaches": MessageLookupByLibrary.simpleMessage("Developer caches"),
     "titleDrives": MessageLookupByLibrary.simpleMessage("Your drives"),
-    "titleDryRunFreed": m101,
+    "titleDryRunFreed": m103,
     "titleExclusions": MessageLookupByLibrary.simpleMessage("Exclusions"),
     "titleExplore": MessageLookupByLibrary.simpleMessage("Explore"),
     "titleFileLinksNeedRights": MessageLookupByLibrary.simpleMessage(
       "Windows needs permission for file links",
     ),
-    "titleFreed": m102,
+    "titleFreed": m104,
     "titleFullDiskAccess": MessageLookupByLibrary.simpleMessage(
       "Pruno cannot see every folder yet",
     ),
@@ -790,12 +820,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleLowSpaceAlert": MessageLookupByLibrary.simpleMessage(
       "Low disk space alert",
     ),
-    "titleMoveBackName": m103,
+    "titleMoveBackName": m105,
     "titleMoveFolderBack": MessageLookupByLibrary.simpleMessage(
       "Move this folder back?",
     ),
-    "titleMoveFolders": m104,
-    "titleMoveName": m105,
+    "titleMoveFolders": m106,
+    "titleMoveName": m107,
     "titleMovedFolders": MessageLookupByLibrary.simpleMessage("Moved folders"),
     "titleNewLink": MessageLookupByLibrary.simpleMessage("New link"),
     "titleProjectFolders": MessageLookupByLibrary.simpleMessage(
@@ -807,14 +837,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleRemoveLink": MessageLookupByLibrary.simpleMessage(
       "Remove this link?",
     ),
-    "titleReplaceWithLink": m106,
+    "titleReplaceWithLink": m108,
     "titleScheduledCleanup": MessageLookupByLibrary.simpleMessage(
       "Scheduled cleanup",
     ),
     "titleSettings": MessageLookupByLibrary.simpleMessage("Settings"),
     "titleTargetDrive": MessageLookupByLibrary.simpleMessage("Target drive"),
-    "titleTrashItem": m107,
-    "titleTrashItems": m108,
+    "titleTrashItem": m109,
+    "titleTrashItems": m110,
     "titleWsl": MessageLookupByLibrary.simpleMessage("WSL distributions"),
     "titleYourLinks": MessageLookupByLibrary.simpleMessage("Your links"),
   };
