@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-31
+
 ### Added
 
 - **Old Linux kernels (Clean up).** On Ubuntu, kernels installed by earlier updates are listed one by one with their size and date, all unticked for you to review. The running kernel and the newest one are never listed. Ticked kernels are removed with `apt-get purge` after one password prompt, together with their modules and headers; headers still used by a kept kernel stay.
@@ -139,7 +141,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/Jemshi101/Pruno/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...v1.1.0
 [1.0.8]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...v1.0.7
