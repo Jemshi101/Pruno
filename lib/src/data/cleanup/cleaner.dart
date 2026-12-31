@@ -37,6 +37,7 @@ class Cleaner {
       switch (rule.type) {
         case RuleType.folderContents:
         case RuleType.projectArtifacts:
+        case RuleType.unusedVersions:
           final days = rule.olderThanDays;
           final contentsOnly = rule.type == RuleType.folderContents;
           final jobs = [

@@ -21,6 +21,7 @@ class CleanUpState extends BaseBlocState {
     this.loading = const {},
     this.deleting = const {},
     this.showAll = const {},
+    this.openGroups = const {},
     this.sort = EntrySort.size,
   });
 
@@ -48,6 +49,10 @@ class CleanUpState extends BaseBlocState {
 
   /// Folders showing all their entries, not just the first ones.
   final Set<String> showAll;
+
+  /// Groups of items (e.g. one package's versions) shown open, by
+  /// [groupKey].
+  final Set<String> openGroups;
   final EntrySort sort;
 
   bool get busy =>
@@ -81,6 +86,7 @@ class CleanUpState extends BaseBlocState {
     Set<String>? loading,
     Set<String>? deleting,
     Set<String>? showAll,
+    Set<String>? openGroups,
     EntrySort? sort,
   }) {
     return CleanUpState(
@@ -96,7 +102,12 @@ class CleanUpState extends BaseBlocState {
       loading: loading ?? this.loading,
       deleting: deleting ?? this.deleting,
       showAll: showAll ?? this.showAll,
+      openGroups: openGroups ?? this.openGroups,
       sort: sort ?? this.sort,
     );
   }
 }
+
+/// Identifies a group of [result]'s items across rebuilds.
+String groupKey(RuleResult result, String group) =>
+    '${result.rule.id}|${result.driveRoot}|$group';

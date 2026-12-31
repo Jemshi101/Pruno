@@ -47,6 +47,80 @@ class CleanUpBloc extends BaseBloc<CleanUpEvent, CleanUpState, CleanUpUIEvent> {
     );
     on<SetEntrySort>((event, emit) => emit(state.copyWith(sort: event.sort)));
     on<DeleteEntry>(_deleteEntry);
+    on<ToggleGroup>(
+      (event, emit) => emit(
+        state.copyWith(
+          openGroups: state.openGroups.contains(event.key)
+              ? ({...state.openGroups}..remove(event.key))
+              : {...state.openGroups, event.key},
+        ),
+      ),
+    );
+    on<ToggleItems>((event, emit) {
+      for (final item in event.items) {
+        KeepSelection(item, state.entries).set(
+          item.path,
+          item.sizeBytes,
+          value: event.value,
+        );
+      }
+      emit(state.copyWith());
+    });
+    on<DeleteItems>(_deleteItems);
+  }
+
+  Future<void> _deleteItems(
+    DeleteItems event,
+    Emitter<CleanUpState> emit,
+  ) async {
+    final paths = {for (final i in event.items) i.path};
+    if (state.busy || state.deleting.any(paths.contains)) return;
+    emit(state.copyWith(deleting: {...state.deleting, ...paths}));
+    var freed = 0;
+    var failed = 0;
+    try {
+      final drives = await driveRepository.currentDrives();
+      for (final item in event.items) {
+        final r = await cleanupRepository.deleteOne(
+          result: event.result,
+          item: item,
+          path: item.path,
+          drives: drives,
+        );
+        KeepSelection(item, state.entries).deleted(item.path, r.freedBytes);
+        freed += r.freedBytes;
+        failed += r.failed;
+        emit(
+          state.copyWith(
+            entries: _entriesAfterDelete(
+              item,
+              item.path,
+              r.freedBytes,
+              fullyDeleted: r.failed == 0,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      showMessageDialog(S.current.errDeleteFailed(e));
+    } finally {
+      emit(
+        state.copyWith(
+          results: _resultsAfterDelete(),
+          deleting: {...state.deleting}..removeAll(paths),
+        ),
+      );
+      driveRepository.refresh().ignore();
+    }
+    showMessage(
+      failed == 0
+          ? S.current.messageDeletedEntry(event.label, formatBytes(freed))
+          : S.current.messageDeletedEntryPartly(
+              event.label,
+              formatBytes(freed),
+              failed,
+            ),
+    );
   }
 
   Future<void> _toggleExpanded(

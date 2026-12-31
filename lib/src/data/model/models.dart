@@ -1,6 +1,8 @@
 /// Plain data types shared by the rule engine, scanner, cleaner and UI.
 library;
 
+import 'package:pruno/src/data/fs/package_versions.dart';
+
 enum MediaType { ssd, hdd, removable, unknown }
 
 enum DriveHealth { healthy, warning, unhealthy, unknown }
@@ -57,6 +59,10 @@ enum RuleType {
   recycleBin,
   projectArtifacts,
   compactVhd,
+
+  /// Package versions in a cache that no project in the user's project
+  /// folders uses.
+  unusedVersions,
 }
 
 enum Risk { safe, moderate, advanced }
@@ -94,6 +100,8 @@ class CleanupRule {
     this.artifacts = const {},
     this.warning,
     bool? autoClean,
+    this.ecosystem,
+    this.selectedByDefault = true,
   }) : autoClean = autoClean ?? risk == Risk.safe;
 
   final String id;
@@ -133,6 +141,13 @@ class CleanupRule {
   /// for safe rules only.
   final bool autoClean;
 
+  /// Unused versions: which cache layout [paths] point at.
+  final PackageEcosystem? ecosystem;
+
+  /// Ticked after a scan. False for heavy-handed rules that a gentler one
+  /// covers, such as emptying a whole cache.
+  final bool selectedByDefault;
+
   factory CleanupRule.fromJson(Map<String, dynamic> json) => CleanupRule(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -155,6 +170,10 @@ class CleanupRule {
     ),
     warning: json['warning'] as String?,
     autoClean: json['autoClean'] as bool?,
+    ecosystem: json['ecosystem'] == null
+        ? null
+        : PackageEcosystem.values.byName(json['ecosystem'] as String),
+    selectedByDefault: json['selectedByDefault'] as bool? ?? true,
   );
 }
 
@@ -166,9 +185,18 @@ class ScanItem {
     this.selected = true,
     this.allowedRoot,
     this.lastModified,
+    this.group,
+    this.title,
   });
 
   final String path;
+
+  /// Items with the same group are shown together (e.g. one package's
+  /// versions).
+  final String? group;
+
+  /// Shown instead of [path] (e.g. the version), with the path on hover.
+  final String? title;
 
   /// Shrinks when parts are deleted one by one.
   int sizeBytes;
@@ -202,9 +230,13 @@ class RuleResult {
     required this.items,
     this.sizeUnknown = false,
     this.blockedReason,
+    this.info,
     bool? selected,
   }) : selected =
-           selected ?? (blockedReason == null && rule.risk != Risk.advanced);
+           selected ??
+           (blockedReason == null &&
+               rule.risk != Risk.advanced &&
+               rule.selectedByDefault);
 
   final CleanupRule rule;
   final String driveRoot;
@@ -215,6 +247,10 @@ class RuleResult {
 
   /// Why this result can't be cleaned right now (e.g. needs admin).
   final String? blockedReason;
+
+  /// What the scan found out, shown above the items (e.g. which projects
+  /// were checked).
+  final String? info;
   bool selected;
 
   int get totalBytes => items.fold(0, (s, i) => s + i.sizeBytes);

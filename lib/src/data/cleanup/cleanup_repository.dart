@@ -45,6 +45,7 @@ class CleanupRepository {
         allDrives: drives,
         selectedRoots: selectedRoots,
         elevated: elevated,
+        projectFolders: await settingsStore.projectFolders(),
         onProgress: onProgress,
       );
       activityLog.add('Scan finished: ${results.length} items found');

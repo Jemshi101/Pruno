@@ -14,16 +14,18 @@ class AutoTasks {
   final SettingsStore store;
   final void Function(String) log;
 
-  /// Rules allowed to run unattended: folder cleanups marked [autoClean],
-  /// developer caches only when the user opted in, never commands, the
-  /// Recycle Bin, or project folders (those need a person to decide).
+  /// Rules allowed to run unattended: folder cleanups and unused versions
+  /// marked [autoClean], developer caches only when the user opted in,
+  /// never commands, the Recycle Bin, or project build folders (those need
+  /// a person to decide).
   static List<CleanupRule> eligibleRules(
     List<CleanupRule> rules,
     AutomationSettings settings, {
     required bool elevated,
   }) => [
     for (final r in rules)
-      if (r.type == RuleType.folderContents &&
+      if ((r.type == RuleType.folderContents ||
+              r.type == RuleType.unusedVersions) &&
           r.scope == RuleScope.system &&
           r.autoClean &&
           (r.risk == Risk.safe || settings.includeDevCaches) &&
@@ -48,9 +50,10 @@ class AutoTasks {
           if (d.isSystem) d.root,
       },
       elevated: elevated,
+      projectFolders: await store.projectFolders(),
     );
     for (final r in results) {
-      r.selected = true;
+      r.selected = r.canClean;
     }
     final report = await Cleaner(platform)
         .clean(results: results, drives: drives, dryRun: false, log: log);

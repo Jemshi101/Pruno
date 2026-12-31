@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:path/path.dart' as p;
 import 'package:pruno/src/data/cleanup/rule_loader.dart';
 import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/fs/package_versions.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
+import 'package:pruno/src/utils/extensions.dart';
 
 /// Scans the selected drives with every rule and returns what can be freed.
 /// Nothing is changed on disk.
@@ -17,8 +20,10 @@ class Scanner {
     required List<DriveInfo> allDrives,
     required Set<String> selectedRoots,
     required bool elevated,
+    List<String> projectFolders = const [],
     void Function(String message)? onProgress,
   }) async {
+    _usage = null;
     final selected = allDrives
         .where((d) => selectedRoots.contains(d.root))
         .toList();
@@ -74,6 +79,17 @@ class Scanner {
             _virtualDisks(rule, allDrives, selectedRoots, blocked),
           );
 
+        case RuleType.unusedVersions:
+          final r = await _unusedVersions(
+            rule,
+            allDrives,
+            selectedRoots,
+            projectFolders,
+            blocked,
+            onProgress,
+          );
+          if (r != null) results.add(r);
+
         case RuleType.projectArtifacts:
           for (final d in selected) {
             onProgress?.call(
@@ -85,6 +101,136 @@ class Scanner {
       }
     }
     return results;
+  }
+
+  /// What the project folders use; read once per scan.
+  ProjectUsage? _usage;
+
+  Future<RuleResult?> _unusedVersions(
+    CleanupRule rule,
+    List<DriveInfo> drives,
+    Set<String> selectedRoots,
+    List<String> projectFolders,
+    String? blocked,
+    void Function(String message)? onProgress,
+  ) async {
+    final ecosystem = rule.ecosystem;
+    if (ecosystem == null) return null;
+    final root = resolvePaths(
+      rule.paths,
+      expand: platform.expandVariables,
+      caseInsensitive: platform.caseInsensitivePaths,
+    ).where(FileSystemEntity.isDirectorySync).firstOrNull;
+    if (root == null || platform.isExcluded(root)) return null;
+    final drive = platform.driveOf(root, drives);
+    if (drive == null || !selectedRoots.contains(drive)) return null;
+    if (projectFolders.isEmpty) {
+      return RuleResult(
+        rule: rule,
+        driveRoot: drive,
+        items: const [],
+        blockedReason: 'Add your project folders in Settings first',
+      );
+    }
+
+    onProgress?.call('Reading lock files in your project folders…');
+    final usage = _usage ??= await _readUsage(projectFolders);
+    onProgress?.call('Measuring ${rule.name}…');
+    final versions = await Isolate.run(
+      () => versionFolders(ecosystem, root, usage),
+    );
+    final staleCutoff = DateTime.now().subtract(
+      Duration(days: rule.staleDays ?? 30),
+    );
+    final kept = versions.where((v) => v.used);
+    final items = [
+      for (final v in versions)
+        if (!v.used && v.bytes > 0 && !platform.touchesExclusion(v.path))
+          ScanItem(
+            path: v.path,
+            sizeBytes: v.bytes,
+            allowedRoot: root,
+            lastModified: v.added,
+            group: v.package,
+            title: v.version,
+            selected: v.added == null || v.added!.isBefore(staleCutoff),
+            note: v.added != null && !v.added!.isBefore(staleCutoff)
+                ? 'Downloaded recently, so left unticked'
+                : null,
+          ),
+    ];
+    final projects = usage.projectsFor(ecosystem);
+    final keptBytes = kept.fold<int>(0, (s, v) => s + v.bytes);
+    final folders = projectFolders.length;
+    final noLock = usage.pubWithoutLock;
+    final checked =
+        'Checked $projects ${projects == 1 ? 'project' : 'projects'} in '
+        '$folders project ${folders == 1 ? 'folder' : 'folders'}. Keeps '
+        'the ${kept.length} versions they use (${formatBytes(keptBytes)}).';
+    final lines = [checked];
+    if (ecosystem == PackageEcosystem.pub && noLock.isNotEmpty) {
+      lines.add(
+        '${noLock.length} Dart/Flutter '
+        '${noLock.length == 1 ? 'project has' : 'projects have'} no '
+        'pubspec.lock, so what they need is unknown. Run pub get in them '
+        'first: ${noLock.take(3).join(', ')}${noLock.length > 3 ? '…' : ''}',
+      );
+    }
+    final info = lines.join('\n');
+    if (items.isEmpty && projects == 0) return null;
+    return RuleResult(
+      rule: rule,
+      driveRoot: drive,
+      items: items,
+      blockedReason: blocked,
+      info: info,
+    );
+  }
+
+  Future<ProjectUsage> _readUsage(List<String> projectFolders) {
+    final pubCaches = resolvePaths(
+      const [
+        '%PUB_CACHE%',
+        r'$PUB_CACHE',
+        r'%LOCALAPPDATA%\Pub\Cache',
+        '~/.pub-cache',
+      ],
+      expand: platform.expandVariables,
+      caseInsensitive: platform.caseInsensitivePaths,
+    ).where(FileSystemEntity.isDirectorySync).toList();
+    final flutterRoot = _flutterRoot();
+    return Isolate.run(
+      () => findProjectUsage(
+        projectFolders,
+        extraPubLocks: [
+          for (final c in pubCaches) ...alwaysUsedPubLocks(pubCache: c),
+          if (flutterRoot != null)
+            ...alwaysUsedPubLocks(flutterRoot: flutterRoot),
+        ],
+      ),
+    );
+  }
+
+  /// The Flutter SDK in use: FLUTTER_ROOT, or the one `flutter` on PATH
+  /// comes from.
+  String? _flutterRoot() {
+    final env = Platform.environment;
+    final fromEnv = env['FLUTTER_ROOT'];
+    if (fromEnv != null && isFlutterSdk(fromEnv)) return fromEnv;
+    final path = env['PATH'] ?? env['Path'] ?? '';
+    for (final dir in path.split(platform.pathListSeparator)) {
+      for (final exe in const ['flutter', 'flutter.bat']) {
+        final file = File(p.join(dir, exe));
+        if (!file.existsSync()) continue;
+        try {
+          final sdk = p.dirname(p.dirname(file.resolveSymbolicLinksSync()));
+          if (isFlutterSdk(sdk)) return sdk;
+        } on FileSystemException {
+          continue;
+        }
+      }
+    }
+    return null;
   }
 
   Future<List<RuleResult>> _folderContents(

@@ -74,3 +74,28 @@ class DeleteEntry extends CleanUpEvent {
   final ScanItem item;
   final String path;
 }
+
+/// Opens or closes a group of items (see [groupKey]).
+class ToggleGroup extends CleanUpEvent {
+  ToggleGroup(this.key);
+
+  final String key;
+}
+
+/// Ticks or unticks every item in [items].
+class ToggleItems extends CleanUpEvent {
+  ToggleItems(this.items, this.value);
+
+  final List<ScanItem> items;
+  final bool value;
+}
+
+/// Deletes [items] of [result] now, one after another, as one action
+/// called [label]. The page asks for confirmation first.
+class DeleteItems extends CleanUpEvent {
+  DeleteItems(this.result, this.items, this.label);
+
+  final RuleResult result;
+  final List<ScanItem> items;
+  final String label;
+}

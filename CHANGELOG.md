@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Project folders (Settings).** Add the folders your projects and workspaces live in, on any drive. Pruno reads the lock files in them to know which package versions your projects use.
+- **Unused package versions (Clean up).** New items remove only the versions in your caches that no project uses, and keep the rest:
+  - **Flutter / Dart:** versions in the pub cache not listed in any `pubspec.lock`. Packages used by your Flutter SDK and by globally activated tools are always kept.
+  - **NuGet:** versions not in any restored project's `obj/project.assets.json` or `packages.lock.json`.
+  - **Gradle:** Gradle versions no project asks for in `gradle-wrapper.properties`.
+- Versions are grouped by package: open a package to see each version with its size and date, untick any to keep it, or delete one package's unused versions at once after confirming.
+- Versions downloaded in the last 30 days are listed but left unticked, in case something outside your project folders uses them. Each item says how many projects were checked, and lists Dart projects with no `pubspec.lock` so you can run `pub get` in them first.
+
+### Changed
+
+- **Emptying the whole pub cache** is now unticked by default, since unused package versions removes only what no project needs.
+- **NuGet:** the download caches and the package folder are now separate items; the package folder is cleaned by unused versions.
+- **Scheduled cleanup:** unused Gradle versions are now found from your project folders instead of "unused for 60 days", and are only removed once you have added project folders.
+
 ## [1.0.7] - 2026-12-30
 
 ### Fixed

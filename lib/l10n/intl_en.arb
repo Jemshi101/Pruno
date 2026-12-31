@@ -830,5 +830,40 @@
         "type": "String"
       }
     }
+  },
+  "titleProjectFolders": "Project folders",
+  "messageProjectFolders": "Add the folders your projects and workspaces live in, on any drive. Pruno reads the lock files in them (pubspec.lock, project.assets.json, gradle-wrapper.properties) to keep the package versions your projects use when it removes the rest.",
+  "messageNoProjectFolders": "No project folders yet. Without them, Pruno can't tell which package versions are unused.",
+  "btnAddProjectFolders": "Add project folders",
+  "labelUnusedVersions": "{count, plural, =1{1 unused version} other{{count} unused versions}}",
+  "btnDeleteGroup": "Delete these versions",
+  "titleDeleteGroup": "Delete {count} versions of {name}?",
+  "messageDeleteGroup": "{size} in {count} folders is deleted for good. A project that needs one of these versions later downloads it again.",
+  "@labelUnusedVersions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@titleDeleteGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@messageDeleteGroup": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

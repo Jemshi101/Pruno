@@ -30,3 +30,15 @@ class RemoveExclusion extends SettingsEvent {
 
   final String path;
 }
+
+class AddProjectFolder extends SettingsEvent {
+  AddProjectFolder(this.path);
+
+  final String path;
+}
+
+class RemoveProjectFolder extends SettingsEvent {
+  RemoveProjectFolder(this.path);
+
+  final String path;
+}

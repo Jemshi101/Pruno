@@ -298,8 +298,10 @@ class _CleanUpState extends BaseState<CleanUpPage> {
         ),
         children: [
           if (rule.warning != null) _getRuleWarning(context, rule.warning!),
-          for (final item in _sortedItems(state, result.items))
-            _getItemTile(context, state, result, item, canToggle: canToggle),
+          if (result.info != null) _getRuleInfo(context, result.info!),
+          if (rule.type == RuleType.unusedVersions && result.items.isEmpty)
+            _getAddProjectFolders(context),
+          ..._getItems(context, state, result, canToggle: canToggle),
         ],
       ),
     );
@@ -334,6 +336,204 @@ class _CleanUpState extends BaseState<CleanUpPage> {
       leading: const Icon(Icons.info_outline, size: Units.kAppIconSizeSmall),
       title: Text(warning),
     );
+  }
+
+  Widget _getRuleInfo(BuildContext context, String info) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(
+        Icons.fact_check_outlined,
+        size: Units.kAppIconSizeSmall,
+      ),
+      title: Text(info),
+    );
+  }
+
+  Widget _getAddProjectFolders(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: Units.kResultIndent,
+        bottom: Units.kSPadding,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: () =>
+              context.read<HomeBloc>().add(NavigateTo(HomeTab.settings)),
+          icon: const Icon(Icons.create_new_folder_outlined),
+          label: Text(S.of(context).btnAddProjectFolders),
+        ),
+      ),
+    );
+  }
+
+  /// The rule's items; items with a group (one package's versions) are
+  /// shown under a row per group, closed until opened.
+  List<Widget> _getItems(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result, {
+    required bool canToggle,
+  }) {
+    final items = _sortedItems(state, result.items);
+    if (items.every((i) => i.group == null)) {
+      return [
+        for (final item in items)
+          _getItemTile(context, state, result, item, canToggle: canToggle),
+      ];
+    }
+    final groups = <String, List<ScanItem>>{};
+    for (final item in items) {
+      groups.putIfAbsent(item.group ?? item.path, () => []).add(item);
+    }
+    final ordered = groups.entries.toList();
+    switch (state.sort) {
+      case EntrySort.size:
+        ordered.sort((a, b) => _bytesOf(b.value).compareTo(_bytesOf(a.value)));
+      case EntrySort.changed:
+        ordered.sort(
+          (a, b) => compareOldestFirst(
+            a.value.first.lastModified,
+            b.value.first.lastModified,
+          ),
+        );
+    }
+    return [
+      for (final MapEntry(key: name, value: members) in ordered) ...[
+        _getGroupRow(context, state, result, name, members, canToggle),
+        if (state.openGroups.contains(groupKey(result, name)))
+          for (final item in members)
+            _getItemTile(
+              context,
+              state,
+              result,
+              item,
+              canToggle: canToggle,
+              depth: 1,
+            ),
+      ],
+    ];
+  }
+
+  int _bytesOf(List<ScanItem> items) =>
+      items.fold(0, (s, i) => s + i.sizeBytes);
+
+  Widget _getGroupRow(
+    BuildContext context,
+    CleanUpState state,
+    RuleResult result,
+    String name,
+    List<ScanItem> members,
+    bool canToggle,
+  ) {
+    final s = S.of(context);
+    final key = groupKey(result, name);
+    final open = state.openGroups.contains(key);
+    final total = _bytesOf(members);
+    final selected = members.fold(
+      0,
+      (sum, i) =>
+          sum +
+          KeepSelection(i, state.entries).selectedBytesOf(
+            i.path,
+            i.sizeBytes,
+          ),
+    );
+    final check = selected == 0
+        ? false
+        : selected == total
+        ? true
+        : null;
+    final deleting = members.any((i) => state.deleting.contains(i.path));
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: Units.kResultIndent - Units.kEntryIconSlot,
+        right: Units.kSPadding,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: open ? s.btnHideContents : s.btnShowContents,
+            icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+            onPressed: () => context.read<CleanUpBloc>().add(ToggleGroup(key)),
+          ),
+          Checkbox(
+            tristate: true,
+            value: check,
+            onChanged: canToggle
+                ? (v) => context.read<CleanUpBloc>().add(
+                    ToggleItems(members, v ?? false),
+                  )
+                : null,
+          ),
+          Expanded(
+            child: _getEntryText(
+              context,
+              name,
+              s.labelUnusedVersions(members.length),
+              null,
+            ),
+          ),
+          Text(
+            _sizeText(context, selected, total),
+            style: TextStyles.bodySmall(context),
+          ),
+          if (deleting)
+            const SizedBox.square(
+              dimension: Units.kEntryIconSlot,
+              child: Padding(
+                padding: EdgeInsets.all(Units.kMPadding),
+                child: CircularProgressIndicator(
+                  strokeWidth: Units.kProgressStrokeWidth,
+                ),
+              ),
+            )
+          else
+            IconButton(
+              tooltip: s.btnDeleteGroup,
+              icon: Icon(
+                Icons.delete_outline,
+                size: Units.kAppIconSizeSmall,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: state.busy || !result.canClean
+                  ? null
+                  : () => _confirmDeleteGroup(
+                      context,
+                      result,
+                      name,
+                      members,
+                      total,
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteGroup(
+    BuildContext context,
+    RuleResult result,
+    String name,
+    List<ScanItem> members,
+    int bytes,
+  ) async {
+    final s = S.of(context);
+    final bloc = context.read<CleanUpBloc>();
+    final ok = await openAppDialog(
+      context,
+      icon: Icons.delete_outline,
+      title: s.titleDeleteGroup(members.length, name),
+      content: [
+        s.messageDeleteGroup(formatBytes(bytes), members.length),
+        members.map((i) => i.title ?? i.path).join(', '),
+        ?result.rule.warning,
+      ].join('\n\n'),
+      positiveButtonText: s.btnDeleteNow,
+      negativeButtonText: s.btnCancel,
+      isDestructive: true,
+    );
+    if (ok ?? false) bloc.add(DeleteItems(result, members, name));
   }
 
   bool? _ruleCheck(RuleResult result) {
@@ -374,10 +574,13 @@ class _CleanUpState extends BaseState<CleanUpPage> {
     RuleResult result,
     ScanItem item, {
     required bool canToggle,
+    int depth = 0,
   }) {
     final type = result.rule.type;
     final isFolder =
-        type == RuleType.folderContents || type == RuleType.projectArtifacts;
+        type == RuleType.folderContents ||
+        type == RuleType.projectArtifacts ||
+        type == RuleType.unusedVersions;
     final keep = KeepSelection(item, state.entries);
     return Column(
       children: [
@@ -387,9 +590,10 @@ class _CleanUpState extends BaseState<CleanUpPage> {
           result,
           item,
           path: item.path,
-          title: item.path,
+          title: item.title ?? item.path,
+          hint: item.title == null ? null : item.path,
           bytes: item.sizeBytes,
-          depth: 0,
+          depth: depth,
           check: keep.stateOf(item.path),
           canToggle: canToggle,
           subtitle: _itemSubtitle(context, item),
@@ -400,7 +604,7 @@ class _CleanUpState extends BaseState<CleanUpPage> {
               context.read<CleanUpBloc>().add(ToggleItem(item, v)),
         ),
         if (isFolder && state.expanded.contains(item.path))
-          _getEntryChildren(context, state, result, item, item.path, 1),
+          _getEntryChildren(context, state, result, item, item.path, depth + 1),
       ],
     );
   }
@@ -521,6 +725,7 @@ class _CleanUpState extends BaseState<CleanUpPage> {
     ScanItem item, {
     required String path,
     required String title,
+    String? hint,
     required int bytes,
     required int depth,
     required bool? check,
@@ -552,7 +757,13 @@ class _CleanUpState extends BaseState<CleanUpPage> {
             onChanged: canToggle ? (v) => onChanged(v ?? false) : null,
           ),
           Expanded(
-            child: _getEntryText(context, title, subtitle, lastModified),
+            child: _getEntryText(
+              context,
+              title,
+              subtitle,
+              lastModified,
+              hint: hint,
+            ),
           ),
           if (sizeKnown)
             Text(
@@ -598,12 +809,14 @@ class _CleanUpState extends BaseState<CleanUpPage> {
     BuildContext context,
     String title,
     String? subtitle,
-    DateTime? lastModified,
-  ) {
+    DateTime? lastModified, {
+    String? hint,
+  }) {
+    final label = hint ?? title;
     return Tooltip(
       message: lastModified == null
-          ? title
-          : '$title\n${S.of(context).hintLastChanged(lastModified.toDateTimeString())}',
+          ? label
+          : '$label\n${S.of(context).hintLastChanged(lastModified.toDateTimeString())}',
       waitDuration: const Duration(milliseconds: 600),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -161,17 +161,33 @@
       "risk": "moderate"
     },
     {
-      "id": "pub-cache",
-      "name": "Flutter / Dart pub cache",
+      "id": "pub-unused",
+      "name": "Unused Flutter / Dart package versions",
       "category": "Developer caches",
-      "description": "Downloaded Dart and Flutter packages.",
+      "description": "Package versions in the pub cache that none of your projects use. Versions your project folders need are kept.",
+      "type": "unusedVersions",
+      "ecosystem": "pub",
+      "paths": [
+        "%PUB_CACHE%",
+        "%LOCALAPPDATA%\\Pub\\Cache"
+      ],
+      "staleDays": 30,
+      "risk": "moderate",
+      "warning": "A project that needs a removed version later gets it back with 'flutter pub get' (needs internet)."
+    },
+    {
+      "id": "pub-cache",
+      "name": "Flutter / Dart pub cache (empty it all)",
+      "category": "Developer caches",
+      "description": "Empties the whole pub cache, so every project downloads all its packages again. Unused package versions removes only what no project uses.",
       "type": "folderContents",
       "paths": [
         "%PUB_CACHE%",
         "%LOCALAPPDATA%\\Pub\\Cache"
       ],
       "risk": "moderate",
-      "warning": "Run 'flutter pub get' in your projects afterwards; the IDE shows errors until you do."
+      "warning": "Run 'flutter pub get' in your projects afterwards; the IDE shows errors until you do.",
+      "selectedByDefault": false
     },
     {
       "id": "gradle-caches",
@@ -190,16 +206,18 @@
     },
     {
       "id": "gradle-wrapper",
-      "name": "Gradle wrapper distributions",
+      "name": "Unused Gradle versions",
       "category": "Developer caches",
-      "description": "Every Gradle version a project ever asked for (about 150 MB each). Only versions unused for 60 days are removed.",
-      "type": "folderContents",
+      "description": "Gradle versions (about 150 MB each) that no project in your project folders asks for in gradle-wrapper.properties.",
+      "type": "unusedVersions",
+      "ecosystem": "gradleWrapper",
       "paths": [
         "%GRADLE_USER_HOME%\\wrapper\\dists",
         "%USERPROFILE%\\.gradle\\wrapper\\dists"
       ],
-      "olderThanDays": 60,
+      "staleDays": 30,
       "risk": "moderate",
+      "warning": "A project that needs a removed version downloads it again on its next build.",
       "autoClean": true
     },
     {
@@ -228,14 +246,27 @@
       "autoClean": true
     },
     {
-      "id": "nuget",
-      "name": "NuGet caches",
+      "id": "nuget-unused",
+      "name": "Unused NuGet package versions",
       "category": "Developer caches",
-      "description": "Downloaded NuGet packages and HTTP cache.",
-      "type": "folderContents",
+      "description": "NuGet package versions that none of your restored projects use (read from obj/project.assets.json and packages.lock.json).",
+      "type": "unusedVersions",
+      "ecosystem": "nuget",
       "paths": [
         "%NUGET_PACKAGES%",
-        "%USERPROFILE%\\.nuget\\packages",
+        "%USERPROFILE%\\.nuget\\packages"
+      ],
+      "staleDays": 30,
+      "risk": "moderate",
+      "warning": "Close Visual Studio first. A project that needs a removed version gets it back on its next restore."
+    },
+    {
+      "id": "nuget",
+      "name": "NuGet download caches",
+      "category": "Developer caches",
+      "description": "NuGet HTTP and v3 download caches.",
+      "type": "folderContents",
+      "paths": [
         "%LOCALAPPDATA%\\NuGet\\v3-cache",
         "%LOCALAPPDATA%\\NuGet\\http-cache"
       ],

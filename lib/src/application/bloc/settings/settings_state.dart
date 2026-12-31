@@ -8,6 +8,7 @@ class SettingsState extends BaseBlocState {
     this.saving = false,
     this.runningNow = false,
     this.exclusions = const [],
+    this.projectFolders = const [],
     this.isElevated = false,
   });
 
@@ -19,6 +20,7 @@ class SettingsState extends BaseBlocState {
   final bool saving;
   final bool runningNow;
   final List<String> exclusions;
+  final List<String> projectFolders;
   final bool isElevated;
 
   AutomationSettings? get current => draft ?? saved;
@@ -33,6 +35,7 @@ class SettingsState extends BaseBlocState {
     bool? saving,
     bool? runningNow,
     List<String>? exclusions,
+    List<String>? projectFolders,
     bool? isElevated,
   }) {
     return SettingsState(
@@ -41,6 +44,7 @@ class SettingsState extends BaseBlocState {
       saving: saving ?? this.saving,
       runningNow: runningNow ?? this.runningNow,
       exclusions: exclusions ?? this.exclusions,
+      projectFolders: projectFolders ?? this.projectFolders,
       isElevated: isElevated ?? this.isElevated,
     );
   }

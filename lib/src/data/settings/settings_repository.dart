@@ -64,6 +64,29 @@ class SettingsRepository {
     return next;
   }
 
+  /// Folders holding the user's projects. Cleanups that keep what projects
+  /// use (unused package versions) read the lock files in them.
+  Future<List<String>> projectFolders() => settingsStore.projectFolders();
+
+  Future<List<String>> addProjectFolder(String path) async {
+    var added = false;
+    final next = await settingsStore.updateProjectFolders((list) {
+      if (list.contains(path)) return list;
+      added = true;
+      return [...list, path];
+    });
+    if (added) activityLog.add('Project folder added: $path');
+    return next;
+  }
+
+  Future<List<String>> removeProjectFolder(String path) async {
+    final next = await settingsStore.updateProjectFolders(
+      (list) => list..remove(path),
+    );
+    activityLog.add('Project folder removed: $path');
+    return next;
+  }
+
   void _apply(List<String> list) => platformService.userExclusions
     ..clear()
     ..addAll(list);

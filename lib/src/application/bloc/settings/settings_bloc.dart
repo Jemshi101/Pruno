@@ -25,6 +25,7 @@ class SettingsBloc
           state.copyWith(
             saved: await settingsRepository.automation(),
             exclusions: await settingsRepository.exclusions(),
+            projectFolders: await settingsRepository.projectFolders(),
             isElevated: await Guard.withDefaultAsync(
               driveRepository.isElevated,
               defaultValue: false,
@@ -73,6 +74,24 @@ class SettingsBloc
       emit(
         state.copyWith(
           exclusions: await settingsRepository.addExclusion(event.path),
+        ),
+      );
+    });
+    on<AddProjectFolder>((event, emit) async {
+      emit(
+        state.copyWith(
+          projectFolders: await settingsRepository.addProjectFolder(
+            event.path,
+          ),
+        ),
+      );
+    });
+    on<RemoveProjectFolder>((event, emit) async {
+      emit(
+        state.copyWith(
+          projectFolders: await settingsRepository.removeProjectFolder(
+            event.path,
+          ),
         ),
       );
     });

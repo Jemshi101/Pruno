@@ -85,6 +85,18 @@ On macOS/Linux, variables are written to a managed block in `~/.profile` (and `~
 
 Caches that were moved with environment variables (`PUB_CACHE`, `GRADLE_USER_HOME`, …) are found where they actually are.
 
+## Unused package versions
+
+Developer caches keep every version of every package a project ever downloaded. Add your workspaces under **Settings → Project folders** (any number, on any drive); Pruno reads the lock files in them and offers to remove only the versions nothing uses:
+
+| Cache | What counts as used |
+|---|---|
+| Flutter / Dart pub cache | `pubspec.lock` in your projects, plus your Flutter SDK and globally activated tools |
+| NuGet packages | `obj/project.assets.json` and `packages.lock.json` |
+| Gradle wrapper | `gradle-wrapper.properties` |
+
+Versions downloaded in the last 30 days are left unticked. A project that needs a removed version later downloads it again (`pub get`, restore or build).
+
 ## Links
 
 The Links page makes a folder or file open from another place, for example so several repositories share one SDK, models or assets folder.

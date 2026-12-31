@@ -95,6 +95,23 @@ class SettingsStore {
     return next;
   });
 
+  /// Folders holding the user's projects (workspaces), on any drive.
+  Future<List<String>> projectFolders() async =>
+      ((await _read('settings.json'))['projectFolders'] as List? ?? const [])
+          .cast<String>();
+
+  /// Replaces the project folders with what [change] makes of the stored
+  /// list, in one step, and returns the new list.
+  Future<List<String>> updateProjectFolders(
+    List<String> Function(List<String> current) change,
+  ) => _update('settings.json', (data) {
+    final next = change(
+      (data['projectFolders'] as List? ?? const []).cast<String>().toList(),
+    );
+    data['projectFolders'] = next;
+    return next;
+  });
+
   Future<DateTime?> lastLowSpaceAlert() async {
     final v = (await _read('settings.json'))['lastLowSpaceAlert'] as String?;
     return v == null ? null : DateTime.tryParse(v);

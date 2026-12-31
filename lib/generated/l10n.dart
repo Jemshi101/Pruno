@@ -2718,6 +2718,88 @@ class S {
       args: [name],
     );
   }
+
+  /// `Project folders`
+  String get titleProjectFolders {
+    return Intl.message(
+      'Project folders',
+      name: 'titleProjectFolders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add the folders your projects and workspaces live in, on any drive. Pruno reads the lock files in them (pubspec.lock, project.assets.json, gradle-wrapper.properties) to keep the package versions your projects use when it removes the rest.`
+  String get messageProjectFolders {
+    return Intl.message(
+      'Add the folders your projects and workspaces live in, on any drive. Pruno reads the lock files in them (pubspec.lock, project.assets.json, gradle-wrapper.properties) to keep the package versions your projects use when it removes the rest.',
+      name: 'messageProjectFolders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No project folders yet. Without them, Pruno can't tell which package versions are unused.`
+  String get messageNoProjectFolders {
+    return Intl.message(
+      'No project folders yet. Without them, Pruno can\'t tell which package versions are unused.',
+      name: 'messageNoProjectFolders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add project folders`
+  String get btnAddProjectFolders {
+    return Intl.message(
+      'Add project folders',
+      name: 'btnAddProjectFolders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 unused version} other{{count} unused versions}}`
+  String labelUnusedVersions(int count) {
+    return Intl.plural(
+      count,
+      one: '1 unused version',
+      other: '$count unused versions',
+      name: 'labelUnusedVersions',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Delete these versions`
+  String get btnDeleteGroup {
+    return Intl.message(
+      'Delete these versions',
+      name: 'btnDeleteGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete {count} versions of {name}?`
+  String titleDeleteGroup(int count, String name) {
+    return Intl.message(
+      'Delete $count versions of $name?',
+      name: 'titleDeleteGroup',
+      desc: '',
+      args: [count, name],
+    );
+  }
+
+  /// `{size} in {count} folders is deleted for good. A project that needs one of these versions later downloads it again.`
+  String messageDeleteGroup(String size, int count) {
+    return Intl.message(
+      '$size in $count folders is deleted for good. A project that needs one of these versions later downloads it again.',
+      name: 'messageDeleteGroup',
+      desc: '',
+      args: [size, count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

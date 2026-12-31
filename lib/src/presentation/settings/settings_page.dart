@@ -42,6 +42,7 @@ class _SettingsState extends BaseState<SettingsPage> {
             _getScheduledCleanup(context, state, settings),
             _getLowSpaceAlert(context, settings),
             _getColdFolders(context, settings),
+            _getProjectFolders(context, state.projectFolders),
             _getExclusions(context, state.exclusions),
             _getActions(context, state),
           ],
@@ -211,6 +212,61 @@ class _SettingsState extends BaseState<SettingsPage> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _getProjectFolders(BuildContext context, List<String> folders) {
+    final l = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kXLPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.titleProjectFolders,
+                  style: TextStyles.titleLarge(context),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addProjectFolder,
+                icon: const Icon(Icons.add),
+                label: Text(l.btnAddFolder),
+              ),
+            ],
+          ),
+          Text(l.messageProjectFolders, style: TextStyles.bodySmall(context)),
+          if (folders.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Units.kSPadding),
+              child: Text(
+                l.messageNoProjectFolders,
+                style: TextStyles.bodySmall(context),
+              ),
+            ),
+          for (final path in folders) _getProjectFolderTile(context, path),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addProjectFolder() async {
+    final dir = await getDirectoryPath();
+    if (dir != null) _bloc.add(AddProjectFolder(dir));
+  }
+
+  Widget _getProjectFolderTile(BuildContext context, String path) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.folder_copy_outlined),
+      title: Text(path, overflow: TextOverflow.ellipsis),
+      trailing: IconButton(
+        tooltip: S.of(context).btnRemove,
+        icon: const Icon(Icons.close),
+        onPressed: () => _bloc.add(RemoveProjectFolder(path)),
       ),
     );
   }
