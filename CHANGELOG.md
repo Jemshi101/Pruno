@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Explore's space map has a detailed list beside it.** Open folders in place, level by level, without leaving the map, with sizes and "changed … ago" dates, and sort by size or oldest change.
+  - A folder's date is when the newest file inside it changed. Hovering shows the full path and the exact date.
+  - Tick rows and move them to the Recycle Bin (Trash on macOS and Linux) together, or use the button on any row. Ticking a folder covers everything inside it; protected locations can't be ticked.
+  - The map and the list now share the width equally, so names and dates fit.
+
 ## [1.1.2] - 2026-12-31
 
 ### Added

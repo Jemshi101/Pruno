@@ -34,7 +34,6 @@ class Units {
   static const double kDriveGridMaxExtent = 340;
   static const double kDriveCardHeight = 176;
   static const double kTargetDriveWidth = 240;
-  static const double kSideListWidth = 320;
   static const double kTimeColumnWidth = 72;
   static const double kSizeColumnWidth = 90;
   static const double kActionColumnWidth = 110;

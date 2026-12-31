@@ -1,5 +1,6 @@
 import 'package:pruno/src/application/core/base_bloc_state.dart';
 import 'package:pruno/src/application/core/entry_sort.dart';
+import 'package:pruno/src/application/core/paths.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 
@@ -20,6 +21,9 @@ class ExploreState extends BaseBlocState {
     this.openFolders = const {},
     this.duplicatesSort = EntrySort.size,
     this.closedGroups = const {},
+    this.mapSort = EntrySort.size,
+    this.mapOpen = const {},
+    this.mapSelected = const {},
   });
 
   final String? root;
@@ -54,6 +58,31 @@ class ExploreState extends BaseBlocState {
   /// Duplicate groups shown closed, by [DuplicateGroup.key].
   final Set<String> closedGroups;
 
+  /// Order of the list beside the space map.
+  final EntrySort mapSort;
+
+  /// Folders opened in place in the list beside the space map.
+  final Set<String> mapOpen;
+
+  /// Paths ticked in the list beside the space map.
+  final Set<String> mapSelected;
+
+  /// The ticked space map paths, without any inside another ticked one.
+  List<String> get mapToTrash => outermostPaths(mapSelected);
+
+  /// Bytes of [mapToTrash], read from the space map.
+  int get mapSelectedBytes {
+    final sizes = <String, int>{};
+    void walk(FolderNode n) {
+      if (!n.isOther) sizes[n.path] = n.size;
+      n.children.forEach(walk);
+    }
+
+    final root = report?.root;
+    if (root != null) walk(root);
+    return mapToTrash.fold(0, (s, path) => s + (sizes[path] ?? 0));
+  }
+
   /// A fresh state for [root] that keeps how the user likes lists shown.
   ExploreState restartedAt(
     String? root, {
@@ -66,6 +95,7 @@ class ExploreState extends BaseBlocState {
     largestSort: largestSort,
     largestByFolder: largestByFolder,
     duplicatesSort: duplicatesSort,
+    mapSort: mapSort,
   );
 
   bool get busy => analyzing || findingDuplicates;
@@ -100,6 +130,9 @@ class ExploreState extends BaseBlocState {
     Set<String>? openFolders,
     EntrySort? duplicatesSort,
     Set<String>? closedGroups,
+    EntrySort? mapSort,
+    Set<String>? mapOpen,
+    Set<String>? mapSelected,
   }) {
     return ExploreState(
       root: root ?? this.root,
@@ -117,6 +150,9 @@ class ExploreState extends BaseBlocState {
       openFolders: openFolders ?? this.openFolders,
       duplicatesSort: duplicatesSort ?? this.duplicatesSort,
       closedGroups: closedGroups ?? this.closedGroups,
+      mapSort: mapSort ?? this.mapSort,
+      mapOpen: mapOpen ?? this.mapOpen,
+      mapSelected: mapSelected ?? this.mapSelected,
     );
   }
 }

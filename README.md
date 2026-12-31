@@ -75,6 +75,8 @@ Rules live in `assets/rules/<os>.json`; add a cleanup by adding a JSON entry.
 ## Explore (Phase 3)
 
 - **Space map:** a treemap of any drive or folder. Click to drill in, right-click to show the item or move it to the Recycle Bin.
+  - The list beside the map opens folders in place, level by level, with sizes and "changed … ago" dates (for a folder, when the newest file inside changed), sorted by size or oldest change.
+  - Tick rows and move them to the Recycle Bin together, or use the button on any row. Ticking a folder covers everything inside it.
 - **Largest files:** files over 10 MB, biggest first, with checkboxes to move them to the Recycle Bin
 - **Duplicates:** files over 1 MB with identical content (matched by size, then a quick hash, then a full SHA-1). "Select all but the oldest copy" ticks every copy except the oldest, and Pruno refuses to remove the last remaining copy of a file.
 - Everything here goes to the Recycle Bin, not straight to deletion, and Windows, Program Files, ProgramData and the pagefile are never offered.

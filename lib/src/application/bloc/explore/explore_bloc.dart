@@ -127,6 +127,26 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
         ),
       );
     });
+    on<ToggleMapOpen>((event, emit) {
+      final open = {...state.mapOpen};
+      open.contains(event.path)
+          ? open.remove(event.path)
+          : open.add(event.path);
+      emit(state.copyWith(mapOpen: open));
+    });
+    on<SetMapSort>((event, emit) => emit(state.copyWith(mapSort: event.sort)));
+    on<ToggleMapSelected>((event, emit) {
+      final selected = {...state.mapSelected};
+      for (final path in event.paths) {
+        // A folder replaces anything ticked inside it.
+        selected.removeWhere((s) => p.isWithin(path, s));
+        event.value ? selected.add(path) : selected.remove(path);
+      }
+      emit(state.copyWith(mapSelected: selected));
+    });
+    on<ClearMapSelection>(
+      (event, emit) => emit(state.copyWith(mapSelected: const {})),
+    );
     on<PathsGone>((event, emit) {
       emit(_withoutPaths(event.paths));
       driveRepository.refresh().ignore();
@@ -192,6 +212,10 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
       path: path,
       removed: {...state.removed, ...goneFiles},
       selected: state.selected.difference(goneFiles),
+      mapSelected: {
+        for (final s in state.mapSelected)
+          if (!isGone(s)) s,
+      },
     );
   }
 

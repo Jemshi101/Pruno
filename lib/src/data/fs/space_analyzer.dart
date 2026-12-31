@@ -28,6 +28,8 @@ class FolderNode {
 
   /// Non-zero for the synthetic node that groups many small items.
   final int otherCount;
+
+  /// When the file, or the newest file inside the folder, last changed.
   final DateTime? modified;
 
   bool get isOther => otherCount > 0;
@@ -137,16 +139,23 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
 
     final children = <FolderNode>[];
     var total = 0;
+    DateTime? newest;
+    void seen(DateTime? t) {
+      if (t != null && (newest == null || t.isAfter(newest!))) newest = t;
+    }
+
     for (final e in entries) {
       if (e is Link) continue;
       if (e is Directory) {
         final child = scan(e);
         total += child.size;
+        seen(child.modified);
         children.add(child);
       } else if (e is File) {
         try {
           final stat = e.statSync();
           total += stat.size;
+          seen(stat.modified);
           files++;
           bytes += stat.size;
           if (stat.size >= 10 * 1024 * 1024) {
@@ -199,6 +208,7 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
       size: total,
       isDir: true,
       children: kept,
+      modified: newest,
     );
   }
 
@@ -213,6 +223,7 @@ SpaceReport analyzeSpace(String root, {SendPort? progress}) {
       size: tree.size,
       isDir: true,
       children: tree.children,
+      modified: tree.modified,
     ),
     largest,
     unreadable,

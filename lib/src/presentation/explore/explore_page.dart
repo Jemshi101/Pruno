@@ -321,22 +321,16 @@ class _ExploreState extends BaseState<ExplorePage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            flex: 3,
             child: Treemap(
               nodes: nodes,
               onOpen: (n) => _bloc.add(OpenFolder(n)),
               onSecondary: _showNodeMenu,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: Units.kStandardPadding),
-            child: SizedBox(
-              width: Units.kSideListWidth,
-              child: ListView(
-                children: [
-                  for (final n in nodes) _getNodeTile(context, current, n),
-                ],
-              ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: Units.kStandardPadding),
+              child: _getMapList(context, nodes),
             ),
           ),
         ],
@@ -344,27 +338,196 @@ class _ExploreState extends BaseState<ExplorePage> {
     );
   }
 
-  Widget _getNodeTile(BuildContext context, FolderNode current, FolderNode n) {
-    return ListTile(
-      dense: true,
-      leading: Icon(
-        n.isOther
-            ? Icons.more_horiz
-            : n.isDir
-            ? Icons.folder_outlined
-            : Icons.insert_drive_file_outlined,
-      ),
-      title: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: ClipRRect(
-        borderRadius: BorderRadius.circular(Units.kXXSPadding),
-        child: LinearProgressIndicator(
-          value: current.size == 0 ? 0 : n.size / current.size,
-          minHeight: Units.kShareBarHeight,
+  /// Beside the map: sort, ticks with one button to remove them, and the
+  /// open folder's items as a tree that opens in place.
+  Widget _getMapList(BuildContext context, List<FolderNode> nodes) {
+    return BlocBuilder<ExploreBloc, ExploreState>(
+      builder: (context, state) {
+        final toTrash = state.mapToTrash;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SortPicker(
+              value: state.mapSort,
+              onChanged: (v) => _bloc.add(SetMapSort(v)),
+            ),
+            _getTrashBar(
+              context,
+              count: toTrash.length,
+              bytes: state.mapSelectedBytes,
+              onClear: () => _bloc.add(ClearMapSelection()),
+              onTrash: () => _confirmAndTrash(toTrash, state.mapSelectedBytes),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final n in _sortedNodes(state, nodes))
+                    ..._getMapItem(context, state, n, 0),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// [nodes] without removed ones, in the list's order; "smaller items"
+  /// always last.
+  static List<FolderNode> _sortedNodes(
+    ExploreState state,
+    List<FolderNode> nodes,
+  ) {
+    final shown = [
+      for (final n in nodes)
+        if (n.isOther || !state.removed.contains(n.path)) n,
+    ];
+    int order(FolderNode a, FolderNode b) {
+      if (a.isOther != b.isOther) return a.isOther ? 1 : -1;
+      return state.mapSort == EntrySort.size
+          ? b.size.compareTo(a.size)
+          : compareOldestFirst(a.modified, b.modified);
+    }
+
+    return shown..sort(order);
+  }
+
+  /// A row, and its children when opened in place.
+  List<Widget> _getMapItem(
+    BuildContext context,
+    ExploreState state,
+    FolderNode n,
+    int depth,
+  ) {
+    final children = n.isDir && !n.isOther
+        ? _sortedNodes(state, n.children)
+        : const <FolderNode>[];
+    final open = children.isNotEmpty && state.mapOpen.contains(n.path);
+    return [
+      _getMapRow(context, state, n, depth, canOpen: children.isNotEmpty),
+      if (open)
+        for (final c in children) ..._getMapItem(context, state, c, depth + 1),
+    ];
+  }
+
+  Widget _getMapRow(
+    BuildContext context,
+    ExploreState state,
+    FolderNode n,
+    int depth, {
+    required bool canOpen,
+  }) {
+    final s = S.of(context);
+    final open = state.mapOpen.contains(n.path);
+    final deletable = !n.isOther && _bloc.isDeletable(n.path);
+    final covered = state.mapSelected.any((x) => p.isWithin(x, n.path));
+    final ticked = covered || state.mapSelected.contains(n.path);
+    final partly = state.mapSelected.any((x) => p.isWithin(n.path, x));
+    final modified = n.modified;
+    return GestureDetector(
+      key: ValueKey('mapRow:${n.path}'),
+      onSecondaryTapDown: n.isOther
+          ? null
+          : (d) => _showNodeMenu(n, d.globalPosition),
+      child: InkWell(
+        onTap: n.isDir && !n.isOther ? () => _bloc.add(OpenFolder(n)) : null,
+        onLongPress: n.isOther ? null : () => _showNodeMenu(n, Offset.zero),
+        child: Padding(
+          padding: EdgeInsets.only(left: depth * Units.kEntryIndent),
+          child: Row(
+            children: [
+              if (canOpen)
+                IconButton(
+                  tooltip: open ? s.btnHideContents : s.btnShowContents,
+                  icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+                  onPressed: () => _bloc.add(ToggleMapOpen(n.path)),
+                )
+              else
+                const SizedBox(width: Units.kEntryIconSlot),
+              if (n.isOther)
+                const SizedBox(width: Units.kEntryIconSlot)
+              else
+                Checkbox(
+                  tristate: true,
+                  value: ticked
+                      ? true
+                      : partly
+                      ? null
+                      : false,
+                  onChanged: !deletable || covered
+                      ? null
+                      : (v) => _bloc.add(
+                          ToggleMapSelected([
+                            n.path,
+                          ], value: !state.mapSelected.contains(n.path)),
+                        ),
+                ),
+              Icon(
+                n.isOther
+                    ? Icons.more_horiz
+                    : n.isDir
+                    ? Icons.folder_outlined
+                    : Icons.insert_drive_file_outlined,
+                size: Units.kAppIconSizeSmall,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: Units.kSPadding),
+                  child: _getMapRowText(context, n, modified),
+                ),
+              ),
+              Text(formatBytes(n.size), style: TextStyles.bodySmall(context)),
+              if (!n.isOther) ...[
+                _getRevealButton(context, n.path),
+                IconButton(
+                  tooltip: deletable
+                      ? s.btnMoveToRecycleBin(PlatformWords.bin)
+                      : s.labelProtectedLocation,
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: Units.kAppIconSizeSmall,
+                  ),
+                  onPressed: deletable && !covered
+                      ? () => _confirmAndTrash([n.path], n.size)
+                      : null,
+                ),
+              ] else
+                const SizedBox(width: Units.kEntryIconSlot * 2),
+            ],
+          ),
         ),
       ),
-      trailing: Text(formatBytes(n.size)),
-      onTap: n.isDir && !n.isOther ? () => _bloc.add(OpenFolder(n)) : null,
-      onLongPress: n.isOther ? null : () => _showNodeMenu(n, Offset.zero),
+    );
+  }
+
+  Widget _getMapRowText(
+    BuildContext context,
+    FolderNode n,
+    DateTime? modified,
+  ) {
+    return Tooltip(
+      message: modified == null
+          ? n.path
+          : '${n.path}\n${S.of(context).hintLastChanged(modified.toDateTimeString())}',
+      waitDuration: const Duration(milliseconds: 600),
+      // Hover only: a long-press on the row opens its menu.
+      triggerMode: TooltipTriggerMode.manual,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            n.name,
+            style: TextStyles.bodySmall(context),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (modified != null)
+            Text(
+              changedAgo(context, modified),
+              style: TextStyles.labelSmall(context),
+            ),
+        ],
+      ),
     );
   }
 
@@ -737,6 +900,7 @@ class _ExploreState extends BaseState<ExplorePage> {
     required int count,
     required int bytes,
     required VoidCallback onTrash,
+    VoidCallback? onClear,
   }) {
     final s = S.of(context);
     return Padding(
@@ -752,7 +916,7 @@ class _ExploreState extends BaseState<ExplorePage> {
           ),
           if (count > 0)
             TextButton(
-              onPressed: () => _bloc.add(ClearFileSelection()),
+              onPressed: onClear ?? () => _bloc.add(ClearFileSelection()),
               child: Text(s.btnClear),
             ),
           Padding(

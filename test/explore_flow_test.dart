@@ -38,7 +38,9 @@ class FakePlatform extends PosixPlatformService {
   @override
   Future<Map<String, String>> moveToTrash(List<String> paths) async {
     for (final x in paths) {
-      File(x).deleteSync();
+      FileSystemEntity.isDirectorySync(x)
+          ? Directory(x).deleteSync(recursive: true)
+          : File(x).deleteSync();
       trashed.add(x);
     }
     return {};
@@ -86,9 +88,9 @@ void main() {
 
     // Projects (5 MB) is the biggest tile/list entry; open it.
     expect(find.text('Projects'), findsWidgets);
-    await tester.tap(find.widgetWithText(ListTile, 'Projects'));
+    await tester.tap(_mapRow('Projects'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, 'photo.jpg'), findsOneWidget);
+    expect(_mapRow('photo.jpg'), findsOneWidget);
 
     // Duplicates: select all but the oldest, then move to the trash.
     await tester.tap(find.text('Duplicates'));
@@ -113,6 +115,91 @@ void main() {
     expect(platform.trashed, [p.normalize(copy.path)]);
     expect(original.existsSync(), isTrue);
     expect(copy.existsSync(), isFalse);
+  });
+
+  testWidgets('space map list: dates, open in place, sort, tick and move '
+      'several to the bin', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 1000));
+    final tmp = Directory.systemTemp
+        .createTempSync('pruno_map')
+        .resolveSymbolicLinksSync();
+    addTearDown(() => Directory(tmp).deleteSync(recursive: true));
+    File write(String rel, int bytes, DateTime changed) =>
+        File(p.join(tmp, rel))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(List.filled(bytes, 1))
+          ..setLastModifiedSync(changed);
+    write('Old/a/one.bin', 3 << 20, DateTime(2021));
+    write('Old/b/two.bin', 2 << 20, DateTime(2022));
+    write('New/three.bin', 4 << 20, DateTime.now());
+
+    final platform = FakePlatform(tmp);
+    await pumpPruno(
+      tester,
+      platform: platform,
+      settingsStore: SettingsStore(
+        directory: Directory(p.join(tmp, 'settings')),
+      ),
+    );
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Analyze'));
+    await settleExplore(tester);
+    final bloc = blocOf<ExploreBloc>(tester);
+
+    // Folders carry the date of the newest file inside.
+    final old = bloc.state.current!.children.firstWhere((c) => c.name == 'Old');
+    expect(old.modified, DateTime(2022));
+
+    // By size Old (5 MB) is first; by oldest change too.
+    double top(String name) => tester.getTopLeft(_mapRow(name)).dy;
+    expect(top('Old'), lessThan(top('New')));
+    await tester.tap(find.text('Oldest change first'));
+    await tester.pumpAndSettle();
+    expect(top('Old'), lessThan(top('New')));
+    await tester.tap(find.text('Size'));
+    await tester.pumpAndSettle();
+
+    // Open Old in place: its folders show indented, without leaving the root.
+    await tester.tap(
+      find.descendant(
+        of: _mapRow('Old'),
+        matching: find.byTooltip('Show what is inside'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_mapRow('a'), findsOneWidget);
+    expect(bloc.state.path, isEmpty);
+
+    // Tick a, then New; ticking Old replaces a.
+    Future<void> tick(String name) async {
+      await tester.tap(
+        find.descendant(of: _mapRow(name), matching: find.byType(Checkbox)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tick('a');
+    await tick('New');
+    expect(find.textContaining('2 selected · 7.0 MB'), findsOneWidget);
+    await tick('Old');
+    expect(bloc.state.mapToTrash.toSet(), {
+      p.join(tmp, 'Old'),
+      p.join(tmp, 'New'),
+    });
+    expect(find.textContaining('2 selected · 9.0 MB'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, _moveToBin));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, _moveToBin).last);
+    await settleUntil(tester, () => platform.trashed.length == 2);
+    await tester.pumpAndSettle();
+
+    expect(platform.trashed.toSet(), {p.join(tmp, 'Old'), p.join(tmp, 'New')});
+    expect(_mapRow('Old'), findsNothing);
+    expect(_mapRow('New'), findsNothing);
+    expect(bloc.state.mapSelected, isEmpty);
+    expect(bloc.state.current!.size, 0);
   });
 
   testWidgets('largest files: grouped by folder, tick a folder, sort, and '
@@ -382,3 +469,11 @@ void main() {
     expect(platform.trashed, [copyB.path, driverCopy.path, copyA.path]);
   });
 }
+
+/// The row named [name] in the list beside the space map.
+Finder _mapRow(String name) => find.byWidgetPredicate(
+  (w) =>
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('mapRow:') &&
+      p.basename((w.key! as ValueKey<String>).value.substring(7)) == name,
+);

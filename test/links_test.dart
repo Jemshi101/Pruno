@@ -400,12 +400,12 @@ void main() {
     await settleUntil(tester, () => !blocOf<ExploreBloc>(tester).state.busy);
 
     Future<void> openMenu(String folder) async {
-      await tester.tap(find.widgetWithText(ListTile, folder));
+      await tester.tap(_mapRow(folder));
       await settleUntil(
         tester,
         () => blocOf<ExploreBloc>(tester).state.current?.name == folder,
       );
-      await tester.longPress(find.widgetWithText(ListTile, 'sdk'));
+      await tester.longPress(_mapRow('sdk'));
       await tester.pumpAndSettle();
     }
 
@@ -457,7 +457,15 @@ void main() {
     final explore = blocOf<ExploreBloc>(tester).state;
     expect(explore.current?.name, 'app');
     expect(explore.current?.size, 0);
-    expect(find.widgetWithText(ListTile, 'sdk'), findsNothing);
+    expect(_mapRow('sdk'), findsNothing);
     expect(explore.report!.root.size, rootBefore - sdkBefore);
   });
 }
+
+/// The row named [name] in the list beside the space map.
+Finder _mapRow(String name) => find.byWidgetPredicate(
+  (w) =>
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('mapRow:') &&
+      p.basename((w.key! as ValueKey<String>).value.substring(7)) == name,
+);

@@ -96,3 +96,26 @@ class ToggleDuplicateGroup extends ExploreEvent {
 
   final String key;
 }
+
+/// Opens or closes a folder in place in the list beside the space map.
+class ToggleMapOpen extends ExploreEvent {
+  ToggleMapOpen(this.path);
+
+  final String path;
+}
+
+class SetMapSort extends ExploreEvent {
+  SetMapSort(this.sort);
+
+  final EntrySort sort;
+}
+
+/// Ticks or unticks paths in the list beside the space map.
+class ToggleMapSelected extends ExploreEvent {
+  ToggleMapSelected(this.paths, {required this.value});
+
+  final List<String> paths;
+  final bool value;
+}
+
+class ClearMapSelection extends ExploreEvent {}

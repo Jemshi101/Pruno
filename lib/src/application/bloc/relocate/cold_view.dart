@@ -4,6 +4,8 @@ import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/fs/package_versions.dart';
 
+export 'package:pruno/src/application/core/paths.dart';
+
 /// A rarely used folder, or a file or folder inside one, as the list shows
 /// it.
 class ColdItem {
@@ -98,15 +100,4 @@ List<ColdGroup> groupColdItems(
     g.items.sort(byItem);
   }
   return groups.values.toList()..sort(byGroup);
-}
-
-/// [selected] without paths that sit inside another selected path, so each
-/// folder is moved once.
-List<String> outermostPaths(Iterable<String> selected) {
-  final all = selected.toList()..sort((a, b) => a.length.compareTo(b.length));
-  final out = <String>[];
-  for (final path in all) {
-    if (!out.any((o) => o == path || p.isWithin(o, path))) out.add(path);
-  }
-  return out;
 }
