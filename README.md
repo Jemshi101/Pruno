@@ -70,7 +70,7 @@ Rules live in `assets/rules/<os>.json`; add a cleanup by adding a JSON entry.
 
 **macOS:** app caches and logs, system caches and logs (password), Time Machine local snapshots (advanced, password), the Trash on every selected drive, Xcode DerivedData, device support files, archives (unselected), previews and simulator caches, unavailable simulators, Homebrew old versions and downloads, and the same developer caches as on Windows.
 
-**Linux:** app caches, old system logs and the journal (password), apt / dnf / pacman package downloads, old snap revisions and unused Flatpak runtimes (password), the Trash on every selected drive, and the same developer caches as on Windows.
+**Linux:** app caches, old system logs and the journal (password), apt / dnf / pacman package downloads, old snap revisions and unused Flatpak runtimes (password), old kernels listed for review (unticked, the running and newest are always kept; password), the Trash on every selected drive, and the same developer caches as on Windows.
 
 ## Explore (Phase 3)
 
@@ -169,7 +169,6 @@ Code style: widget parts are `_getXxx(BuildContext context, …)` methods in dep
 ## Next
 
 - Code signing for the Windows installer (removes the SmartScreen warning)
-- Old Linux kernels listed for review
 - Real-machine testing of the macOS build and on Ubuntu
 - Later, maybe: signing and notarizing the macOS app (needs an Apple Developer account)
 

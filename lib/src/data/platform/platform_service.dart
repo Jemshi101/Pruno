@@ -5,6 +5,7 @@ import 'package:pruno/src/data/links/link_models.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/linux_platform_service.dart';
 import 'package:pruno/src/data/platform/mac_platform_service.dart';
+import 'package:pruno/src/data/platform/posix/system_info.dart';
 import 'package:pruno/src/data/platform/windows_platform_service.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
 
@@ -55,6 +56,9 @@ abstract class PlatformService {
 
   /// macOS: opens System Settings at Full Disk Access.
   Future<void> openFullDiskAccessSettings() async {}
+
+  /// Linux: installed kernels other than the running and the newest one.
+  Future<List<OldKernel>> oldKernels() async => const [];
 
   Future<bool> toolExists(String tool);
 

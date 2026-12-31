@@ -445,6 +445,92 @@ void main() {
     expect(after, isNot(contains('PUB_CACHE')));
     expect(after, isNot(contains('export PATH')));
   }, skip: Platform.isWindows ? 'POSIX paths' : null);
+
+  group('old Linux kernels', () {
+    const dpkg =
+        'linux-image-6.8.0-40-generic\tinstall ok installed\n'
+        'linux-modules-6.8.0-40-generic\tinstall ok installed\n'
+        'linux-modules-extra-6.8.0-40-generic\tinstall ok installed\n'
+        'linux-headers-6.8.0-40\tinstall ok installed\n'
+        'linux-headers-6.8.0-40-generic\tinstall ok installed\n'
+        'linux-hwe-6.8-headers-6.8.0-40\tinstall ok installed\n'
+        'linux-image-6.8.0-45-generic\tinstall ok installed\n'
+        'linux-modules-6.8.0-45-generic\tinstall ok installed\n'
+        'linux-headers-6.8.0-45\tinstall ok installed\n'
+        'linux-image-6.8.0-51-generic\tinstall ok installed\n'
+        'linux-modules-6.8.0-51-generic\tinstall ok installed\n'
+        'linux-image-6.5.0-9-generic\tdeinstall ok config-files\n'
+        'linux-image-generic\tinstall ok installed\n'
+        'linux-firmware\tinstall ok installed\n';
+
+    test('keeps the running and the newest kernel, lists the rest with '
+        'their own packages only', () {
+      final old = parseOldKernels(dpkg, '6.8.0-45-generic\n');
+      expect(old.map((k) => k.version), ['6.8.0-40-generic']);
+      expect(old.single.packages, [
+        'linux-image-6.8.0-40-generic',
+        'linux-modules-6.8.0-40-generic',
+        'linux-modules-extra-6.8.0-40-generic',
+        'linux-headers-6.8.0-40',
+        'linux-headers-6.8.0-40-generic',
+        'linux-hwe-6.8-headers-6.8.0-40',
+      ]);
+      expect(old.single.paths, contains('/boot/vmlinuz-6.8.0-40-generic'));
+    });
+
+    test('running the newest kernel lists every older one, oldest first', () {
+      final old = parseOldKernels(dpkg, '6.8.0-51-generic');
+      expect(old.map((k) => k.version), [
+        '6.8.0-40-generic',
+        '6.8.0-45-generic',
+      ]);
+      expect(parseOldKernels('', '6.8.0-51-generic'), isEmpty);
+    });
+
+    test('the cleaner removes ticked kernels with apt-get after one '
+        'password prompt', () async {
+      final platform = _PromptPlatform();
+      final rule = CleanupRule(
+        id: 'old-kernels',
+        name: 'Old Linux kernels',
+        category: 'System packages',
+        description: '',
+        scope: RuleScope.system,
+        type: RuleType.oldKernels,
+        requiresAdmin: true,
+      );
+      final report = await Cleaner(platform).clean(
+        results: [
+          RuleResult(
+            rule: rule,
+            driveRoot: '/',
+            items: [
+              ScanItem(
+                path: '/lib/modules/6.8.0-40-generic',
+                sizeBytes: 300,
+                packages: const ['linux-image-6.8.0-40-generic'],
+              ),
+              ScanItem(
+                path: '/lib/modules/6.8.0-45-generic',
+                sizeBytes: 500,
+                selected: false,
+                packages: const ['linux-image-6.8.0-45-generic'],
+              ),
+            ],
+          ),
+        ],
+        drives: const [],
+        dryRun: false,
+      );
+      expect(platform.prompts, 1);
+      expect(
+        platform.scripts.single,
+        "DEBIAN_FRONTEND=noninteractive apt-get purge -y -- "
+        "'linux-image-6.8.0-40-generic'",
+      );
+      expect(report.outcomes.single.freedBytes, 300);
+    });
+  });
 }
 
 class _TrashAt extends PosixPlatformService {

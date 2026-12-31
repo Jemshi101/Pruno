@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Old Linux kernels (Clean up).** On Ubuntu, kernels installed by earlier updates are listed one by one with their size and date, all unticked for you to review. The running kernel and the newest one are never listed. Ticked kernels are removed with `apt-get purge` after one password prompt, together with their modules and headers; headers still used by a kept kernel stay.
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

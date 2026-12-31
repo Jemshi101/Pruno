@@ -63,6 +63,10 @@ enum RuleType {
   /// Package versions in a cache that no project in the user's project
   /// folders uses.
   unusedVersions,
+
+  /// Installed Linux kernels other than the running and the newest one,
+  /// removed with the package manager.
+  oldKernels,
 }
 
 enum Risk { safe, moderate, advanced }
@@ -187,9 +191,14 @@ class ScanItem {
     this.lastModified,
     this.group,
     this.title,
+    this.packages = const [],
   });
 
   final String path;
+
+  /// System packages that make up this item (an old kernel's packages),
+  /// removed with the package manager instead of deleting files.
+  final List<String> packages;
 
   /// Items with the same group are shown together (e.g. one package's
   /// versions).

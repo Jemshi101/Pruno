@@ -106,6 +106,30 @@ class Cleaner {
             outcome.errors.addAll(d.errors);
           }
 
+        case RuleType.oldKernels:
+          final packages = [for (final i in items) ...i.packages];
+          if (dryRun) {
+            outcome.freedBytes = r.selectedBytes;
+            outcome.deletedCount = items.length;
+            log?.call('Would run: apt-get purge -y ${packages.join(' ')}');
+            break;
+          }
+          log?.call('Running: apt-get purge -y ${packages.join(' ')}');
+          final p = await Process.run('apt-get', [
+            'purge',
+            '-y',
+            '--',
+            ...packages,
+          ]);
+          if (p.exitCode == 0) {
+            outcome.freedBytes = r.selectedBytes;
+            outcome.deletedCount = items.length;
+          } else {
+            outcome.failedCount = items.length;
+            outcome.errors.add('apt-get exited with code ${p.exitCode}');
+            log?.call(_tail('${p.stdout}\n${p.stderr}'.trim()));
+          }
+
         case RuleType.recycleBin:
           final drive = drives.where((d) => d.root == r.driveRoot).firstOrNull;
           if (drive != null) {
@@ -193,6 +217,15 @@ class Cleaner {
           final cmd = r.rule.command!;
           scripts.add([cmd.exe, ...cmd.args].map(shellQuote).join(' '));
           owners.add(r);
+        case RuleType.oldKernels:
+          final packages = [for (final i in items) ...i.packages];
+          if (packages.isEmpty) continue;
+          scripts.add(
+            'DEBIAN_FRONTEND=noninteractive apt-get purge -y -- '
+            '${packages.map(shellQuote).join(' ')}',
+          );
+          owners.add(r);
+          outcome.deletedCount = items.length;
         case RuleType.folderContents:
           final cutoff = cutoffFor(r.rule.olderThanDays);
           final jobs = [
@@ -242,6 +275,11 @@ class Cleaner {
       }
       if (r.rule.type == RuleType.command) {
         if (code == 0) outcome.freedBytes = r.totalBytes;
+        continue;
+      }
+      if (r.rule.type == RuleType.oldKernels) {
+        if (code == 0) outcome.freedBytes = r.selectedBytes;
+        if (code != 0) outcome.deletedCount = 0;
         continue;
       }
       final paths = [

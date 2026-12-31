@@ -140,6 +140,19 @@
       "risk": "moderate"
     },
     {
+      "id": "old-kernels",
+      "name": "Old Linux kernels",
+      "category": "System packages",
+      "description": "Kernels Ubuntu installed with earlier updates. The running kernel and the newest one are always kept. Each one is listed for you to review, nothing is ticked.",
+      "type": "oldKernels",
+      "requiresTool": "dpkg-query",
+      "requiresAdmin": true,
+      "risk": "advanced",
+      "selectedByDefault": false,
+      "autoClean": false,
+      "warning": "Keep at least one older kernel you know boots, in case the newest one has a problem. Removing kernels can take a few minutes."
+    },
+    {
       "id": "trash",
       "name": "Trash",
       "category": "Trash",

@@ -57,6 +57,19 @@ class LinuxPlatformService extends PosixPlatformService {
     ];
   }
 
+  @override
+  Future<List<OldKernel>> oldKernels() async {
+    final uname = await run('uname', ['-r']);
+    final dpkg = await run('dpkg-query', [
+      '-W',
+      '-f',
+      r'${Package}\t${Status}\n',
+      'linux-*',
+    ]);
+    if (uname.exitCode != 0 || dpkg.exitCode != 0) return const [];
+    return parseOldKernels(dpkg.stdout as String, uname.stdout as String);
+  }
+
   bool get _hasPkexec =>
       File('/usr/bin/pkexec').existsSync() || File('/bin/pkexec').existsSync();
 

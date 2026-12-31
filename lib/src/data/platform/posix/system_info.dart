@@ -177,3 +177,88 @@ List<int> parseElevatedBatch(String output, int count) {
   }
   return codes;
 }
+
+/// An installed Linux kernel that is neither running nor the newest.
+class OldKernel {
+  const OldKernel({required this.version, required this.packages});
+
+  /// As `uname -r` prints it: `6.8.0-40-generic`.
+  final String version;
+
+  /// Its installed packages: image, modules, headers, tools.
+  final List<String> packages;
+
+  /// `6.8.0-40`, shared by the flavor-less packages (headers, tools).
+  String get base =>
+      RegExp(r'^\d+\.\d+\.\d+-\d+').firstMatch(version)?[0] ?? version;
+
+  /// Where its files live, for measuring.
+  List<String> get paths => [
+    '/lib/modules/$version',
+    for (final f in ['vmlinuz', 'initrd.img', 'System.map', 'config'])
+      '/boot/$f-$version',
+    '/usr/src/linux-headers-$base',
+    '/usr/src/linux-headers-$version',
+  ];
+}
+
+/// The installed kernels in `dpkg-query -W -f='${Package}\t${Status}\n'
+/// 'linux-*'` output, other than [running] (`uname -r`) and the newest one,
+/// oldest first.
+List<OldKernel> parseOldKernels(String dpkgOutput, String running) {
+  final installed = <String>[
+    for (final line in dpkgOutput.split('\n'))
+      if (line.split('\t') case [final pkg, final status]
+          when status.trim().endsWith(' installed'))
+        pkg.trim(),
+  ];
+  final imageRe = RegExp(
+    r'^linux-image-(?:unsigned-)?(\d+\.\d+\.\d+-\d+-[a-z0-9]+)$',
+  );
+  final versions = <String>{
+    for (final pkg in installed)
+      if (imageRe.firstMatch(pkg) case final m?) m[1]!,
+  }.toList();
+  List<int> key(String v) => [
+    for (final n in RegExp(r'\d+').allMatches(v).take(4)) int.parse(n[0]!),
+  ];
+  int compare(String a, String b) {
+    final ka = key(a);
+    final kb = key(b);
+    for (var i = 0; i < ka.length && i < kb.length; i++) {
+      if (ka[i] != kb[i]) return ka[i].compareTo(kb[i]);
+    }
+    return ka.length.compareTo(kb.length);
+  }
+
+  versions.sort(compare);
+  if (versions.isEmpty) return const [];
+  final newest = versions.last;
+  final runningV = running.trim();
+  final runningBase =
+      RegExp(r'^\d+\.\d+\.\d+-\d+').firstMatch(runningV)?[0] ?? runningV;
+  final newestBase =
+      RegExp(r'^\d+\.\d+\.\d+-\d+').firstMatch(newest)?[0] ?? newest;
+  return [
+    for (final v in versions)
+      if (v != newest && v != runningV)
+        () {
+          final kernel = OldKernel(version: v, packages: const []);
+          final base = kernel.base;
+          // Headers and tools without a flavor are shared by every flavor
+          // of that version: keep them while the kept kernels use them.
+          final shared = base == runningBase || base == newestBase;
+          final mine = RegExp('-${RegExp.escape(base)}(-|\$)');
+          return OldKernel(
+            version: v,
+            packages: [
+              for (final pkg in installed)
+                if (pkg.startsWith('linux-') &&
+                    mine.hasMatch(pkg) &&
+                    (!shared || pkg.contains(v)))
+                  pkg,
+            ],
+          );
+        }(),
+  ];
+}

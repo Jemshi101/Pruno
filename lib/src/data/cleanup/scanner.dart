@@ -90,6 +90,15 @@ class Scanner {
           );
           if (r != null) results.add(r);
 
+        case RuleType.oldKernels:
+          if (systemDrive == null ||
+              !selectedRoots.contains(systemDrive.root)) {
+            continue;
+          }
+          onProgress?.call('Looking for old Linux kernels…');
+          final r = await _oldKernels(rule, systemDrive, blocked);
+          if (r != null) results.add(r);
+
         case RuleType.projectArtifacts:
           for (final d in selected) {
             onProgress?.call(
@@ -372,6 +381,49 @@ class Scanner {
         ),
       ],
       sizeUnknown: true,
+      blockedReason: blocked,
+    );
+  }
+
+  /// One unticked item per old kernel, sized by its files on disk.
+  Future<RuleResult?> _oldKernels(
+    CleanupRule rule,
+    DriveInfo systemDrive,
+    String? blocked,
+  ) async {
+    final kernels = await platform.oldKernels();
+    if (kernels.isEmpty) return null;
+    final measured = await Isolate.run(
+      () => [
+        for (final k in kernels)
+          (
+            k.paths.fold<int>(0, (s, path) => s + measure(path).bytes),
+            () {
+              final boot = File('/boot/vmlinuz-${k.version}');
+              return boot.existsSync() ? boot.statSync().modified : null;
+            }(),
+          ),
+      ],
+    );
+    return RuleResult(
+      rule: rule,
+      driveRoot: systemDrive.root,
+      selected: false,
+      info:
+          'The running kernel and the newest one are always kept. Removes '
+          'each ticked kernel with apt-get purge.',
+      items: [
+        for (final (i, k) in kernels.indexed)
+          ScanItem(
+            path: '/lib/modules/${k.version}',
+            title: 'Linux ${k.version}',
+            sizeBytes: measured[i].$1,
+            lastModified: measured[i].$2,
+            note: '${k.packages.length} packages',
+            packages: k.packages,
+            selected: false,
+          ),
+      ],
       blockedReason: blocked,
     );
   }
