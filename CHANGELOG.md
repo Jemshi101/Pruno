@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-31
+
 ### Added
 
 - **Project folders (Settings).** Add the folders your projects and workspaces live in, on any drive. Pruno reads the lock files in them to know which package versions your projects use.
@@ -112,7 +114,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Jemshi101/Pruno/compare/v1.0.4...v1.0.5
