@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-31
+
 ### Added
 
 - **Explore's space map has a detailed list beside it.** Open folders in place, level by level, without leaving the map, with sizes and "changed … ago" dates, and sort by size or oldest change.
@@ -162,7 +164,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/Jemshi101/Pruno/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Jemshi101/Pruno/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Jemshi101/Pruno/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...v1.1.0
