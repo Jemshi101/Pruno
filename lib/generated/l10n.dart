@@ -150,6 +150,21 @@ class S {
     );
   }
 
+  /// `Recycle Bin`
+  String get labelRecycleBin {
+    return Intl.message(
+      'Recycle Bin',
+      name: 'labelRecycleBin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trash`
+  String get labelTrash {
+    return Intl.message('Trash', name: 'labelTrash', desc: '', args: []);
+  }
+
   /// `Open folder`
   String get btnOpenFolder {
     return Intl.message(
@@ -160,13 +175,13 @@ class S {
     );
   }
 
-  /// `Move to Recycle Bin`
-  String get btnMoveToRecycleBin {
+  /// `Move to {bin}`
+  String btnMoveToRecycleBin(String bin) {
     return Intl.message(
-      'Move to Recycle Bin',
+      'Move to $bin',
       name: 'btnMoveToRecycleBin',
       desc: '',
-      args: [],
+      args: [bin],
     );
   }
 
@@ -225,6 +240,21 @@ class S {
     );
   }
 
+  /// `Pruno`
+  String get menuApp {
+    return Intl.message('Pruno', name: 'menuApp', desc: '', args: []);
+  }
+
+  /// `Go`
+  String get menuGo {
+    return Intl.message('Go', name: 'menuGo', desc: '', args: []);
+  }
+
+  /// `Window`
+  String get menuWindow {
+    return Intl.message('Window', name: 'menuWindow', desc: '', args: []);
+  }
+
   /// `Starting…`
   String get labelStarting {
     return Intl.message('Starting…', name: 'labelStarting', desc: '', args: []);
@@ -280,6 +310,46 @@ class S {
     return Intl.message(
       'Could not restart as administrator.',
       name: 'errRestartAsAdmin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pruno cannot see every folder yet`
+  String get titleFullDiskAccess {
+    return Intl.message(
+      'Pruno cannot see every folder yet',
+      name: 'titleFullDiskAccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `macOS keeps some folders, like Mail, Safari and other apps’ data, private until you give Pruno Full Disk Access. Until then those folders are skipped and their sizes are missing. Turn on Pruno in System Settings → Privacy & Security → Full Disk Access, then reopen Pruno.`
+  String get messageFullDiskAccess {
+    return Intl.message(
+      'macOS keeps some folders, like Mail, Safari and other apps’ data, private until you give Pruno Full Disk Access. Until then those folders are skipped and their sizes are missing. Turn on Pruno in System Settings → Privacy & Security → Full Disk Access, then reopen Pruno.',
+      name: 'messageFullDiskAccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open System Settings`
+  String get btnOpenSystemSettings {
+    return Intl.message(
+      'Open System Settings',
+      name: 'btnOpenSystemSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check again`
+  String get btnCheckAgain {
+    return Intl.message(
+      'Check again',
+      name: 'btnCheckAgain',
       desc: '',
       args: [],
     );
@@ -627,13 +697,13 @@ class S {
     return Intl.message('Explore', name: 'titleExplore', desc: '', args: []);
   }
 
-  /// `See what takes up space, find big and duplicate files, and move them to the Recycle Bin.`
-  String get messageExploreIntro {
+  /// `See what takes up space, find big and duplicate files, and move them to the {bin}.`
+  String messageExploreIntro(String bin) {
     return Intl.message(
-      'See what takes up space, find big and duplicate files, and move them to the Recycle Bin.',
+      'See what takes up space, find big and duplicate files, and move them to the $bin.',
       name: 'messageExploreIntro',
       desc: '',
-      args: [],
+      args: [bin],
     );
   }
 
@@ -727,43 +797,43 @@ class S {
     );
   }
 
-  /// `Move {name} to the Recycle Bin?`
-  String titleTrashItem(Object name) {
+  /// `Move {name} to the {bin}?`
+  String titleTrashItem(Object name, String bin) {
     return Intl.message(
-      'Move $name to the Recycle Bin?',
+      'Move $name to the $bin?',
       name: 'titleTrashItem',
       desc: '',
-      args: [name],
+      args: [name, bin],
     );
   }
 
-  /// `Move {count} items to the Recycle Bin?`
-  String titleTrashItems(Object count) {
+  /// `Move {count} items to the {bin}?`
+  String titleTrashItems(Object count, String bin) {
     return Intl.message(
-      'Move $count items to the Recycle Bin?',
+      'Move $count items to the $bin?',
       name: 'titleTrashItems',
       desc: '',
-      args: [count],
+      args: [count, bin],
     );
   }
 
-  /// `{size} will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.`
-  String messageTrashInfo(Object size) {
+  /// `{size} will be freed once the {bin} is emptied. You can restore items from the {bin} until then.`
+  String messageTrashInfo(Object size, String bin) {
     return Intl.message(
-      '$size will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.',
+      '$size will be freed once the $bin is emptied. You can restore items from the $bin until then.',
       name: 'messageTrashInfo',
       desc: '',
-      args: [size],
+      args: [size, bin],
     );
   }
 
-  /// `Moved {count} items to the Recycle Bin`
-  String messageTrashed(Object count) {
+  /// `Moved {count} items to the {bin}`
+  String messageTrashed(Object count, String bin) {
     return Intl.message(
-      'Moved $count items to the Recycle Bin',
+      'Moved $count items to the $bin',
       name: 'messageTrashed',
       desc: '',
-      args: [count],
+      args: [count, bin],
     );
   }
 
@@ -1092,6 +1162,16 @@ class S {
     return Intl.message(
       'Less than 10% free',
       name: 'labelLowFreeSpace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `exFAT, FAT and NTFS drives can’t keep file permissions`
+  String get labelLimitedFileSystem {
+    return Intl.message(
+      'exFAT, FAT and NTFS drives can’t keep file permissions',
+      name: 'labelLimitedFileSystem',
       desc: '',
       args: [],
     );
@@ -1717,13 +1797,13 @@ class S {
     );
   }
 
-  /// `Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the Recycle Bin or system commands.`
-  String get messageScheduledCleanup {
+  /// `Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the {bin} or system commands.`
+  String messageScheduledCleanup(String bin) {
     return Intl.message(
-      'Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the Recycle Bin or system commands.',
+      'Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the $bin or system commands.',
       name: 'messageScheduledCleanup',
       desc: '',
-      args: [],
+      args: [bin],
     );
   }
 
@@ -1987,13 +2067,13 @@ class S {
     );
   }
 
-  /// `{size} at {path} is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.`
-  String messageDeleteEntry(Object size, Object path) {
+  /// `{size} at {path} is deleted permanently, not moved to the {bin}. Dry run does not apply.`
+  String messageDeleteEntry(Object size, Object path, String bin) {
     return Intl.message(
-      '$size at $path is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.',
+      '$size at $path is deleted permanently, not moved to the $bin. Dry run does not apply.',
       name: 'messageDeleteEntry',
       desc: '',
-      args: [size, path],
+      args: [size, path, bin],
     );
   }
 
@@ -2204,13 +2284,13 @@ class S {
     );
   }
 
-  /// `Keep the oldest copy, move the others to the Recycle Bin`
-  String get btnKeepOldestMoveRest {
+  /// `Keep the oldest copy, move the others to the {bin}`
+  String btnKeepOldestMoveRest(String bin) {
     return Intl.message(
-      'Keep the oldest copy, move the others to the Recycle Bin',
+      'Keep the oldest copy, move the others to the $bin',
       name: 'btnKeepOldestMoveRest',
       desc: '',
-      args: [],
+      args: [bin],
     );
   }
 
@@ -2364,13 +2444,13 @@ class S {
     );
   }
 
-  /// `{link} is already there. It will be moved to the Recycle Bin and replaced by the link.`
-  String messageLinkReplaces(String link) {
+  /// `{link} is already there. It will be moved to the {bin} and replaced by the link.`
+  String messageLinkReplaces(String link, String bin) {
     return Intl.message(
-      '$link is already there. It will be moved to the Recycle Bin and replaced by the link.',
+      '$link is already there. It will be moved to the $bin and replaced by the link.',
       name: 'messageLinkReplaces',
       desc: '',
-      args: [link],
+      args: [link, bin],
     );
   }
 
@@ -2454,13 +2534,13 @@ class S {
     );
   }
 
-  /// `{link} will be moved to the Recycle Bin, and a link to {target} will be put in its place.`
-  String messageReplaceWithLink(String link, String target) {
+  /// `{link} will be moved to the {bin}, and a link to {target} will be put in its place.`
+  String messageReplaceWithLink(String link, String target, String bin) {
     return Intl.message(
-      '$link will be moved to the Recycle Bin, and a link to $target will be put in its place.',
+      '$link will be moved to the $bin, and a link to $target will be put in its place.',
       name: 'messageReplaceWithLink',
       desc: '',
-      args: [link, target],
+      args: [link, target, bin],
     );
   }
 

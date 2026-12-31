@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # for attaching the installer to a release on tags
+  contents: write  # for attaching the installers to a release on tags
 
 jobs:
   test:
@@ -26,6 +26,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # A tag without changelog notes fails here, before anything is built.
+      - name: Check release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(sed -nE 's/^version:[[:space:]]*([0-9.]+).*/\1/p' pubspec.yaml)
+          tool/release-notes.sh "$v" "${{ github.ref_name }}" > /dev/null
 
   windows:
     runs-on: windows-latest
@@ -52,31 +58,6 @@ jobs:
           $v = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           "version=$v" >> $env:GITHUB_OUTPUT
 
-      # A release's notes are its section of CHANGELOG.md. Checked before the
-      # installer is built, so a tag without notes fails early.
-      - name: Release notes
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
-        run: |
-          $v = "${{ steps.version.outputs.version }}"
-          if ("${{ github.ref_name }}" -ne "v$v") {
-            throw "Tag ${{ github.ref_name }} does not match pubspec version $v"
-          }
-          $notes = @(); $inside = $false
-          foreach ($line in Get-Content CHANGELOG.md) {
-            # A new section, or the link list at the end, ends the notes.
-            if ($line -match '^## \[' -or $line -match '^\[[^\]]+\]: ') {
-              if ($inside) { break }
-              $inside = $line -match ('^## \[' + [regex]::Escape($v) + '\]')
-              continue
-            }
-            if ($inside) { $notes += $line }
-          }
-          $text = ($notes -join "`n").Trim()
-          if (-not $text) { throw "CHANGELOG.md has no notes for $v" }
-          New-Item -ItemType Directory -Force build | Out-Null
-          $text | Set-Content -Encoding utf8 build/release-notes.md
-
       - name: Build installer
         shell: pwsh
         run: |
@@ -92,9 +73,83 @@ jobs:
           name: Pruno-Setup-${{ steps.version.outputs.version }}
           path: build/installer/*.exe
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  macos:
+    runs-on: macos-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          files: build/installer/*.exe
+          # Pinned to the SDK the app is developed with. Newer stable releases
+          # deprecate package:flutter/material.dart (moving to material_ui);
+          # migrate deliberately, then bump this.
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Release builds are universal: Apple silicon and Intel.
+      - run: flutter build macos --release -t lib/main_prod.dart
+      - name: Read version
+        id: version
+        run: echo "version=$(sed -nE 's/^version:[[:space:]]*([0-9.]+).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - run: installer/macos/make-dmg.sh "${{ steps.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pruno-${{ steps.version.outputs.version }}-macos
+          path: build/installer/*.dmg
+
+  linux:
+    # The oldest supported runner, so the app runs on older distributions.
+    runs-on: ubuntu-22.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libnotify-dev imagemagick
+      - uses: subosito/flutter-action@v2
+        with:
+          # Pinned to the SDK the app is developed with. Newer stable releases
+          # deprecate package:flutter/material.dart (moving to material_ui);
+          # migrate deliberately, then bump this.
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release -t lib/main_prod.dart
+      - name: Read version
+        id: version
+        run: echo "version=$(sed -nE 's/^version:[[:space:]]*([0-9.]+).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - run: installer/linux/make-packages.sh "${{ steps.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pruno-${{ steps.version.outputs.version }}-linux
+          path: |
+            build/installer/*.deb
+            build/installer/*.AppImage
+
+  # On a version tag: one release with the installers of all three platforms
+  # and the version's changelog section as its notes.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: [windows, macos, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release notes
+        id: notes
+        run: |
+          v=$(sed -nE 's/^version:[[:space:]]*([0-9.]+).*/\1/p' pubspec.yaml)
+          mkdir -p build
+          tool/release-notes.sh "$v" "${{ github.ref_name }}" > build/release-notes.md
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -l dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
           body_path: build/release-notes.md

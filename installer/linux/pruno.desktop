@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pruno
+GenericName=Disk cleaner
+Comment=Free up disk space without breaking your dev setup
+Exec=pruno
+Icon=pruno
+Terminal=false
+Categories=System;Utility;Development;
+Keywords=disk;clean;cache;space;
+StartupWMClass=pruno

@@ -48,6 +48,10 @@ class FakePlatform extends PosixPlatformService {
 Future<void> settleExplore(WidgetTester tester) =>
     settleUntil(tester, () => !blocOf<ExploreBloc>(tester).state.busy);
 
+/// The platform's word for the bin, as the app shows it.
+final _bin = Platform.isWindows ? 'Recycle Bin' : 'Trash';
+final _moveToBin = 'Move to $_bin';
+
 void main() {
   testWidgets('analyze space, drill in, remove duplicate copies', (
     tester,
@@ -96,11 +100,11 @@ void main() {
     await tester.tap(find.text('Select all but the oldest copy'));
     await tester.pumpAndSettle();
     expect(find.textContaining('1 selected'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Move to Recycle Bin'));
+    await tester.tap(find.widgetWithText(FilledButton, _moveToBin));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(
-        find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+        find.widgetWithText(FilledButton, _moveToBin).last,
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -192,14 +196,14 @@ void main() {
     await tester.tap(
       find.descendant(
         of: rowOf('old-clip.mp4'),
-        matching: find.byTooltip('Move to Recycle Bin'),
+        matching: find.byTooltip(_moveToBin),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Move old-clip.mp4 to the Recycle Bin?'), findsOneWidget);
+    expect(find.text('Move old-clip.mp4 to the $_bin?'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(
-        find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+        find.widgetWithText(FilledButton, _moveToBin).last,
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -212,14 +216,14 @@ void main() {
     await tester.tap(
       find.descendant(
         of: rowOf(downloads),
-        matching: find.byTooltip('Move to Recycle Bin'),
+        matching: find.byTooltip(_moveToBin),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Only the large files listed'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(
-        find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+        find.widgetWithText(FilledButton, _moveToBin).last,
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -292,7 +296,7 @@ void main() {
     Future<void> confirmTrash() async {
       await tester.runAsync(() async {
         await tester.tap(
-          find.widgetWithText(FilledButton, 'Move to Recycle Bin').last,
+          find.widgetWithText(FilledButton, _moveToBin).last,
         );
         await Future<void>.delayed(const Duration(milliseconds: 300));
       });
@@ -330,7 +334,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: rowOf(copyB.path),
-        matching: find.byTooltip('Move to Recycle Bin'),
+        matching: find.byTooltip(_moveToBin),
       ),
     );
     await tester.pumpAndSettle();
@@ -343,7 +347,7 @@ void main() {
       find.descendant(
         of: rowOf('driver.cab'),
         matching: find.byTooltip(
-          'Keep the oldest copy, move the others to the Recycle Bin',
+          'Keep the oldest copy, move the others to the $_bin',
         ),
       ),
     );
@@ -368,9 +372,9 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.widgetWithText(FilledButton, 'Move to Recycle Bin'));
+    await tester.tap(find.widgetWithText(FilledButton, _moveToBin));
     await tester.pumpAndSettle();
-    expect(find.text('Move photo.jpg to the Recycle Bin?'), findsOneWidget);
+    expect(find.text('Move photo.jpg to the $_bin?'), findsOneWidget);
     await confirmTrash();
     await settleUntil(tester, () => !copyA.existsSync());
     expect(big.existsSync(), isTrue);

@@ -4,17 +4,28 @@
 
 [![Build](https://github.com/Jemshi101/Pruno/actions/workflows/build.yml/badge.svg)](https://github.com/Jemshi101/Pruno/actions/workflows/build.yml)
 
-A Flutter desktop app (Windows first, macOS/Linux ready) that frees disk space safely:
-scan → review → dry run → clean.
+A Flutter desktop app for Windows, macOS and Linux that frees disk space safely:
+scan → review → dry run → clean. macOS and Linux are in beta.
 
 ## Install
 
 What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
-Download `Pruno-Setup-<version>.exe` from the latest [release](https://github.com/Jemshi101/Pruno/releases), or from the artifacts of a [Build run](https://github.com/Jemshi101/Pruno/actions/workflows/build.yml).
+Download from the latest [release](https://github.com/Jemshi101/Pruno/releases), or from the artifacts of a [Build run](https://github.com/Jemshi101/Pruno/actions/workflows/build.yml).
+
+**Windows:** `Pruno-Setup-<version>.exe`
 - It installs for your user without admin rights; choose "all users" on the first page to install to Program Files.
 - Uninstalling also removes Pruno's scheduled tasks.
 - The installer is not code-signed yet, so Windows SmartScreen may warn: click **More info → Run anyway**.
+
+**macOS (beta):** `Pruno-<version>.dmg`, for Apple silicon and Intel Macs.
+- Open the DMG and drag Pruno to Applications.
+- The app is not signed or notarized yet, so macOS blocks the first open. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- Pruno then asks for **Full Disk Access** so it can see every folder. Without it, protected folders are skipped.
+
+**Linux (beta):**
+- Ubuntu, Debian and relatives: `sudo apt install ./pruno_<version>_amd64.deb`.
+- Other distributions: `Pruno-<version>-x86_64.AppImage`. Make it executable (`chmod +x`) and run it. It needs GTK 3 and libnotify, which most desktops already have.
 
 ## Free space right now (Phase 1)
 
@@ -40,7 +51,9 @@ flutter build windows --release -t lib/main_prod.dart    # production
 
 There is no `lib/main.dart`: pick the entry point for the flavor (`main_dev.dart` or `main_prod.dart`), as in FlutterBase.
 
-Use **Restart as administrator** in the app to unlock the system cleanups.
+Use **Restart as administrator** in the app to unlock the system cleanups. On macOS and Linux, Pruno asks for your password once, when a clean includes system items.
+
+On macOS or Linux: `flutter run -d macos -t lib/main_dev.dart` or `flutter run -d linux -t lib/main_dev.dart`. Linux builds need `clang cmake ninja-build pkg-config libgtk-3-dev libnotify-dev`.
 
 ## What it cleans
 
@@ -54,6 +67,10 @@ Rules live in `assets/rules/<os>.json`; add a cleanup by adding a JSON entry.
 - **Any selected drive:** the Recycle Bin, and leftover build folders (`node_modules`, `build`, `.dart_tool`, `target`, `bin/obj`, …). Build folders are only found next to a project marker file, and projects edited in the last 30 days are listed but left unselected.
 
 - **Docker / WSL:** compacts WSL and Docker Desktop `.vhdx` disks, which grow but never shrink (needs admin, shuts WSL down)
+
+**macOS:** app caches and logs, system caches and logs (password), Time Machine local snapshots (advanced, password), the Trash on every selected drive, Xcode DerivedData, device support files, archives (unselected), previews and simulator caches, unavailable simulators, Homebrew old versions and downloads, and the same developer caches as on Windows.
+
+**Linux:** app caches, old system logs and the journal (password), apt / dnf / pacman package downloads, old snap revisions and unused Flatpak runtimes (password), the Trash on every selected drive, and the same developer caches as on Windows.
 
 ## Explore (Phase 3)
 
@@ -107,11 +124,11 @@ The Links page makes a folder or file open from another place, for example so se
 
 ## Automation (Settings)
 
-- **Scheduled cleanup:** daily or weekly at a set hour, through Task Scheduler (`\Pruno\Auto clean`; crontab on macOS/Linux). It runs `pruno.exe --auto-clean` with no window.
+- **Scheduled cleanup:** daily or weekly at a set hour. It runs Pruno with `--auto-clean` and no window, through Task Scheduler on Windows (`\Pruno\Auto clean`), a LaunchAgent on macOS (`~/Library/LaunchAgents/in.bleuphoenix.pruno.autoclean.plist`), and a systemd user timer on Linux (`pruno-autoclean.timer`, crontab where systemd isn't running).
   - Only rules marked safe for unattended use run: temp files, crash dumps and browser caches. If you opt in, npm/Yarn/pip caches and Gradle/Maven files unused for months are cleaned too.
   - It never runs commands and never touches the Recycle Bin, project folders, or caches that need IDEs closed.
   - If you save the schedule while Pruno runs as administrator, the task runs elevated and also cleans Windows temp files and update downloads.
-- **Low disk space alert:** an hourly `--check-space` task shows a notification when the system drive drops below your threshold (at most once every 12 hours). Clicking the notification opens Pruno.
+- **Low disk space alert:** an hourly `--check-space` job shows a notification when the system drive drops below your threshold (at most once every 12 hours). Clicking the notification opens Pruno.
 - **Run scheduled cleanup now** runs exactly what the scheduled task would, inside the app.
 
 ## Exclusions (Settings)
@@ -151,17 +168,22 @@ Code style: widget parts are `_getXxx(BuildContext context, …)` methods in dep
 
 ## Next
 
-- Code signing for the installer (removes the SmartScreen warning)
-- Finish and test the macOS/Linux implementations
+- Code signing for the Windows installer (removes the SmartScreen warning)
+- Signing and notarizing the macOS app (needs an Apple Developer account)
+- Old Linux kernels listed for review
+- Real-machine testing of the macOS and Linux builds
 
 ## Building and releasing
 
-- Every push to `main` runs analysis and tests on Linux and Windows, builds the Windows app, and packages the installer (`installer/pruno.iss`, Inno Setup). The installer is uploaded as a build artifact.
+- Every push to `main` runs analysis and tests on Linux and Windows, then builds and packages all three platforms. The packages are uploaded as build artifacts:
+  - Windows: `installer/pruno.iss` (Inno Setup) → `Pruno-Setup-<version>.exe`
+  - macOS: `installer/macos/make-dmg.sh` → `Pruno-<version>.dmg` (universal)
+  - Linux: `installer/linux/make-packages.sh` → `pruno_<version>_amd64.deb` and `Pruno-<version>-x86_64.AppImage` (built on Ubuntu 22.04 for older distributions)
 - To publish a release:
   1. Move the notes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) into a new `## [x.y.z] - YYYY-MM-DD` section, and add its compare link at the bottom.
   2. Bump `version:` in `pubspec.yaml` to the same `x.y.z`.
   3. Commit, then `git tag -a vx.y.z -m "Pruno x.y.z" && git push origin main vx.y.z`.
 
-  The workflow builds the installer and publishes the release with that version's changelog section as its notes. It stops if the tag doesn't match the pubspec version or the changelog has no section for it.
+  The workflow builds the packages for all three platforms and publishes one release with all of them, and that version's changelog section as its notes (`tool/release-notes.sh`). It stops if the tag doesn't match the pubspec version or the changelog has no section for it.
 - Local installer build on Windows: `flutter build windows --release -t lib/main_prod.dart`, then `iscc /DAppVersion=1.0.0 installer\pruno.iss`.
 - Icons are generated by `flutter test tool/generate_icons_test.dart`.

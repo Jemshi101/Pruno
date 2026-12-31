@@ -377,3 +377,36 @@ List<ArtifactHit> findProjectArtifacts({
   }
   return hits;
 }
+
+/// The entries directly inside [dir] that an admin helper may remove when
+/// emptying it: never links' targets, protected paths, excluded paths, or
+/// an entry that holds an excluded path (that entry is kept whole). With
+/// [cutoff], only entries last changed before it.
+List<String> adminDeleteTargets(
+  String dir, {
+  required List<String> protectedPaths,
+  required bool caseInsensitive,
+  DateTime? cutoff,
+  List<String> excludedPaths = const [],
+}) {
+  String n(String s) {
+    final x = p.normalize(p.absolute(s));
+    return caseInsensitive ? x.toLowerCase() : x;
+  }
+
+  final excluded = [for (final x in excludedPaths) n(x)];
+  return [
+    for (final e in _listQuiet(Directory(dir)))
+      if (!excluded.any((x) => x == n(e.path) || p.isWithin(n(e.path), x)) &&
+          !excluded.any((x) => p.isWithin(x, n(e.path))) &&
+          isSafeToDelete(
+            e.path,
+            allowedRoot: dir,
+            protectedPaths: protectedPaths,
+            caseInsensitive: caseInsensitive,
+          ) &&
+          (cutoff == null ||
+              FileStat.statSync(e.path).modified.isBefore(cutoff)))
+        e.path,
+  ];
+}

@@ -13,6 +13,7 @@ import 'package:pruno/src/presentation/core/theme/colors.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/widgets/chips.dart';
 import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
+import 'package:pruno/src/utils/platform_words.dart';
 
 class LinksPage extends StatefulWidget {
   const LinksPage({super.key});
@@ -272,7 +273,7 @@ class _LinksState extends BaseState<LinksPage> {
         if (check.linkIsLink)
           S.of(context).messageLinkReplacesLink(state.linkPath!)
         else if (check.linkExists)
-          S.of(context).messageLinkReplaces(state.linkPath!),
+          S.of(context).messageLinkReplaces(state.linkPath!, PlatformWords.bin),
       ],
     ];
     final color = problem != null
@@ -484,7 +485,11 @@ class _LinksState extends BaseState<LinksPage> {
         context,
         icon: Icons.warning_amber,
         title: s.titleReplaceWithLink(p.basename(state.linkPath!)),
-        content: s.messageReplaceWithLink(state.linkPath!, state.target!),
+        content: s.messageReplaceWithLink(
+          state.linkPath!,
+          state.target!,
+          PlatformWords.bin,
+        ),
         negativeButtonText: s.btnCancel,
         positiveButtonText: s.btnReplaceWithLink,
         isDestructive: true,

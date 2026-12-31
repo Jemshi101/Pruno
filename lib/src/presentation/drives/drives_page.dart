@@ -34,6 +34,8 @@ class _DrivesState extends BaseState<DrivesPage> {
                   _getHeader(context),
                   _getIntro(context),
                   if (!drives.isElevated) _getAdminBanner(context),
+                  if (drives.fullDiskAccess == false)
+                    _getDiskAccessBanner(context),
                   if (scan.error != null) _getError(context, scan.error!),
                   Expanded(child: _getDriveGrid(context, drives, scan)),
                   _getScanBar(context, drives, scan),
@@ -88,6 +90,49 @@ class _DrivesState extends BaseState<DrivesPage> {
             child: Text(s.btnRestartAsAdmin),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _getDiskAccessBanner(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kStandardPadding),
+      child: Card(
+        elevation: 0,
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        child: ListTile(
+          leading: const Icon(Icons.lock_open_outlined),
+          title: Text(s.titleFullDiskAccess),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.messageFullDiskAccess),
+              _getDiskAccessButtons(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _getDiskAccessButtons(BuildContext context) {
+    final s = S.of(context);
+    final bloc = context.read<DrivesBloc>();
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kSPadding),
+      child: Wrap(
+        spacing: Units.kSPadding,
+        children: [
+          FilledButton.tonal(
+            onPressed: () => bloc.add(OpenDiskAccessSettings()),
+            child: Text(s.btnOpenSystemSettings),
+          ),
+          TextButton(
+            onPressed: () => bloc.add(CheckDiskAccess()),
+            child: Text(s.btnCheckAgain),
+          ),
+        ],
       ),
     );
   }

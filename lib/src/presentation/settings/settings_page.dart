@@ -9,6 +9,7 @@ import 'package:pruno/src/core/app_constants.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
 import 'package:pruno/src/presentation/core/base_state.dart';
 import 'package:pruno/src/presentation/core/theme/text_styles.dart';
+import 'package:pruno/src/utils/platform_words.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -66,7 +67,7 @@ class _SettingsState extends BaseState<SettingsPage> {
           Padding(
             padding: const EdgeInsets.only(top: Units.kXSPadding),
             child: Text(
-              l.messageScheduledCleanup,
+              l.messageScheduledCleanup(PlatformWords.bin),
               style: TextStyles.bodySmall(context),
             ),
           ),

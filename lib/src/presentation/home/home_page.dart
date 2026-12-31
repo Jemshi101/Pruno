@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pruno/generated/l10n.dart';
 import 'package:pruno/src/application/bloc/activity/activity_bloc.dart';
@@ -123,6 +125,97 @@ class _HomeState extends BaseState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final page = _getHome(context);
+    if (defaultTargetPlatform != TargetPlatform.macOS) return page;
+    return _getMacMenuBar(context, page);
+  }
+
+  /// The macOS menu bar: About, Settings (Cmd+,), Hide and Quit, plus a
+  /// Go menu with Cmd+1… for the pages.
+  Widget _getMacMenuBar(BuildContext context, Widget child) {
+    final s = S.of(context);
+    final home = context.read<HomeBloc>();
+    return PlatformMenuBar(
+      menus: [
+        PlatformMenu(
+          label: s.menuApp,
+          menus: [
+            const PlatformMenuItemGroup(
+              members: [
+                PlatformProvidedMenuItem(
+                  type: PlatformProvidedMenuItemType.about,
+                ),
+              ],
+            ),
+            PlatformMenuItemGroup(
+              members: [
+                PlatformMenuItem(
+                  label: s.labelNavSettings,
+                  shortcut: const SingleActivator(
+                    LogicalKeyboardKey.comma,
+                    meta: true,
+                  ),
+                  onSelected: () => home.add(NavigateTo(HomeTab.settings)),
+                ),
+              ],
+            ),
+            const PlatformMenuItemGroup(
+              members: [
+                PlatformProvidedMenuItem(
+                  type: PlatformProvidedMenuItemType.hide,
+                ),
+                PlatformProvidedMenuItem(
+                  type: PlatformProvidedMenuItemType.hideOtherApplications,
+                ),
+              ],
+            ),
+            const PlatformProvidedMenuItem(
+              type: PlatformProvidedMenuItemType.quit,
+            ),
+          ],
+        ),
+        PlatformMenu(
+          label: s.menuGo,
+          menus: [
+            for (final (i, tab) in HomeTab.values.indexed)
+              if (i < 9)
+                PlatformMenuItem(
+                  label: _tabLabel(s, tab),
+                  shortcut: SingleActivator(
+                    LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i),
+                    meta: true,
+                  ),
+                  onSelected: () => home.add(NavigateTo(tab)),
+                ),
+          ],
+        ),
+        PlatformMenu(
+          label: s.menuWindow,
+          menus: const [
+            PlatformProvidedMenuItem(
+              type: PlatformProvidedMenuItemType.minimizeWindow,
+            ),
+            PlatformProvidedMenuItem(
+              type: PlatformProvidedMenuItemType.zoomWindow,
+            ),
+          ],
+        ),
+      ],
+      child: child,
+    );
+  }
+
+  static String _tabLabel(S s, HomeTab tab) => switch (tab) {
+    HomeTab.drives => s.labelNavDrives,
+    HomeTab.cleanUp => s.labelNavCleanUp,
+    HomeTab.explore => s.labelNavExplore,
+    HomeTab.relocate => s.labelNavRelocate,
+    HomeTab.links => s.labelNavLinks,
+    HomeTab.activity => s.labelNavActivity,
+    HomeTab.settings => s.labelNavSettings,
+  };
+
+  Widget _getHome(BuildContext context) {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
         return Scaffold(

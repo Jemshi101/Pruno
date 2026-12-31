@@ -13,14 +13,70 @@
       "olderThanDays": 3
     },
     {
-      "id": "trash",
-      "name": "Trash",
-      "category": "Recycle Bin",
-      "description": "Files you already deleted.",
+      "id": "user-logs",
+      "name": "App logs",
+      "category": "System junk",
+      "description": "Log files apps keep in ~/Library/Logs. Only files older than 7 days.",
       "type": "folderContents",
       "paths": [
-        "~/.Trash"
+        "~/Library/Logs"
       ],
+      "olderThanDays": 7,
+      "risk": "safe"
+    },
+    {
+      "id": "system-caches",
+      "name": "System caches",
+      "category": "System junk",
+      "description": "Caches shared by all users in /Library/Caches. Only files older than 7 days.",
+      "type": "folderContents",
+      "paths": [
+        "/Library/Caches"
+      ],
+      "olderThanDays": 7,
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "system-logs",
+      "name": "System logs",
+      "category": "System junk",
+      "description": "Logs in /private/var/log older than 30 days.",
+      "type": "folderContents",
+      "paths": [
+        "/private/var/log"
+      ],
+      "olderThanDays": 30,
+      "requiresAdmin": true,
+      "risk": "moderate"
+    },
+    {
+      "id": "tm-snapshots",
+      "name": "Time Machine local snapshots",
+      "category": "Big system files",
+      "description": "Snapshots Time Machine keeps on this Mac between backups. Runs 'tmutil thinlocalsnapshots'. Backups on your backup disk are not touched.",
+      "type": "command",
+      "command": {
+        "exe": "tmutil",
+        "args": [
+          "thinlocalsnapshots",
+          "/",
+          "999999999999",
+          "4"
+        ]
+      },
+      "requiresTool": "tmutil",
+      "requiresAdmin": true,
+      "risk": "advanced",
+      "warning": "You can no longer restore files from the removed local snapshots."
+    },
+    {
+      "id": "trash",
+      "name": "Trash",
+      "category": "Trash",
+      "description": "Files you already deleted, on every drive you select.",
+      "scope": "drive",
+      "type": "recycleBin",
       "risk": "moderate"
     },
     {
@@ -36,15 +92,75 @@
     },
     {
       "id": "ios-device-support",
-      "name": "Old iOS DeviceSupport",
+      "name": "Old device support files",
       "category": "Developer caches",
-      "description": "Debug symbols for iOS versions unused for 90 days.",
+      "description": "Debug symbols Xcode copies from each iOS, watchOS or tvOS version you connect. Versions unused for 90 days.",
       "type": "folderContents",
       "paths": [
-        "~/Library/Developer/Xcode/iOS DeviceSupport"
+        "~/Library/Developer/Xcode/iOS DeviceSupport",
+        "~/Library/Developer/Xcode/watchOS DeviceSupport",
+        "~/Library/Developer/Xcode/tvOS DeviceSupport"
       ],
       "risk": "moderate",
       "olderThanDays": 90
+    },
+    {
+      "id": "xcode-archives",
+      "name": "Xcode archives",
+      "category": "Developer caches",
+      "description": "App builds you archived for release, in ~/Library/Developer/Xcode/Archives.",
+      "type": "folderContents",
+      "paths": [
+        "~/Library/Developer/Xcode/Archives"
+      ],
+      "risk": "advanced",
+      "selectedByDefault": false,
+      "warning": "Archives hold the debug symbols for apps you shipped. Keep the ones you may need to read crash reports."
+    },
+    {
+      "id": "xcode-previews",
+      "name": "Xcode previews and simulator caches",
+      "category": "Developer caches",
+      "description": "SwiftUI preview builds and simulator caches. Rebuilt when needed.",
+      "type": "folderContents",
+      "paths": [
+        "~/Library/Developer/Xcode/UserData/Previews",
+        "~/Library/Developer/CoreSimulator/Caches"
+      ],
+      "risk": "safe"
+    },
+    {
+      "id": "simulators-unavailable",
+      "name": "Unavailable simulators",
+      "category": "Developer caches",
+      "description": "Runs 'xcrun simctl delete unavailable' to remove simulators for iOS versions no installed Xcode supports.",
+      "type": "command",
+      "command": {
+        "exe": "xcrun",
+        "args": [
+          "simctl",
+          "delete",
+          "unavailable"
+        ]
+      },
+      "requiresTool": "xcrun",
+      "risk": "moderate"
+    },
+    {
+      "id": "homebrew-cleanup",
+      "name": "Homebrew old versions and downloads",
+      "category": "Developer caches",
+      "description": "Runs 'brew cleanup --prune=all' to remove old versions of installed formulae and every cached download.",
+      "type": "command",
+      "command": {
+        "exe": "brew",
+        "args": [
+          "cleanup",
+          "--prune=all"
+        ]
+      },
+      "requiresTool": "brew",
+      "risk": "moderate"
     },
     {
       "id": "pip-cache",
@@ -210,6 +326,40 @@
           "*.py"
         ]
       }
+    },
+    {
+      "id": "pnpm-prune",
+      "name": "pnpm store (unused packages)",
+      "category": "Developer caches",
+      "description": "Runs 'pnpm store prune' to drop packages no project uses.",
+      "type": "command",
+      "command": {
+        "exe": "pnpm",
+        "args": [
+          "store",
+          "prune"
+        ]
+      },
+      "requiresTool": "pnpm",
+      "risk": "moderate"
+    },
+    {
+      "id": "docker-prune",
+      "name": "Docker unused data",
+      "category": "Developer caches",
+      "description": "Runs 'docker system prune' to remove stopped containers, unused networks, dangling images and build cache.",
+      "type": "command",
+      "command": {
+        "exe": "docker",
+        "args": [
+          "system",
+          "prune",
+          "-f"
+        ]
+      },
+      "requiresTool": "docker",
+      "risk": "advanced",
+      "warning": "Docker must be running. Docker Desktop's disk image file shrinks on its own afterwards, which can take a few minutes."
     }
   ]
 }

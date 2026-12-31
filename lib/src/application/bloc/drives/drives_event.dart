@@ -14,3 +14,9 @@ class ToggleDrive extends DrivesEvent {
 }
 
 class RestartAsAdmin extends DrivesEvent {}
+
+/// Checks again whether Pruno has Full Disk Access (macOS).
+class CheckDiskAccess extends DrivesEvent {}
+
+/// Opens System Settings at Full Disk Access (macOS).
+class OpenDiskAccessSettings extends DrivesEvent {}

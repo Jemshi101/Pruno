@@ -1,20 +1,51 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
+import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
+import 'package:pruno/src/data/platform/posix/system_info.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
 
-/// macOS and Linux. Kept small for now; the Windows build is the priority.
+/// What macOS and Linux share. [MacPlatformService] and
+/// [LinuxPlatformService] add what differs (drive details, Trash folders,
+/// admin prompts, login environment and scheduling).
 class PosixPlatformService extends PlatformService {
-  String get _home => Platform.environment['HOME'] ?? '/';
+  /// The user's home folder. Tests point it at a temporary folder.
+  String get home => Platform.environment['HOME'] ?? '/';
+
+  String get _home => home;
+
+  /// Runs a tool. Tests replace this to fake tool output.
+  Future<ProcessResult> run(String exe, List<String> args) =>
+      Process.run(exe, args);
+
+  /// Set from the system volume's facts once drives are listed.
+  bool? caseInsensitiveOverride;
+
+  /// The user's numeric id.
+  late final String uid = () {
+    try {
+      return (Process.runSync('id', ['-u']).stdout as String).trim();
+    } on Object {
+      return '';
+    }
+  }();
+
+  /// Details per mount point (SSD/HDD, health, filesystem). Empty here.
+  Future<Map<String, VolumeFacts>> volumeFacts(List<String> mounts) async =>
+      const {};
+
+  /// Trash folders that belong to [drive]. Empty here.
+  List<String> trashDirs(DriveInfo drive) => const [];
 
   @override
   String get rulesAsset =>
       Platform.isMacOS ? 'assets/rules/macos.json' : 'assets/rules/linux.json';
 
   @override
-  bool get caseInsensitivePaths => Platform.isMacOS;
+  bool get caseInsensitivePaths => caseInsensitiveOverride ?? Platform.isMacOS;
 
   bool _isInterestingMount(String mount) {
     if (mount == '/') return true;
@@ -25,27 +56,40 @@ class PosixPlatformService extends PlatformService {
 
   @override
   Future<List<DriveInfo>> listDrives() async {
-    final r = await Process.run('df', ['-kP']);
+    final r = await run('df', ['-kP']);
     if (r.exitCode != 0) return [];
-    final drives = <DriveInfo>[];
+    final rows = <(String, int, int)>[];
     for (final line in (r.stdout as String).split('\n').skip(1)) {
       final cols = line.trim().split(RegExp(r'\s+'));
       if (cols.length < 6 || !cols[0].startsWith('/dev/')) continue;
       final mount = cols.sublist(5).join(' ');
       if (!_isInterestingMount(mount)) continue;
-      final total = int.tryParse(cols[1]) ?? 0;
-      final avail = int.tryParse(cols[3]) ?? 0;
-      drives.add(
+      rows.add((
+        mount,
+        (int.tryParse(cols[1]) ?? 0) * 1024,
+        (int.tryParse(cols[3]) ?? 0) * 1024,
+      ));
+    }
+    final facts = await volumeFacts([for (final r in rows) r.$1]);
+    final system = facts['/'];
+    if (system?.caseSensitive != null) {
+      caseInsensitiveOverride = !system!.caseSensitive!;
+    }
+    return [
+      for (final (mount, total, free) in rows)
         DriveInfo(
           root: mount,
-          label: mount == '/' ? 'System (/)' : p.basename(mount),
-          totalBytes: total * 1024,
-          freeBytes: avail * 1024,
+          label: mount == '/'
+              ? 'System (/)'
+              : facts[mount]?.label ?? p.basename(mount),
+          totalBytes: total,
+          freeBytes: free,
           isSystem: mount == '/',
+          mediaType: facts[mount]?.mediaType ?? MediaType.unknown,
+          health: facts[mount]?.health ?? DriveHealth.unknown,
+          fileSystem: facts[mount]?.fileSystem,
         ),
-      );
-    }
-    return drives;
+    ];
   }
 
   @override
@@ -103,7 +147,7 @@ class PosixPlatformService extends PlatformService {
 
   @override
   Future<bool> isElevated() async {
-    final r = await Process.run('id', ['-u']);
+    final r = await run('id', ['-u']);
     return (r.stdout as String).trim() == '0';
   }
 
@@ -112,14 +156,32 @@ class PosixPlatformService extends PlatformService {
 
   @override
   Future<bool> toolExists(String tool) async =>
-      (await Process.run('which', [tool])).exitCode == 0;
-
-  // Trash is handled by folderContents rules on these platforms.
-  @override
-  Future<int?> recycleBinSize(DriveInfo drive) async => null;
+      (await run('which', [tool])).exitCode == 0;
 
   @override
-  Future<void> emptyRecycleBin(DriveInfo drive) async {}
+  Future<int?> recycleBinSize(DriveInfo drive) async {
+    final existing = [
+      for (final d in trashDirs(drive))
+        if (Directory(d).existsSync()) d,
+    ];
+    if (existing.isEmpty) return null;
+    return await Isolate.run(
+      () => existing.fold<int>(0, (sum, d) => sum + measure(d).bytes),
+    );
+  }
+
+  @override
+  Future<void> emptyRecycleBin(DriveInfo drive) async {
+    final dirs = [
+      for (final d in trashDirs(drive))
+        if (Directory(d).existsSync()) d,
+    ];
+    await Isolate.run(() {
+      for (final d in dirs) {
+        deleteContents(d, protectedPaths: const [], caseInsensitive: false);
+      }
+    });
+  }
 
   @override
   List<String> systemRoots() => [
@@ -149,13 +211,13 @@ class PosixPlatformService extends PlatformService {
       if (Platform.isMacOS) {
         // macOS 15+ ships /usr/bin/trash; older versions go through Finder.
         r = File('/usr/bin/trash').existsSync()
-            ? await Process.run('/usr/bin/trash', [path])
-            : await Process.run('osascript', [
+            ? await run('/usr/bin/trash', [path])
+            : await run('osascript', [
                 '-e',
                 'tell application "Finder" to delete POSIX file "${path.replaceAll('"', r'\"')}"',
               ]);
       } else {
-        r = await Process.run('gio', ['trash', path]);
+        r = await run('gio', ['trash', path]);
       }
       if (r.exitCode != 0) failures[path] = (r.stderr as String).trim();
     }
@@ -192,25 +254,61 @@ class PosixPlatformService extends PlatformService {
   @override
   String get pathVariable => 'PATH';
 
+  /// The folders Pruno puts in front of PATH in its profile block.
+  List<String> _prependedPath(Map<String, String> block) {
+    final value = block['PATH'];
+    if (value == null) return const [];
+    return [
+      for (final e in value.split(':'))
+        if (e.isNotEmpty && e != r'$PATH') e,
+    ];
+  }
+
+  /// PATH of the session Pruno started in, without Pruno's own additions.
+  List<String> get _sessionPath => [
+    for (final e in (Platform.environment['PATH'] ?? '').split(':'))
+      if (e.isNotEmpty) e,
+  ];
+
   @override
   Future<Map<String, String?>> getUserEnvironment(List<String> names) async {
     final block = _readBlock();
-    return {for (final n in names) n: block[n]};
+    return {
+      for (final n in names)
+        n: n == 'PATH'
+            ? [
+                ..._prependedPath(block),
+                for (final e in _sessionPath)
+                  if (!_prependedPath(block).contains(e)) e,
+              ].join(':')
+            : block[n],
+    };
   }
 
+  /// Writes the variables to the shell startup files. PATH becomes the
+  /// folders not already on the session's PATH, put in front of it (a
+  /// moved tool folder), so the user's own PATH lines stay as they are.
   @override
   Future<void> setUserEnvironment(Map<String, String?> values) async {
-    // PATH is not rewritten on these platforms; tool bin folders are
-    // re-added by the tools' own installers.
     final block = {..._readBlock()};
     values.forEach((k, v) {
-      if (k == 'PATH') return;
+      if (k == 'PATH') {
+        final session = _sessionPath.toSet();
+        final added = [
+          for (final e in (v ?? '').split(':'))
+            if (e.isNotEmpty && !session.contains(e)) e,
+        ];
+        added.isEmpty
+            ? block.remove('PATH')
+            : block['PATH'] = '${added.join(':')}:\$PATH';
+        return;
+      }
       v == null ? block.remove(k) : block[k] = v;
     });
     final body = [
       _begin,
       for (final e in block.entries)
-        'export ${e.key}="${e.value.replaceAll('"', r'\"')}"',
+        'export ${e.key}="${e.key == 'PATH' ? e.value : e.value.replaceAll('"', r'\"').replaceAll(r'$', r'\$')}"',
       _end,
     ].join('\n');
     for (final f in _profiles) {
@@ -224,8 +322,28 @@ class PosixPlatformService extends PlatformService {
       }
       f.writeAsStringSync(text);
     }
-    envOverrides.addAll(values);
+    envOverrides.addAll({
+      for (final e in values.entries)
+        if (e.key != 'PATH') e.key: e.value,
+    });
+    await applyLoginEnvironment(
+      {
+        for (final e in block.entries)
+          if (e.key != 'PATH') e.key: e.value,
+      },
+      removed: [
+        for (final e in values.entries)
+          if (e.value == null) e.key,
+      ],
+    );
   }
+
+  /// Makes [values] visible to apps started from the desktop, not only to
+  /// terminals. Nothing here; macOS and Linux each have their own way.
+  Future<void> applyLoginEnvironment(
+    Map<String, String> values, {
+    List<String> removed = const [],
+  }) async {}
 
   @override
   Future<String?> createDirectoryLink(String link, String target) async {
@@ -244,7 +362,7 @@ class PosixPlatformService extends PlatformService {
     required bool hard,
   }) async {
     if (hard) {
-      final r = await Process.run('ln', [target, link]);
+      final r = await run('ln', [target, link]);
       return r.exitCode == 0 ? null : '${r.stderr}'.trim();
     }
     return await createDirectoryLink(link, target); // a symlink either way
@@ -252,44 +370,59 @@ class PosixPlatformService extends PlatformService {
 
   @override
   Future<Set<String>> runningProcessNames() async {
-    final r = await Process.run('ps', ['-axco', 'comm']);
+    final r = await run('ps', ['-axco', 'comm']);
     return {
       for (final l in (r.stdout as String).split('\n').skip(1))
         if (l.trim().isNotEmpty) l.trim().toLowerCase(),
     };
   }
 
+  /// Schedules with crontab (Linux without systemd, and the base case).
   @override
   Future<String?> applySchedule(
     AutomationSettings s, {
     required bool elevated,
-  }) async {
-    const marker = '# pruno';
-    final current = await Process.run('crontab', ['-l']);
+  }) {
+    final exe = Platform.resolvedExecutable.replaceAll(' ', r'\ ');
+    final day = s.frequency == CleanFrequency.weekly ? '0' : '*';
+    return writeCronEntries([
+      if (s.autoClean) '0 ${s.hour} * * $day $exe --auto-clean',
+      if (s.lowSpaceAlert) '0 * * * * $exe --check-space',
+    ]);
+  }
+
+  static const _cronMarker = '# pruno';
+
+  /// Replaces Pruno's crontab lines with [entries] and keeps the rest.
+  Future<String?> writeCronEntries(List<String> entries) async {
+    final current = await run('crontab', ['-l']);
     final kept = [
       for (final line
           in (current.exitCode == 0 ? current.stdout as String : '').split(
             '\n',
           ))
-        if (line.trim().isNotEmpty && !line.contains(marker)) line,
+        if (line.trim().isNotEmpty && !line.contains(_cronMarker)) line,
     ];
-    final exe = Platform.resolvedExecutable.replaceAll(' ', r'\ ');
-    final day = s.frequency == CleanFrequency.weekly ? '0' : '*';
-    final lines = [
-      ...kept,
-      if (s.autoClean) '0 ${s.hour} * * $day $exe --auto-clean $marker',
-      if (s.lowSpaceAlert) '0 * * * * $exe --check-space $marker',
-    ];
-    final p = await Process.start('crontab', ['-']);
-    p.stdin.write('${lines.join('\n')}\n');
-    await p.stdin.close();
-    final code = await p.exitCode;
+    final hadOurs =
+        current.exitCode == 0 &&
+        (current.stdout as String).contains(_cronMarker);
+    if (entries.isEmpty && !hadOurs) return null; // nothing to change
+    final lines = [...kept, for (final e in entries) '$e $_cronMarker'];
+    final proc = await Process.start('crontab', ['-']);
+    proc.stdin.write('${lines.join('\n')}\n');
+    await proc.stdin.close();
+    final code = await proc.exitCode;
     return code == 0 ? null : 'crontab failed (exit $code)';
+  }
+
+  /// Takes out crontab lines an earlier version of Pruno added.
+  Future<void> removeCronEntries() async {
+    await writeCronEntries(const []);
   }
 
   @override
   Future<void> reveal(String path) async {
-    await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [
+    await run(Platform.isMacOS ? 'open' : 'xdg-open', [
       if (FileSystemEntity.isDirectorySync(path)) path else p.dirname(path),
     ]);
   }

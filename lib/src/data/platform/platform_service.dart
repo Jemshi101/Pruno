@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:pruno/src/data/links/link_models.dart';
 import 'package:pruno/src/data/model/models.dart';
-import 'package:pruno/src/data/platform/posix_platform_service.dart';
+import 'package:pruno/src/data/platform/linux_platform_service.dart';
+import 'package:pruno/src/data/platform/mac_platform_service.dart';
 import 'package:pruno/src/data/platform/windows_platform_service.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
 
@@ -38,6 +39,22 @@ abstract class PlatformService {
 
   /// Restarts the app with admin rights. Returns false if unsupported.
   Future<bool> relaunchElevated();
+
+  /// True where admin work is done by asking for a password at the moment
+  /// it runs (macOS, Linux), instead of restarting the app as admin.
+  bool get elevatesPerAction => false;
+
+  /// Runs each shell script in [scripts] with admin rights, after one
+  /// password prompt. Returns each script's exit code, or null for all if
+  /// the user cancelled or elevation is unavailable.
+  Future<List<int>?> runElevated(List<String> scripts) async => null;
+
+  /// macOS: whether Pruno may read every folder (Full Disk Access). Null
+  /// where the question does not apply.
+  Future<bool?> hasFullDiskAccess() async => null;
+
+  /// macOS: opens System Settings at Full Disk Access.
+  Future<void> openFullDiskAccessSettings() async {}
 
   Future<bool> toolExists(String tool);
 
@@ -184,7 +201,8 @@ abstract class PlatformService {
 
 PlatformService createPlatformService() {
   if (Platform.isWindows) return WindowsPlatformService();
-  return PosixPlatformService();
+  if (Platform.isMacOS) return MacPlatformService();
+  return LinuxPlatformService();
 }
 
 class WslDistro {

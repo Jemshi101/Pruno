@@ -19,6 +19,7 @@ import 'package:pruno/src/presentation/widgets/chips.dart';
 import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
 import 'package:pruno/src/presentation/widgets/sort_picker.dart';
 import 'package:pruno/src/utils/extensions.dart';
+import 'package:pruno/src/utils/platform_words.dart';
 
 class CleanUpPage extends StatefulWidget {
   const CleanUpPage({super.key});
@@ -877,7 +878,7 @@ class _CleanUpState extends BaseState<CleanUpPage> {
       (k) => p.isWithin(path, k) || (isItem && k != path),
     );
     final lines = [
-      s.messageDeleteEntry(formatBytes(bytes), path),
+      s.messageDeleteEntry(formatBytes(bytes), path, PlatformWords.bin),
       if (isItem && result.rule.type == RuleType.folderContents)
         s.messageDeleteItemContents,
       if (keptInside) s.messageDeleteKeepsKept,

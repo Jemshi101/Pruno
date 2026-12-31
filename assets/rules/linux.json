@@ -14,15 +14,138 @@
       "olderThanDays": 3
     },
     {
-      "id": "trash",
-      "name": "Trash",
-      "category": "Recycle Bin",
-      "description": "Files you already deleted.",
+      "id": "system-logs",
+      "name": "Old system logs",
+      "category": "System junk",
+      "description": "Rotated and old logs in /var/log, older than 30 days.",
       "type": "folderContents",
       "paths": [
-        "~/.local/share/Trash/files",
-        "~/.local/share/Trash/info"
+        "/var/log"
       ],
+      "olderThanDays": 30,
+      "requiresAdmin": true,
+      "risk": "moderate"
+    },
+    {
+      "id": "journal",
+      "name": "System journal",
+      "category": "System junk",
+      "description": "Runs 'journalctl --vacuum-time=14d', keeping the last two weeks of system logs.",
+      "type": "command",
+      "command": {
+        "exe": "journalctl",
+        "args": [
+          "--vacuum-time=14d"
+        ]
+      },
+      "requiresTool": "journalctl",
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "apt-cache",
+      "name": "apt package downloads",
+      "category": "System packages",
+      "description": "Runs 'apt-get clean' to remove downloaded .deb files of packages that are already installed.",
+      "type": "command",
+      "command": {
+        "exe": "apt-get",
+        "args": [
+          "clean"
+        ]
+      },
+      "sizeFrom": [
+        "/var/cache/apt/archives"
+      ],
+      "requiresTool": "apt-get",
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "dnf-cache",
+      "name": "dnf package downloads",
+      "category": "System packages",
+      "description": "Runs 'dnf clean packages' to remove downloaded packages that are already installed.",
+      "type": "command",
+      "command": {
+        "exe": "dnf",
+        "args": [
+          "clean",
+          "packages"
+        ]
+      },
+      "sizeFrom": [
+        "/var/cache/dnf",
+        "/var/cache/libdnf5"
+      ],
+      "requiresTool": "dnf",
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "pacman-cache",
+      "name": "pacman package downloads",
+      "category": "System packages",
+      "description": "Runs 'pacman -Sc' to remove downloaded packages that are no longer installed.",
+      "type": "command",
+      "command": {
+        "exe": "pacman",
+        "args": [
+          "-Sc",
+          "--noconfirm"
+        ]
+      },
+      "sizeFrom": [
+        "/var/cache/pacman/pkg"
+      ],
+      "requiresTool": "pacman",
+      "requiresAdmin": true,
+      "risk": "safe"
+    },
+    {
+      "id": "snap-old",
+      "name": "Old snap revisions",
+      "category": "System packages",
+      "description": "Removes the disabled earlier revisions snap keeps of each app.",
+      "type": "command",
+      "command": {
+        "exe": "sh",
+        "args": [
+          "-c",
+          "snap list --all | awk '/disabled/{print $1, $3}' | while read name rev; do snap remove \"$name\" --revision=\"$rev\"; done"
+        ]
+      },
+      "requiresTool": "snap",
+      "requiresAdmin": true,
+      "risk": "moderate",
+      "warning": "You can no longer roll back those apps to the removed revisions."
+    },
+    {
+      "id": "flatpak-unused",
+      "name": "Unused Flatpak runtimes",
+      "category": "System packages",
+      "description": "Runs 'flatpak uninstall --unused' to remove runtimes and extensions no installed app needs.",
+      "type": "command",
+      "command": {
+        "exe": "flatpak",
+        "args": [
+          "uninstall",
+          "--unused",
+          "-y",
+          "--noninteractive"
+        ]
+      },
+      "requiresTool": "flatpak",
+      "requiresAdmin": true,
+      "risk": "moderate"
+    },
+    {
+      "id": "trash",
+      "name": "Trash",
+      "category": "Trash",
+      "description": "Files you already deleted, on every drive you select.",
+      "scope": "drive",
+      "type": "recycleBin",
       "risk": "moderate"
     },
     {
@@ -176,6 +299,40 @@
           "*.py"
         ]
       }
+    },
+    {
+      "id": "pnpm-prune",
+      "name": "pnpm store (unused packages)",
+      "category": "Developer caches",
+      "description": "Runs 'pnpm store prune' to drop packages no project uses.",
+      "type": "command",
+      "command": {
+        "exe": "pnpm",
+        "args": [
+          "store",
+          "prune"
+        ]
+      },
+      "requiresTool": "pnpm",
+      "risk": "moderate"
+    },
+    {
+      "id": "docker-prune",
+      "name": "Docker unused data",
+      "category": "Developer caches",
+      "description": "Runs 'docker system prune' to remove stopped containers, unused networks, dangling images and build cache.",
+      "type": "command",
+      "command": {
+        "exe": "docker",
+        "args": [
+          "system",
+          "prune",
+          "-f"
+        ]
+      },
+      "requiresTool": "docker",
+      "risk": "advanced",
+      "warning": "Docker must be running. Docker Desktop's disk image file shrinks on its own afterwards, which can take a few minutes."
     }
   ]
 }

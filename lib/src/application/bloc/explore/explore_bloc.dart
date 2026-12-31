@@ -7,6 +7,7 @@ import 'package:pruno/src/data/drives/drive_repository.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 import 'package:pruno/src/data/space/space_repository.dart';
+import 'package:pruno/src/utils/platform_words.dart';
 
 class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
   final SpaceRepository spaceRepository;
@@ -140,7 +141,7 @@ class ExploreBloc extends BaseBloc<ExploreEvent, ExploreState, ExploreUIEvent> {
       driveRepository.refresh().ignore();
       showMessage(
         result.item2 == 0
-            ? S.current.messageTrashed(moved.length)
+            ? S.current.messageTrashed(moved.length, PlatformWords.bin)
             : S.current.messageTrashedPartly(moved.length, result.item2),
       );
     });

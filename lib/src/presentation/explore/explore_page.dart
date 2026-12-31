@@ -25,6 +25,7 @@ import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
 import 'package:pruno/src/presentation/widgets/sort_picker.dart';
 import 'package:pruno/src/presentation/widgets/treemap.dart';
 import 'package:pruno/src/utils/extensions.dart';
+import 'package:pruno/src/utils/platform_words.dart';
 
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key});
@@ -57,7 +58,7 @@ class _ExploreState extends BaseState<ExplorePage> {
                 Padding(
                   padding: const EdgeInsets.only(top: Units.kXSPadding),
                   child: Text(
-                    s.messageExploreIntro,
+                    s.messageExploreIntro(PlatformWords.bin),
                     style: TextStyles.bodyRegular(context),
                   ),
                 ),
@@ -397,7 +398,9 @@ class _ExploreState extends BaseState<ExplorePage> {
           value: 'trash',
           enabled: deletable,
           child: Text(
-            deletable ? s.btnMoveToRecycleBin : s.labelProtectedLocation,
+            deletable
+                ? s.btnMoveToRecycleBin(PlatformWords.bin)
+                : s.labelProtectedLocation,
           ),
         ),
       ],
@@ -442,14 +445,14 @@ class _ExploreState extends BaseState<ExplorePage> {
     final ok = await openAppDialog(
       context,
       title: paths.length == 1
-          ? s.titleTrashItem(p.basename(paths.single))
-          : s.titleTrashItems(paths.length),
+          ? s.titleTrashItem(p.basename(paths.single), PlatformWords.bin)
+          : s.titleTrashItems(paths.length, PlatformWords.bin),
       content: [
         ?extra,
-        s.messageTrashInfo(formatBytes(bytes)),
+        s.messageTrashInfo(formatBytes(bytes), PlatformWords.bin),
       ].join('\n\n'),
       negativeButtonText: s.btnCancel,
-      positiveButtonText: s.btnMoveToRecycleBin,
+      positiveButtonText: s.btnMoveToRecycleBin(PlatformWords.bin),
     );
     if (ok == true && mounted) _bloc.add(TrashPaths(paths));
   }
@@ -704,7 +707,9 @@ class _ExploreState extends BaseState<ExplorePage> {
           ),
           _getRevealButton(context, path),
           IconButton(
-            tooltip: trashTooltip ?? S.of(context).btnMoveToRecycleBin,
+            tooltip:
+                trashTooltip ??
+                S.of(context).btnMoveToRecycleBin(PlatformWords.bin),
             icon: Icon(
               Icons.delete_outline,
               size: Units.kAppIconSizeSmall,
@@ -755,7 +760,7 @@ class _ExploreState extends BaseState<ExplorePage> {
             child: FilledButton.icon(
               onPressed: count == 0 ? null : onTrash,
               icon: const Icon(Icons.delete_outline),
-              label: Text(s.btnMoveToRecycleBin),
+              label: Text(s.btnMoveToRecycleBin(PlatformWords.bin)),
             ),
           ),
         ],
@@ -964,7 +969,7 @@ class _ExploreState extends BaseState<ExplorePage> {
           ? formatBytes(wasted)
           : s.labelSizeOf(formatBytes(ticked * g.size), formatBytes(wasted)),
       path: keep.path,
-      trashTooltip: s.btnKeepOldestMoveRest,
+      trashTooltip: s.btnKeepOldestMoveRest(PlatformWords.bin),
       onTrash: others.isEmpty
           ? null
           : () => _confirmAndTrash(

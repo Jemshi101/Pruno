@@ -256,6 +256,7 @@ extension TargetDriveProblemLabel on TargetDriveProblem {
     TargetDriveProblem.systemDrive => S.current.labelSystemDrive,
     TargetDriveProblem.unhealthy => S.current.labelUnhealthyDisk,
     TargetDriveProblem.lowSpace => S.current.labelLowFreeSpace,
+    TargetDriveProblem.limitedFileSystem => S.current.labelLimitedFileSystem,
   };
 }
 

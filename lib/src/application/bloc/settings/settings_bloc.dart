@@ -27,7 +27,7 @@ class SettingsBloc
             exclusions: await settingsRepository.exclusions(),
             projectFolders: await settingsRepository.projectFolders(),
             isElevated: await Guard.withDefaultAsync(
-              driveRepository.isElevated,
+              driveRepository.canRunAdminCleanups,
               defaultValue: false,
             ),
           ),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:pruno/src/data/activity/activity_log_repository.dart';
 import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
+import 'package:pruno/src/data/platform/posix/system_info.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
 import 'package:pruno/src/data/relocation/relocator.dart';
 import 'package:pruno/src/data/settings/settings_store.dart';
@@ -113,12 +115,17 @@ class RelocationRepository {
   );
 }
 
-enum TargetDriveProblem { systemDrive, unhealthy, lowSpace }
+enum TargetDriveProblem { systemDrive, unhealthy, lowSpace, limitedFileSystem }
 
 /// Why a drive can't be used as the move target, or null if it can.
-TargetDriveProblem? targetDriveProblem(DriveInfo d) {
+/// On macOS and Linux, exFAT, FAT and NTFS drives are refused: moved tools
+/// would lose their executable permission.
+TargetDriveProblem? targetDriveProblem(DriveInfo d, {bool? posix}) {
   if (d.isSystem) return TargetDriveProblem.systemDrive;
   if (d.health == DriveHealth.unhealthy) return TargetDriveProblem.unhealthy;
+  if ((posix ?? !Platform.isWindows) && isLimitedFileSystem(d.fileSystem)) {
+    return TargetDriveProblem.limitedFileSystem;
+  }
   if (d.freeBytes < d.totalBytes * 0.1) return TargetDriveProblem.lowSpace;
   return null;
 }

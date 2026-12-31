@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **macOS and Linux (beta).** Pruno now has packages for all three platforms: a DMG for Apple silicon and Intel Macs, and a .deb and an AppImage for Linux.
+- **Drive details on macOS and Linux:** SSD or hard disk, health and file system for each drive, read from `diskutil` on macOS and `lsblk` (plus `smartctl` when installed) on Linux.
+- **Trash on macOS and Linux:** measured and emptied on every selected drive, including the hidden Trash folders on external drives.
+- **System cleanups with one password prompt.** On macOS and Linux, Pruno asks for your password once when a clean includes system items, instead of needing a restart as administrator.
+- **New macOS cleanups:** app logs, system caches and logs, Time Machine local snapshots, Xcode archives, previews and simulator caches, unavailable simulators, and Homebrew old versions and downloads. Device support files now cover watchOS and tvOS too.
+- **New Linux cleanups:** old system logs, the journal, apt, dnf and pacman package downloads, old snap revisions and unused Flatpak runtimes.
+- **Full Disk Access (macOS).** The Drives page says when Pruno can't see every folder, and opens the right page in System Settings.
+- **macOS menu bar:** About, Settings (⌘,), Hide and Quit, and ⌘1–⌘7 to switch pages.
+
+### Changed
+
+- **Moved caches reach desktop apps.** On macOS a LaunchAgent sets the moved caches' environment variables for the whole login session, and on Linux `~/.config/environment.d` does, so IDEs started from the Dock or launcher see them. Moved tool folders are now put on PATH too.
+- **Scheduled cleanup** uses a LaunchAgent on macOS and a systemd user timer on Linux, which catch up on runs missed while the computer slept. Crontab lines from earlier versions are removed.
+- **Move targets:** on macOS and Linux, exFAT, FAT and NTFS drives can no longer be picked, because moved tools would lose their permission to run.
+- The app says Trash instead of Recycle Bin on macOS and Linux.
+- A command cleanup's size now counts everything in the folders it frees, not only single files.
+
 ## [1.0.8] - 2026-12-31
 
 ### Added

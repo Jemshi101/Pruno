@@ -32,7 +32,7 @@ class Scanner {
 
     for (final rule in rules) {
       String? blocked;
-      if (rule.requiresAdmin && !elevated) {
+      if (rule.requiresAdmin && !elevated && !platform.elevatesPerAction) {
         blocked = 'Needs administrator rights';
       }
       if (rule.requiresTool != null &&
@@ -53,7 +53,7 @@ class Scanner {
             continue;
           }
           onProgress?.call('Checking ${rule.name}…');
-          final r = _command(rule, systemDrive, blocked);
+          final r = await _command(rule, systemDrive, blocked);
           if (r != null) results.add(r);
 
         case RuleType.recycleBin:
@@ -330,11 +330,11 @@ class Scanner {
     ];
   }
 
-  RuleResult? _command(
+  Future<RuleResult?> _command(
     CleanupRule rule,
     DriveInfo systemDrive,
     String? blocked,
-  ) {
+  ) async {
     final sizeFiles = resolvePaths(
       rule.sizeFrom,
       expand: platform.expandVariables,
@@ -343,7 +343,11 @@ class Scanner {
     if (rule.sizeFrom.isNotEmpty) {
       // e.g. hibernation already off: hiberfil.sys is gone.
       if (sizeFiles.isEmpty) return null;
-      final bytes = sizeFiles.fold(0, (s, f) => s + FileStat.statSync(f).size);
+      // Files count by size, folders by everything in them (apt's cache).
+      final bytes = await Isolate.run(
+        () => sizeFiles.fold(0, (s, f) => s + measure(f).bytes),
+      );
+      if (bytes == 0) return null; // nothing to free
       return RuleResult(
         rule: rule,
         driveRoot: systemDrive.root,

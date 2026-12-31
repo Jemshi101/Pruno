@@ -34,7 +34,18 @@ class DriveRepository {
   Future<bool> isElevated() async =>
       _elevated ??= await platformService.isElevated();
 
+  /// False where admin cleanups need the app restarted as administrator
+  /// first (Windows, when not already elevated).
+  Future<bool> canRunAdminCleanups() async =>
+      platformService.elevatesPerAction || await isElevated();
+
   Future<bool> relaunchElevated() => platformService.relaunchElevated();
+
+  /// macOS: whether Pruno may read every folder. Null elsewhere.
+  Future<bool?> hasFullDiskAccess() => platformService.hasFullDiskAccess();
+
+  Future<void> openFullDiskAccessSettings() =>
+      platformService.openFullDiskAccessSettings();
 
   Future<void> reveal(String path) => platformService.reveal(path);
 }

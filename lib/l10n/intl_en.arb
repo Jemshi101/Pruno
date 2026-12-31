@@ -16,8 +16,17 @@
   "btnContinueAnyway": "Continue anyway",
   "btnChooseFolder": "Choose folder…",
   "btnShowInFileManager": "Show in file manager",
+  "labelRecycleBin": "Recycle Bin",
+  "labelTrash": "Trash",
   "btnOpenFolder": "Open folder",
-  "btnMoveToRecycleBin": "Move to Recycle Bin",
+  "btnMoveToRecycleBin": "Move to {bin}",
+  "@btnMoveToRecycleBin": {
+    "placeholders": {
+      "bin": {
+        "type": "String"
+      }
+    }
+  },
   "labelNavDrives": "Drives",
   "labelNavCleanUp": "Clean up",
   "labelNavExplore": "Explore",
@@ -25,6 +34,9 @@
   "labelNavLinks": "Links",
   "labelNavActivity": "Activity",
   "labelNavSettings": "Settings",
+  "menuApp": "Pruno",
+  "menuGo": "Go",
+  "menuWindow": "Window",
   "labelStarting": "Starting…",
   "titleDrives": "Your drives",
   "messageDrivesIntro": "Pick the drives to scan. Nothing is deleted until you review the results.",
@@ -32,6 +44,10 @@
   "messageAdminNeeded": "Windows temp files, update downloads, hibernation and WinSxS are skipped until you restart as administrator.",
   "btnRestartAsAdmin": "Restart as administrator",
   "errRestartAsAdmin": "Could not restart as administrator.",
+  "titleFullDiskAccess": "Pruno cannot see every folder yet",
+  "messageFullDiskAccess": "macOS keeps some folders, like Mail, Safari and other apps’ data, private until you give Pruno Full Disk Access. Until then those folders are skipped and their sizes are missing. Turn on Pruno in System Settings → Privacy & Security → Full Disk Access, then reopen Pruno.",
+  "btnOpenSystemSettings": "Open System Settings",
+  "btnCheckAgain": "Check again",
   "errReadDrives": "Could not read drives: {error}",
   "@errReadDrives": {
     "placeholders": {
@@ -148,7 +164,14 @@
   "btnViewActivity": "View activity",
   "labelSizeUnknown": "Unknown",
   "titleExplore": "Explore",
-  "messageExploreIntro": "See what takes up space, find big and duplicate files, and move them to the Recycle Bin.",
+  "messageExploreIntro": "See what takes up space, find big and duplicate files, and move them to the {bin}.",
+  "@messageExploreIntro": {
+    "placeholders": {
+      "bin": {
+        "type": "String"
+      }
+    }
+  },
   "labelTabSpaceMap": "Space map",
   "labelTabLargestFiles": "Largest files",
   "labelTabDuplicates": "Duplicates",
@@ -182,28 +205,40 @@
       "error": {}
     }
   },
-  "titleTrashItem": "Move {name} to the Recycle Bin?",
+  "titleTrashItem": "Move {name} to the {bin}?",
   "@titleTrashItem": {
     "placeholders": {
-      "name": {}
+      "name": {},
+      "bin": {
+        "type": "String"
+      }
     }
   },
-  "titleTrashItems": "Move {count} items to the Recycle Bin?",
+  "titleTrashItems": "Move {count} items to the {bin}?",
   "@titleTrashItems": {
     "placeholders": {
-      "count": {}
+      "count": {},
+      "bin": {
+        "type": "String"
+      }
     }
   },
-  "messageTrashInfo": "{size} will be freed once the Recycle Bin is emptied. You can restore items from the Recycle Bin until then.",
+  "messageTrashInfo": "{size} will be freed once the {bin} is emptied. You can restore items from the {bin} until then.",
   "@messageTrashInfo": {
     "placeholders": {
-      "size": {}
+      "size": {},
+      "bin": {
+        "type": "String"
+      }
     }
   },
-  "messageTrashed": "Moved {count} items to the Recycle Bin",
+  "messageTrashed": "Moved {count} items to the {bin}",
   "@messageTrashed": {
     "placeholders": {
-      "count": {}
+      "count": {},
+      "bin": {
+        "type": "String"
+      }
     }
   },
   "messageTrashedPartly": "Moved {moved} items; {failed} could not be moved (protected or in use, see Activity)",
@@ -307,6 +342,7 @@
   "labelSystemDrive": "System drive",
   "labelUnhealthyDisk": "Unhealthy disk",
   "labelLowFreeSpace": "Less than 10% free",
+  "labelLimitedFileSystem": "exFAT, FAT and NTFS drives can’t keep file permissions",
   "titleDevCaches": "Developer caches",
   "messageDevCaches": "Moved the proper way: the files are copied, then the tool's environment variable points to the new folder.",
   "errReadCaches": "Could not read cache locations: {error}",
@@ -506,7 +542,14 @@
   "messageNoActivity": "No activity yet.",
   "titleSettings": "Settings",
   "titleScheduledCleanup": "Scheduled cleanup",
-  "messageScheduledCleanup": "Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the Recycle Bin or system commands.",
+  "messageScheduledCleanup": "Runs in the background without opening a window. It only cleans temp files, crash dumps, browser caches and similar items that are always safe, never project folders, the {bin} or system commands.",
+  "@messageScheduledCleanup": {
+    "placeholders": {
+      "bin": {
+        "type": "String"
+      }
+    }
+  },
   "labelCleanAutomatically": "Clean automatically",
   "labelEvery": "Every",
   "labelDay": "Day",
@@ -586,11 +629,14 @@
       "name": {}
     }
   },
-  "messageDeleteEntry": "{size} at {path} is deleted permanently, not moved to the Recycle Bin. Dry run does not apply.",
+  "messageDeleteEntry": "{size} at {path} is deleted permanently, not moved to the {bin}. Dry run does not apply.",
   "@messageDeleteEntry": {
     "placeholders": {
       "size": {},
-      "path": {}
+      "path": {},
+      "bin": {
+        "type": "String"
+      }
     }
   },
   "messageDeleteKeepsKept": "Parts you unticked inside it are kept.",
@@ -675,7 +721,14 @@
     }
   },
   "labelOldestCopy": "oldest copy",
-  "btnKeepOldestMoveRest": "Keep the oldest copy, move the others to the Recycle Bin",
+  "btnKeepOldestMoveRest": "Keep the oldest copy, move the others to the {bin}",
+  "@btnKeepOldestMoveRest": {
+    "placeholders": {
+      "bin": {
+        "type": "String"
+      }
+    }
+  },
   "messageKeepsCopy": "This copy stays: {path}",
   "@messageKeepsCopy": {
     "placeholders": {
@@ -709,10 +762,13 @@
       }
     }
   },
-  "messageLinkReplaces": "{link} is already there. It will be moved to the Recycle Bin and replaced by the link.",
+  "messageLinkReplaces": "{link} is already there. It will be moved to the {bin} and replaced by the link.",
   "@messageLinkReplaces": {
     "placeholders": {
       "link": {
+        "type": "String"
+      },
+      "bin": {
         "type": "String"
       }
     }
@@ -739,13 +795,16 @@
       }
     }
   },
-  "messageReplaceWithLink": "{link} will be moved to the Recycle Bin, and a link to {target} will be put in its place.",
+  "messageReplaceWithLink": "{link} will be moved to the {bin}, and a link to {target} will be put in its place.",
   "@messageReplaceWithLink": {
     "placeholders": {
       "link": {
         "type": "String"
       },
       "target": {
+        "type": "String"
+      },
+      "bin": {
         "type": "String"
       }
     }

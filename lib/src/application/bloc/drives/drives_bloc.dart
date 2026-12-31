@@ -11,10 +11,18 @@ class DrivesBloc extends BaseBloc<DrivesEvent, DrivesState, DrivesUIEvent> {
   DrivesBloc({required this.driveRepository}) : super(DrivesState()) {
     on<LoadDrives>((event, emit) async {
       final elevated = await Guard.withDefaultAsync(
-        driveRepository.isElevated,
+        driveRepository.canRunAdminCleanups,
         defaultValue: true,
       );
-      emit(state.copyWith(isElevated: elevated));
+      emit(
+        state.copyWith(
+          isElevated: elevated,
+          fullDiskAccess: await Guard.withDefaultAsync(
+            driveRepository.hasFullDiskAccess,
+            defaultValue: null,
+          ),
+        ),
+      );
       driveRepository.refresh().ignore();
       await emit.forEach(
         driveRepository.drives,
@@ -27,6 +35,21 @@ class DrivesBloc extends BaseBloc<DrivesEvent, DrivesState, DrivesUIEvent> {
       );
     });
     on<RefreshDrives>((event, emit) => driveRepository.refresh().ignore());
+    on<CheckDiskAccess>(
+      (event, emit) async => emit(
+        state.copyWith(
+          fullDiskAccess: await Guard.withDefaultAsync(
+            driveRepository.hasFullDiskAccess,
+            defaultValue: null,
+          ),
+        ),
+      ),
+    );
+    on<OpenDiskAccessSettings>(
+      (event, emit) => Guard.runAsync(
+        driveRepository.openFullDiskAccessSettings,
+      ),
+    );
     on<ToggleDrive>((event, emit) {
       final next = {...state.selection};
       if (!next.remove(event.root)) next.add(event.root);

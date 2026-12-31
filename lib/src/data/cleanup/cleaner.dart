@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:pruno/src/data/fs/fs_ops.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
+import 'package:pruno/src/data/platform/posix/system_info.dart';
 
 /// Runs the cleanups the user selected. With [dryRun] it only reports what
 /// would be removed.
@@ -22,11 +23,42 @@ class Cleaner {
     final ci = platform.caseInsensitivePaths;
     final excluded = [...platform.userExclusions];
     final outcomes = <CleanOutcome>[];
+    final chosen = [
+      for (final r in results)
+        if (r.selected && r.canClean && r.items.any((i) => i.selected)) r,
+    ];
 
-    for (final r in results.where((r) => r.selected && r.canClean)) {
+    // macOS / Linux: admin-only cleanups go through one password prompt.
+    final viaPrompt =
+        !dryRun &&
+        platform.elevatesPerAction &&
+        chosen.any((r) => r.rule.requiresAdmin) &&
+        !await platform.isElevated();
+    final adminOutcomes = viaPrompt
+        ? await _runAdmin(
+            [
+              for (final r in chosen)
+                if (r.rule.requiresAdmin) r,
+            ],
+            protected,
+            ci,
+            excluded,
+            onProgress,
+            log,
+          )
+        : const <RuleResult, CleanOutcome>{};
+
+    for (final r in chosen) {
       final rule = r.rule;
       final items = r.items.where((i) => i.selected).toList();
-      if (items.isEmpty) continue;
+      if (adminOutcomes[r] case final done?) {
+        outcomes.add(done);
+        log?.call(_summary(done));
+        for (final e in done.errors.take(5)) {
+          log?.call('  skipped: $e');
+        }
+        continue;
+      }
       onProgress?.call('${dryRun ? 'Previewing' : 'Cleaning'} ${rule.name}…');
       final outcome = CleanOutcome(
         ruleName: rule.name,
@@ -134,6 +166,97 @@ class Cleaner {
       }
     }
     return CleanReport(outcomes, dryRun: dryRun);
+  }
+
+  /// Builds one shell script per admin-only result, runs them all after a
+  /// single password prompt, and measures what was freed.
+  Future<Map<RuleResult, CleanOutcome>> _runAdmin(
+    List<RuleResult> admin,
+    List<String> protected,
+    bool ci,
+    List<String> excluded,
+    void Function(String message)? onProgress,
+    void Function(String message)? log,
+  ) async {
+    final scripts = <String>[];
+    final owners = <RuleResult>[];
+    final outcomes = <RuleResult, CleanOutcome>{};
+    for (final r in admin) {
+      final outcome = CleanOutcome(
+        ruleName: r.rule.name,
+        driveRoot: r.driveRoot,
+      );
+      outcomes[r] = outcome;
+      final items = r.items.where((i) => i.selected).toList();
+      switch (r.rule.type) {
+        case RuleType.command:
+          final cmd = r.rule.command!;
+          scripts.add([cmd.exe, ...cmd.args].map(shellQuote).join(' '));
+          owners.add(r);
+        case RuleType.folderContents:
+          final cutoff = cutoffFor(r.rule.olderThanDays);
+          final jobs = [
+            for (final i in items) (i.path, [...excluded, ...i.kept.keys]),
+          ];
+          final targets = await Isolate.run(
+            () => [
+              for (final (path, skip) in jobs)
+                ...adminDeleteTargets(
+                  path,
+                  protectedPaths: protected,
+                  caseInsensitive: ci,
+                  cutoff: cutoff,
+                  excludedPaths: skip,
+                ),
+            ],
+          );
+          if (targets.isEmpty) continue;
+          scripts.add('rm -rf -- ${targets.map(shellQuote).join(' ')}');
+          owners.add(r);
+          outcome.deletedCount = targets.length;
+        default:
+          outcome.failedCount = items.length;
+          outcome.errors.add('Not supported with a password prompt');
+      }
+    }
+    if (scripts.isEmpty) return outcomes;
+
+    onProgress?.call('Waiting for your password…');
+    log?.call('Asking for an admin password for ${scripts.length} cleanups');
+    final codes = await platform.runElevated(scripts);
+    for (var i = 0; i < owners.length; i++) {
+      final r = owners[i];
+      final outcome = outcomes[r]!;
+      final code = codes?[i];
+      if (code == null) {
+        outcome
+          ..deletedCount = 0
+          ..failedCount = 1
+          ..errors.add('Admin password prompt was cancelled');
+        continue;
+      }
+      if (code != 0) {
+        outcome
+          ..failedCount = 1
+          ..errors.add('exited with code $code');
+      }
+      if (r.rule.type == RuleType.command) {
+        if (code == 0) outcome.freedBytes = r.totalBytes;
+        continue;
+      }
+      final paths = [
+        for (final item in r.items)
+          if (item.selected) item.path,
+      ];
+      final after = await Isolate.run(
+        () => paths.fold<int>(0, (sum, path) => sum + measure(path).bytes),
+      );
+      final before = r.items
+          .where((i) => i.selected)
+          .fold<int>(0, (sum, i) => sum + i.sizeBytes);
+      outcome.freedBytes = (before - after).clamp(0, before);
+    }
+    return outcomes;
   }
 
   static String _tail(String s, [int lines = 15]) {
