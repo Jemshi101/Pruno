@@ -20,12 +20,12 @@ Download from the latest [release](https://github.com/Jemshi101/Pruno/releases),
 
 **macOS (beta):** `Pruno-<version>.dmg`, for Apple silicon and Intel Macs.
 - Open the DMG and drag Pruno to Applications.
-- The app is not signed or notarized yet, so macOS blocks the first open. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- The app is not signed or notarized (no Apple Developer account for now), so macOS blocks the first open. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 - Pruno then asks for **Full Disk Access** so it can see every folder. Without it, protected folders are skipped.
 
-**Linux (beta):**
-- Ubuntu, Debian and relatives: `sudo apt install ./pruno_<version>_amd64.deb`.
-- Other distributions: `Pruno-<version>-x86_64.AppImage`. Make it executable (`chmod +x`) and run it. It needs GTK 3 and libnotify, which most desktops already have.
+**Linux (beta, Ubuntu):** Ubuntu 22.04 and newer is the supported distribution.
+- `sudo apt install ./pruno_<version>_amd64.deb`
+- The AppImage (`Pruno-<version>-x86_64.AppImage`, `chmod +x` then run it) may work on other distributions, but only Ubuntu is tested and supported.
 
 ## Free space right now (Phase 1)
 
@@ -169,9 +169,9 @@ Code style: widget parts are `_getXxx(BuildContext context, …)` methods in dep
 ## Next
 
 - Code signing for the Windows installer (removes the SmartScreen warning)
-- Signing and notarizing the macOS app (needs an Apple Developer account)
 - Old Linux kernels listed for review
-- Real-machine testing of the macOS and Linux builds
+- Real-machine testing of the macOS build and on Ubuntu
+- Later, maybe: signing and notarizing the macOS app (needs an Apple Developer account)
 
 ## Building and releasing
 
