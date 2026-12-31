@@ -47,7 +47,7 @@ Description: Free up disk space without breaking your dev setup
  moves caches to another drive the proper way, and makes links between
  folders. Every delete is previewed first.
 CONTROL
-dpkg-deb --root-owner-group --build "$deb" "$out/pruno_${version}_amd64.deb" >/dev/null
+dpkg-deb -Zxz --root-owner-group --build "$deb" "$out/pruno_${version}_amd64.deb" >/dev/null
 echo "$out/pruno_${version}_amd64.deb"
 
 # --- AppImage -------------------------------------------------------------
