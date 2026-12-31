@@ -385,3 +385,73 @@ List<VersionFolder> versionFolders(
   }
   return out;
 }
+
+/// What a folder is, when it is one version of a package in a cache.
+class PackageTag {
+  const PackageTag({
+    required this.ecosystem,
+    required this.package,
+    required this.version,
+    this.used,
+  });
+
+  final PackageEcosystem ecosystem;
+  final String package;
+  final String version;
+
+  /// Whether a project in the project folders uses it; null when unknown
+  /// (no project folders, or none of them use this kind of package).
+  final bool? used;
+}
+
+/// Recognises a version folder in the pub cache
+/// (`…/hosted/<host>/<name>-<version>`), the NuGet packages folder
+/// (`…/.nuget/packages/<id>/<version>`) or Gradle's wrapper downloads
+/// (`…/wrapper/dists/gradle-<version>-<type>`), and says whether [usage]
+/// marks it as used. Null for any other folder.
+PackageTag? packageTagFor(String path, ProjectUsage? usage) {
+  final parts = p.split(p.normalize(path));
+  if (parts.length < 3) return null;
+  final name = parts.last;
+  final parent = parts[parts.length - 2];
+  final grand = parts[parts.length - 3];
+
+  bool? known(int projects, bool Function(ProjectUsage u) isUsed) =>
+      usage == null || projects == 0 ? null : isUsed(usage);
+
+  if (grand == 'hosted') {
+    final m = RegExp(r'^(.+)-(\d[^-]*(?:-.*)?)$').firstMatch(name);
+    if (m != null) {
+      return PackageTag(
+        ecosystem: PackageEcosystem.pub,
+        package: m[1]!,
+        version: m[2]!,
+        used: known(usage?.pubProjects ?? 0, (u) => u.pub.contains(name)),
+      );
+    }
+  }
+  if (parts.length >= 4 &&
+      grand == 'packages' &&
+      parts[parts.length - 4].toLowerCase() == '.nuget') {
+    return PackageTag(
+      ecosystem: PackageEcosystem.nuget,
+      package: parent,
+      version: name,
+      used: known(
+        usage?.nugetProjects ?? 0,
+        (u) => u.nuget.contains(
+          '${parent.toLowerCase()}/${name.toLowerCase()}',
+        ),
+      ),
+    );
+  }
+  if (parent == 'dists' && grand == 'wrapper' && name.startsWith('gradle-')) {
+    return PackageTag(
+      ecosystem: PackageEcosystem.gradleWrapper,
+      package: 'Gradle',
+      version: name.substring('gradle-'.length),
+      used: known(usage?.gradleProjects ?? 0, (u) => u.gradle.contains(name)),
+    );
+  }
+  return null;
+}

@@ -7,13 +7,13 @@ import 'package:pruno/src/application/bloc/drives/drives_bloc.dart';
 import 'package:pruno/src/application/bloc/drives/drives_state.dart';
 import 'package:pruno/src/application/bloc/home/home_bloc.dart';
 import 'package:pruno/src/application/bloc/home/home_event.dart';
+import 'package:pruno/src/application/bloc/relocate/cold_view.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_bloc.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_event.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_state.dart';
 import 'package:pruno/src/application/bloc/settings/settings_bloc.dart';
 import 'package:pruno/src/application/bloc/settings/settings_state.dart';
 import 'package:pruno/src/core/app_constants.dart';
-import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
@@ -25,6 +25,7 @@ import 'package:pruno/src/presentation/core/theme/text_styles.dart';
 import 'package:pruno/src/presentation/relocate/move_folder_dialog.dart';
 import 'package:pruno/src/presentation/widgets/chips.dart';
 import 'package:pruno/src/presentation/widgets/dialog/app_dialog.dart';
+import 'package:pruno/src/presentation/widgets/sort_picker.dart';
 import 'package:pruno/src/utils/extensions.dart';
 
 class RelocatePage extends StatefulWidget {
@@ -582,9 +583,23 @@ class _RelocateState extends BaseState<RelocatePage> {
             ),
           if (folders != null && folders.isEmpty)
             Text(s.messageNothingFound, style: TextStyles.bodySmall(context)),
-          if (folders != null)
-            for (final f in folders.take(50))
-              _getColdFolderTile(context, state, f),
+          if (folders != null && folders.isNotEmpty) ...[
+            _getColdToolbar(context, state),
+            if (state.coldUsage == null)
+              Text(
+                s.messageAddProjectFoldersForUsage,
+                style: TextStyles.bodySmall(context),
+              ),
+            for (final g in groupColdItems(
+              [
+                for (final f in folders.take(50))
+                  ColdItem.folder(f, state.coldUsage),
+              ],
+              state.coldSort,
+              bySiblings: true,
+            ))
+              ..._getColdGroup(context, state, g, 0),
+          ],
         ],
       ),
     );
@@ -604,38 +619,328 @@ class _RelocateState extends BaseState<RelocatePage> {
     );
   }
 
-  Widget _getColdFolderTile(
-    BuildContext context,
-    RelocateState state,
-    ColdFolder f,
-  ) {
+  Widget _getColdToolbar(BuildContext context, RelocateState state) {
     final s = S.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.inventory_2_outlined),
-      title: Text(f.path, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        s.labelLastUsed(formatBytes(f.bytes), f.lastUsed.toDateString()),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    final toMove = state.coldToMove;
+    return Padding(
+      padding: const EdgeInsets.only(top: Units.kSPadding),
+      child: Wrap(
+        spacing: Units.kStandardPadding,
+        runSpacing: Units.kSPadding,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          IconButton(
-            tooltip: s.btnShowInFileManager,
-            icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
-            onPressed: () =>
-                context.read<HomeBloc>().add(RevealInFileManager(f.path)),
+          SortPicker(
+            value: state.coldSort,
+            onChanged: (v) => _bloc.add(SetColdSort(v)),
           ),
-          FilledButton.tonal(
-            onPressed: state.jobRunning || state.targetRoot == null
+          FilledButton.icon(
+            onPressed:
+                toMove.isEmpty || state.jobRunning || state.targetRoot == null
                 ? null
-                : () => openMoveFolderDialog(context, f.path),
-            child: Text(s.btnMove),
+                : () => openMoveFoldersDialog(context, toMove),
+            icon: const Icon(Icons.drive_file_move_outline),
+            label: Text(
+              s.btnMoveSelected(
+                toMove.length,
+                formatBytes(state.coldSelectedBytes),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  /// A group row with its items when open, or a single item.
+  List<Widget> _getColdGroup(
+    BuildContext context,
+    RelocateState state,
+    ColdGroup g,
+    int depth,
+  ) {
+    if (!g.isGroup) {
+      return _getColdItem(
+        context,
+        state,
+        g.items.single,
+        depth,
+        grouped: false,
+      );
+    }
+    final open = state.coldOpen.contains(g.key);
+    return [
+      _getColdGroupRow(context, state, g, depth, open: open),
+      if (open)
+        for (final item in g.items)
+          ..._getColdItem(context, state, item, depth + 1, grouped: true),
+    ];
+  }
+
+  Widget _getColdGroupRow(
+    BuildContext context,
+    RelocateState state,
+    ColdGroup g,
+    int depth, {
+    required bool open,
+  }) {
+    final s = S.of(context);
+    final paths = [
+      for (final i in g.items)
+        if (i.isDir) i.path,
+    ];
+    final ticked = paths.where((x) => _isTicked(state, x)).length;
+    final count = g.isPackage
+        ? s.labelVersionCount(g.items.length)
+        : s.labelFolderCount(g.items.length);
+    final used = g.isPackage && g.items.any((i) => i.tag?.used != null)
+        ? ' · ${s.labelUsedCount(g.usedCount)}'
+        : '';
+    final newest = g.newest;
+    return Padding(
+      padding: EdgeInsets.only(left: depth * Units.kEntryIndent),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: open ? s.btnHideContents : s.btnShowContents,
+            icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+            onPressed: () => _bloc.add(ToggleColdOpen(g.key, isFolder: false)),
+          ),
+          Checkbox(
+            tristate: true,
+            value: ticked == 0
+                ? false
+                : ticked == paths.length
+                ? true
+                : null,
+            onChanged: paths.isEmpty
+                ? null
+                : (v) => _bloc.add(
+                    ToggleColdSelected(paths, value: ticked < paths.length),
+                  ),
+          ),
+          Expanded(
+            child: _getColdText(
+              context,
+              g.label,
+              [
+                '$count$used',
+                if (newest != null) changedAgo(context, newest),
+              ].join(' · '),
+              hint: g.label,
+              changed: newest,
+            ),
+          ),
+          Text(formatBytes(g.bytes), style: TextStyles.bodySmall(context)),
+        ],
+      ),
+    );
+  }
+
+  /// One folder or file, and what is inside it when open.
+  List<Widget> _getColdItem(
+    BuildContext context,
+    RelocateState state,
+    ColdItem item,
+    int depth, {
+    required bool grouped,
+  }) {
+    final open = item.isDir && state.coldOpen.contains(item.path);
+    final entries = state.coldEntries[item.path];
+    return [
+      _getColdItemRow(
+        context,
+        state,
+        item,
+        depth,
+        grouped: grouped,
+        open: open,
+      ),
+      if (open && state.coldLoading.contains(item.path))
+        _getColdNote(
+          context,
+          depth + 1,
+          child: const SizedBox.square(
+            dimension: Units.kProgressSizeSmall,
+            child: CircularProgressIndicator(
+              strokeWidth: Units.kProgressStrokeWidth,
+            ),
+          ),
+        ),
+      if (open && entries != null && entries.isEmpty)
+        _getColdNote(
+          context,
+          depth + 1,
+          child: Text(
+            S.of(context).labelEmptyFolder,
+            style: TextStyles.bodySmall(context),
+          ),
+        ),
+      if (open && entries != null && entries.isNotEmpty) ...[
+        for (final g in groupColdItems(
+          [
+            for (final e in entries.take(_kEntriesShown))
+              ColdItem.entry(e, state.coldUsage),
+          ],
+          state.coldSort,
+        ))
+          ..._getColdGroup(context, state, g, depth + 1),
+        if (entries.length > _kEntriesShown)
+          _getColdNote(
+            context,
+            depth + 1,
+            child: Text(
+              S.of(context).labelMoreEntries(entries.length - _kEntriesShown),
+              style: TextStyles.bodySmall(context),
+            ),
+          ),
+      ],
+    ];
+  }
+
+  static const _kEntriesShown = 100;
+
+  Widget _getColdItemRow(
+    BuildContext context,
+    RelocateState state,
+    ColdItem item,
+    int depth, {
+    required bool grouped,
+    required bool open,
+  }) {
+    final s = S.of(context);
+    final tag = item.tag;
+    final title = grouped && tag != null
+        ? tag.version
+        : depth == 0 && !grouped
+        ? item.path
+        : p.basename(item.path);
+    final changed = item.changed;
+    final inTicked = _insideTicked(state, item.path);
+    final partly = state.coldSelected.any((x) => p.isWithin(item.path, x));
+    return Padding(
+      padding: EdgeInsets.only(left: depth * Units.kEntryIndent),
+      child: Row(
+        children: [
+          if (item.isDir)
+            IconButton(
+              tooltip: open ? s.btnHideContents : s.btnShowContents,
+              icon: Icon(open ? Icons.expand_more : Icons.chevron_right),
+              onPressed: () => _bloc.add(ToggleColdOpen(item.path)),
+            )
+          else
+            const SizedBox(width: Units.kEntryIconSlot),
+          Checkbox(
+            tristate: true,
+            value: inTicked || state.coldSelected.contains(item.path)
+                ? true
+                : partly
+                ? null
+                : false,
+            onChanged: !item.isDir || inTicked
+                ? null
+                : (v) => _bloc.add(
+                    ToggleColdSelected([
+                      item.path,
+                    ], value: !state.coldSelected.contains(item.path)),
+                  ),
+          ),
+          Expanded(
+            child: _getColdText(
+              context,
+              title,
+              changed == null ? null : changedAgo(context, changed),
+              hint: item.path,
+              changed: changed,
+            ),
+          ),
+          if (tag?.used != null) _getUsageChip(context, used: tag!.used!),
+          Padding(
+            padding: const EdgeInsets.only(left: Units.kSPadding),
+            child: Text(
+              formatBytes(item.bytes),
+              style: TextStyles.bodySmall(context),
+            ),
+          ),
+          IconButton(
+            tooltip: s.btnShowInFileManager,
+            icon: const Icon(Icons.folder_open, size: Units.kAppIconSizeSmall),
+            onPressed: () =>
+                context.read<HomeBloc>().add(RevealInFileManager(item.path)),
+          ),
+          if (item.isDir)
+            TextButton(
+              onPressed:
+                  state.jobRunning || state.targetRoot == null || inTicked
+                  ? null
+                  : () => openMoveFolderDialog(context, item.path),
+              child: Text(s.btnMove),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _getUsageChip(BuildContext context, {required bool used}) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: Units.kSPadding),
+      child: InfoChip(
+        used ? s.labelUsedByProject : s.labelNotUsedByProject,
+        color: used ? AppColors.forestGreen : AppColors.slate,
+        icon: used ? Icons.check_circle_outline : Icons.remove_circle_outline,
+      ),
+    );
+  }
+
+  Widget _getColdText(
+    BuildContext context,
+    String title,
+    String? subtitle, {
+    required String hint,
+    DateTime? changed,
+  }) {
+    return Tooltip(
+      message: changed == null
+          ? hint
+          : '$hint\n${S.of(context).hintLastChanged(changed.toDateTimeString())}',
+      waitDuration: const Duration(milliseconds: 600),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyles.bodySmall(context),
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (subtitle != null && subtitle.isNotEmpty)
+            Text(subtitle, style: TextStyles.labelSmall(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _getColdNote(
+    BuildContext context,
+    int depth, {
+    required Widget child,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: depth * Units.kEntryIndent + Units.kEntryIconSlot * 2,
+        top: Units.kXSPadding,
+        bottom: Units.kXSPadding,
+      ),
+      child: Align(alignment: Alignment.centerLeft, child: child),
+    );
+  }
+
+  /// Ticked itself, or inside a ticked folder.
+  static bool _isTicked(RelocateState state, String path) =>
+      state.coldSelected.contains(path) || _insideTicked(state, path);
+
+  /// Inside a ticked folder: moved with it.
+  static bool _insideTicked(RelocateState state, String path) =>
+      state.coldSelected.any((x) => p.isWithin(x, path));
 
   Widget _getWslSection(BuildContext context, RelocateState state) {
     final s = S.of(context);

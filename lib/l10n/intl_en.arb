@@ -480,6 +480,88 @@
   "messageSearchingCold": "Searching… this reads every folder on the drive.",
   "messageNothingFound": "Nothing found.",
   "labelLastUsed": "{size} · last used {date}",
+  "labelMovingFolders": "Moving {count} folders",
+  "messageMovedFolderCount": "Moved {count} folders",
+  "@messageMovedFolderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@labelMovingFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "titleMoveFolders": "Move {count} folders?",
+  "@titleMoveFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageMoveFoldersTo": "{folders}\nto folders under {to}.",
+  "@messageMoveFoldersTo": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "btnMoveSelected": "Move {count} selected ({size})",
+  "@btnMoveSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "labelVersionCount": "{count, plural, =1{1 version} other{{count} versions}}",
+  "@labelVersionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelFolderCount": "{count, plural, =1{1 folder} other{{count} folders}}",
+  "@labelFolderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelUsedCount": "{count} used",
+  "@labelUsedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelUsedByProject": "Used by a project",
+  "labelNotUsedByProject": "Not used by any project",
+  "messageAddProjectFoldersForUsage": "Add your project folders in Settings to see which package versions your projects use.",
+  "labelMoreEntries": "and {count} more",
+  "@labelMoreEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelEmptyFolder": "Nothing inside",
   "@labelLastUsed": {
     "placeholders": {
       "size": {},

@@ -3,10 +3,14 @@ import 'dart:io';
 import 'package:bloc/bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:pruno/generated/l10n.dart';
+import 'package:pruno/src/application/bloc/relocate/cold_view.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_event.dart';
 import 'package:pruno/src/application/bloc/relocate/relocate_state.dart';
 import 'package:pruno/src/application/core/base_bloc.dart';
 import 'package:pruno/src/data/drives/drive_repository.dart';
+import 'package:pruno/src/data/fs/cold_folders.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/fs/package_versions.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/relocation/relocation_models.dart';
 import 'package:pruno/src/data/relocation/relocation_repository.dart';
@@ -84,6 +88,61 @@ class RelocateBloc
         },
       );
     });
+    on<MoveFolders>((event, emit) {
+      final sources = outermostPaths(event.sources);
+      return _runJob(
+        emit,
+        event,
+        S.current.labelMovingFolders(sources.length),
+        S.current.messageMovedFolderCount(sources.length),
+        (target, drives, onStep) async {
+          for (final (i, source) in sources.indexed) {
+            await relocationRepository.moveFolder(
+              source,
+              target!,
+              drives,
+              leaveLink: event.leaveLink,
+              onStep: (step) => onStep(
+                '${i + 1}/${sources.length} ${p.basename(source)}: $step',
+              ),
+            );
+            _forgetColdFolder(emit, source);
+          }
+        },
+      );
+    });
+    on<ToggleColdOpen>((event, emit) async {
+      final key = event.key;
+      if (state.coldOpen.contains(key)) {
+        emit(state.copyWith(coldOpen: {...state.coldOpen}..remove(key)));
+        return;
+      }
+      emit(state.copyWith(coldOpen: {...state.coldOpen, key}));
+      if (!event.isFolder || state.coldEntries.containsKey(key)) return;
+      emit(state.copyWith(coldLoading: {...state.coldLoading, key}));
+      final entries = await Guard.withDefaultAsync(
+        () => spaceRepository.folderEntries(key),
+        defaultValue: const <FolderEntry>[],
+      );
+      emit(
+        state.copyWith(
+          coldEntries: {...state.coldEntries, key: entries},
+          coldLoading: {...state.coldLoading}..remove(key),
+        ),
+      );
+    });
+    on<SetColdSort>(
+      (event, emit) => emit(state.copyWith(coldSort: event.sort)),
+    );
+    on<ToggleColdSelected>((event, emit) {
+      final selected = {...state.coldSelected};
+      for (final path in event.paths) {
+        // A folder replaces anything ticked inside it.
+        selected.removeWhere((s) => p.isWithin(path, s));
+        event.value ? selected.add(path) : selected.remove(path);
+      }
+      emit(state.copyWith(coldSelected: selected));
+    });
     on<MoveWsl>((event, emit) {
       final name = event.distro.name;
       return _runJob(
@@ -131,7 +190,24 @@ class RelocateBloc
           drives,
           days,
         );
-        emit(state.copyWith(coldSearching: false, coldFolders: folders));
+        final projects = await settingsRepository.projectFolders();
+        final usage = projects.isEmpty
+            ? null
+            : await Guard.withDefaultAsync<ProjectUsage?>(
+                () => spaceRepository.projectUsage(projects),
+                defaultValue: null,
+              );
+        emit(
+          state.copyWith(
+            coldSearching: false,
+            coldFolders: folders,
+            coldUsage: usage,
+            clearColdUsage: usage == null,
+            coldOpen: const {},
+            coldEntries: const {},
+            coldSelected: const {},
+          ),
+        );
       } catch (e) {
         emit(state.copyWith(coldSearching: false, coldError: '$e'));
       }
@@ -223,17 +299,46 @@ class RelocateBloc
     }
   }
 
+  /// After [path] moved: drops it from the list, from the opened folders
+  /// and from the ticks, and shrinks the folders that held it.
   void _forgetColdFolder(Emitter<RelocateState> emit, String path) {
-    final folders = state.coldFolders;
     final moved =
         !Directory(path).existsSync() || FileSystemEntity.isLinkSync(path);
-    if (folders != null && moved) {
-      emit(
-        state.copyWith(
-          coldFolders: folders.where((f) => f.path != path).toList(),
-        ),
-      );
-    }
+    if (!moved) return;
+    final sizes = <String, int>{
+      for (final f in state.coldFolders ?? const <ColdFolder>[])
+        f.path: f.bytes,
+      for (final list in state.coldEntries.values)
+        for (final e in list) e.path: e.bytes,
+    };
+    final bytes = sizes[path] ?? 0;
+    bool holds(String parent) => p.isWithin(parent, path);
+    emit(
+      state.copyWith(
+        coldFolders: [
+          for (final f in state.coldFolders ?? const <ColdFolder>[])
+            if (f.path != path && !p.isWithin(path, f.path))
+              ColdFolder(
+                f.path,
+                holds(f.path) ? (f.bytes - bytes).clamp(0, f.bytes) : f.bytes,
+                f.lastUsed,
+              ),
+        ],
+        coldEntries: {
+          for (final MapEntry(key: dir, value: list)
+              in state.coldEntries.entries)
+            if (dir != path && !p.isWithin(path, dir))
+              dir: [
+                for (final e in list)
+                  if (e.path != path) e.shrunkBy(holds(e.path) ? bytes : 0),
+              ],
+        },
+        coldSelected: {
+          for (final s in state.coldSelected)
+            if (s != path && !p.isWithin(path, s)) s,
+        },
+      ),
+    );
   }
 
   String _undoneMessage(RelocationRecord record) => switch (record.kind) {

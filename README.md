@@ -96,6 +96,9 @@ Move data off the system drive without breaking anything:
 - Caches that slow builds on a hard disk (Gradle, pub, AVDs) are flagged when the target is an HDD.
 
 - **Rarely used folders:** finds folders over 500 MB on the system drive where nothing has changed for 90+ days (configurable). It uses file modification times, because the search indexer and antivirus update access times constantly. Protected folders are never suggested, but their sub-folders can be.
+  - Open any folder to see what's inside, level by level, with sizes and "changed … ago" dates, sorted by size or oldest change.
+  - Folders side by side (like several NDK versions) are grouped, and so are the versions of one package in the pub, NuGet or Gradle caches. With project folders set in Settings, each version says whether a project uses it.
+  - Tick folders and move them all at once, or use the Move button on any row.
 - **WSL distributions:** moves a distro's disk with `wsl --manage <name> --move` (WSL 2.3+), and can move it back.
 
 On macOS/Linux, variables are written to a managed block in `~/.profile` (and `~/.zshrc`/`~/.bashrc`) instead.

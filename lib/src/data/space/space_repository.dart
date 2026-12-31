@@ -1,9 +1,12 @@
 import 'dart:isolate';
 
 import 'package:pruno/src/data/activity/activity_log_repository.dart';
+import 'package:pruno/src/data/cleanup/project_usage.dart';
 import 'package:pruno/src/data/fs/background.dart';
 import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
+import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/fs/package_versions.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
@@ -99,6 +102,20 @@ class SpaceRepository {
         if (!p.touchesExclusion(f.path)) f,
     ];
   }
+
+  /// What is directly inside [path], biggest first, without anything the
+  /// user excluded.
+  Future<List<FolderEntry>> folderEntries(String path) async {
+    final entries = await Isolate.run(() => listEntries(path));
+    return [
+      for (final e in entries)
+        if (!platformService.touchesExclusion(e.path)) e,
+    ];
+  }
+
+  /// Which package versions the projects in [projectFolders] use.
+  Future<ProjectUsage> projectUsage(List<String> projectFolders) =>
+      readProjectUsage(platformService, projectFolders);
 }
 
 Future<List<ColdFolder>> _findCold(

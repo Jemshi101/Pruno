@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- **Rarely used folders (Relocate) is a detailed list.** Open any folder to see what's inside, level by level, with sizes and "changed … ago" dates, and sort by size or oldest change.
+  - Folders that sit side by side, like several Android NDK versions, are grouped together.
+  - Versions of the same package in the pub, NuGet and Gradle caches are grouped by package. With project folders set in Settings, each version is marked "Used by a project" or "Not used by any project".
+  - Tick folders, or a whole group, and move them all at once. Every row also has its own Move button. Ticking a folder covers everything inside it.
+  - After a move, the list and the sizes of the folders that held it update right away.
+
 ## [1.1.1] - 2026-12-31
 
 ### Added

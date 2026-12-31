@@ -1607,6 +1607,140 @@ class S {
     );
   }
 
+  /// `Moving {count} folders`
+  String labelMovingFolders(int count) {
+    return Intl.message(
+      'Moving $count folders',
+      name: 'labelMovingFolders',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Moved {count} folders`
+  String messageMovedFolderCount(int count) {
+    return Intl.message(
+      'Moved $count folders',
+      name: 'messageMovedFolderCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Move {count} folders?`
+  String titleMoveFolders(int count) {
+    return Intl.message(
+      'Move $count folders?',
+      name: 'titleMoveFolders',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{folders}\nto folders under {to}.`
+  String messageMoveFoldersTo(String folders, String to) {
+    return Intl.message(
+      '$folders\nto folders under $to.',
+      name: 'messageMoveFoldersTo',
+      desc: '',
+      args: [folders, to],
+    );
+  }
+
+  /// `Move {count} selected ({size})`
+  String btnMoveSelected(int count, String size) {
+    return Intl.message(
+      'Move $count selected ($size)',
+      name: 'btnMoveSelected',
+      desc: '',
+      args: [count, size],
+    );
+  }
+
+  /// `{count, plural, =1{1 version} other{{count} versions}}`
+  String labelVersionCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 version',
+      other: '$count versions',
+      name: 'labelVersionCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 folder} other{{count} folders}}`
+  String labelFolderCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 folder',
+      other: '$count folders',
+      name: 'labelFolderCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} used`
+  String labelUsedCount(int count) {
+    return Intl.message(
+      '$count used',
+      name: 'labelUsedCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Used by a project`
+  String get labelUsedByProject {
+    return Intl.message(
+      'Used by a project',
+      name: 'labelUsedByProject',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not used by any project`
+  String get labelNotUsedByProject {
+    return Intl.message(
+      'Not used by any project',
+      name: 'labelNotUsedByProject',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add your project folders in Settings to see which package versions your projects use.`
+  String get messageAddProjectFoldersForUsage {
+    return Intl.message(
+      'Add your project folders in Settings to see which package versions your projects use.',
+      name: 'messageAddProjectFoldersForUsage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `and {count} more`
+  String labelMoreEntries(int count) {
+    return Intl.message(
+      'and $count more',
+      name: 'labelMoreEntries',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Nothing inside`
+  String get labelEmptyFolder {
+    return Intl.message(
+      'Nothing inside',
+      name: 'labelEmptyFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `WSL distributions`
   String get titleWsl {
     return Intl.message(

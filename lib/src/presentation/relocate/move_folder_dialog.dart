@@ -8,7 +8,15 @@ import 'package:pruno/src/core/app_constants.dart';
 
 /// Asks whether to leave a link, then moves [source] to the target drive.
 /// Shows a hint instead when no target drive is picked yet.
-Future<void> openMoveFolderDialog(BuildContext context, String source) async {
+Future<void> openMoveFolderDialog(BuildContext context, String source) =>
+    openMoveFoldersDialog(context, [source]);
+
+/// The same for several folders, moved one after another.
+Future<void> openMoveFoldersDialog(
+  BuildContext context,
+  List<String> sources,
+) async {
+  if (sources.isEmpty) return;
   final s = S.of(context);
   final bloc = context.read<RelocateBloc>();
   final target = bloc.state.targetRoot;
@@ -21,10 +29,14 @@ Future<void> openMoveFolderDialog(BuildContext context, String source) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: Text(s.titleMoveName(p.basename(source))),
+        title: Text(
+          sources.length == 1
+              ? s.titleMoveName(p.basename(sources.single))
+              : s.titleMoveFolders(sources.length),
+        ),
         content: _getContent(
           ctx,
-          source,
+          sources,
           target,
           leaveLink: leaveLink,
           onLeaveLinkChanged: (v) => setState(() => leaveLink = v),
@@ -42,12 +54,17 @@ Future<void> openMoveFolderDialog(BuildContext context, String source) async {
       ),
     ),
   );
-  if (ok == true) bloc.add(MoveFolder(source, leaveLink: leaveLink));
+  if (ok != true) return;
+  bloc.add(
+    sources.length == 1
+        ? MoveFolder(sources.single, leaveLink: leaveLink)
+        : MoveFolders(sources, leaveLink: leaveLink),
+  );
 }
 
 Widget _getContent(
   BuildContext context,
-  String source,
+  List<String> sources,
   String target, {
   required bool leaveLink,
   required ValueChanged<bool> onLeaveLinkChanged,
@@ -59,7 +76,18 @@ Widget _getContent(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.messageFromToUnder(source, target)),
+        Text(
+          sources.length == 1
+              ? s.messageFromToUnder(sources.single, target)
+              : s.messageMoveFoldersTo(
+                  [
+                    ...sources.take(5),
+                    if (sources.length > 5)
+                      s.labelMoreEntries(sources.length - 5),
+                  ].join('\n'),
+                  target,
+                ),
+        ),
         Padding(
           padding: const EdgeInsets.only(top: Units.kSPadding),
           child: Text(s.messageFolderSteps),

@@ -11,6 +11,7 @@ import 'package:pruno/src/data/drives/drive_repository.dart';
 import 'package:pruno/src/data/fs/cold_folders.dart';
 import 'package:pruno/src/data/fs/duplicates.dart';
 import 'package:pruno/src/data/fs/fs_ops.dart';
+import 'package:pruno/src/data/fs/package_versions.dart';
 import 'package:pruno/src/data/fs/space_analyzer.dart';
 import 'package:pruno/src/data/model/models.dart';
 import 'package:pruno/src/data/platform/platform_service.dart';
@@ -257,6 +258,9 @@ class FakeSpaceRepository extends SpaceRepository {
   Set<String> protected = {};
   List<ColdFolder> coldFolders = [];
   int? coldDays;
+  Map<String, List<FolderEntry>> entries = {};
+  ProjectUsage usage = ProjectUsage();
+  List<String>? usageFolders;
 
   @override
   Future<SpaceReport> analyze(
@@ -296,6 +300,16 @@ class FakeSpaceRepository extends SpaceRepository {
   ) async {
     coldDays = days;
     return coldFolders;
+  }
+
+  @override
+  Future<List<FolderEntry>> folderEntries(String path) async =>
+      entries[path] ?? const [];
+
+  @override
+  Future<ProjectUsage> projectUsage(List<String> projectFolders) async {
+    usageFolders = projectFolders;
+    return usage;
   }
 }
 
