@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
 ### Added
 
 - **macOS and Linux (beta).** Pruno now has packages for all three platforms: a DMG for Apple silicon and Intel Macs, and a .deb and an AppImage for Linux.
@@ -133,7 +135,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...v1.1.0
 [1.0.8]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Jemshi101/Pruno/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/Jemshi101/Pruno/compare/v1.0.5...v1.0.6
