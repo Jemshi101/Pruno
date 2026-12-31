@@ -15,6 +15,10 @@ class MacPlatformService extends PosixPlatformService {
   String get _agents => p.join(home, 'Library', 'LaunchAgents');
 
   @override
+  bool isInterestingMount(String mount) =>
+      mount == '/' || mount.startsWith('/Volumes/');
+
+  @override
   Future<Map<String, VolumeFacts>> volumeFacts(List<String> mounts) async {
     final out = <String, VolumeFacts>{};
     for (final m in mounts) {

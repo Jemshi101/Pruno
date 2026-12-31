@@ -47,7 +47,8 @@ class PosixPlatformService extends PlatformService {
   @override
   bool get caseInsensitivePaths => caseInsensitiveOverride ?? Platform.isMacOS;
 
-  bool _isInterestingMount(String mount) {
+  /// Whether a mount point is a drive the user cares about.
+  bool isInterestingMount(String mount) {
     if (mount == '/') return true;
     if (Platform.isMacOS) return mount.startsWith('/Volumes/');
     return mount == '/home' ||
@@ -63,7 +64,7 @@ class PosixPlatformService extends PlatformService {
       final cols = line.trim().split(RegExp(r'\s+'));
       if (cols.length < 6 || !cols[0].startsWith('/dev/')) continue;
       final mount = cols.sublist(5).join(' ');
-      if (!_isInterestingMount(mount)) continue;
+      if (!isInterestingMount(mount)) continue;
       rows.add((
         mount,
         (int.tryParse(cols[1]) ?? 0) * 1024,

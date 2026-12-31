@@ -17,6 +17,12 @@ class LinuxPlatformService extends PosixPlatformService {
       Platform.environment['XDG_DATA_HOME'] ?? p.join(home, '.local', 'share');
 
   @override
+  bool isInterestingMount(String mount) =>
+      mount == '/' ||
+      mount == '/home' ||
+      ['/mnt/', '/media/', '/run/media/'].any(mount.startsWith);
+
+  @override
   Future<Map<String, VolumeFacts>> volumeFacts(List<String> mounts) async {
     final r = await run('lsblk', [
       '-J',

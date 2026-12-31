@@ -211,7 +211,7 @@ void main() {
         '/Volumes/USB/.Trash/${linux.uid}',
       ]);
       expect(linux.trashDirs(system).first, endsWith('Trash/files'));
-    });
+    }, skip: Platform.isWindows ? 'POSIX paths' : null);
   });
 
   group('admin work', () {
@@ -444,7 +444,7 @@ void main() {
     final after = File(p.join(tmp.path, '.profile')).readAsStringSync();
     expect(after, isNot(contains('PUB_CACHE')));
     expect(after, isNot(contains('export PATH')));
-  });
+  }, skip: Platform.isWindows ? 'POSIX paths' : null);
 }
 
 class _TrashAt extends PosixPlatformService {
