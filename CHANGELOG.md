@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-31
+
 ### Added
 
 - **Rarely used folders (Relocate) is a detailed list.** Open any folder to see what's inside, level by level, with sizes and "changed … ago" dates, and sort by size or oldest change.
@@ -149,7 +151,8 @@ The first release.
 - **Settings:** scheduled cleanup (daily or weekly), a low disk space alert, and exclusions: folders Pruno never cleans or moves.
 - **Installer** for Windows (`Pruno-Setup-<version>.exe`) that installs without admin rights.
 
-[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/Jemshi101/Pruno/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/Jemshi101/Pruno/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Jemshi101/Pruno/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Jemshi101/Pruno/compare/v1.0.8...v1.1.0
 [1.0.8]: https://github.com/Jemshi101/Pruno/compare/v1.0.7...v1.0.8
